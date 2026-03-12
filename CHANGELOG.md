@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Set the default text encoding to UTF-8 instead of (very) legacy Latin-1.
+  In consequence, saved HARs may be different than previously.
+  ([#8126](https://github.com/mitmproxy/mitmproxy/pull/8126), @emaheuxPEREN)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
