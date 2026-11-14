@@ -9,6 +9,7 @@
 
 - Limit decompressed HTTP bodies during decoding, including cached content, with a configurable
   `max_decoded_size` option.
+  ([#8609](https://github.com/mitmproxy/mitmproxy/pull/8609), @adilalperenciftci)
 
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
