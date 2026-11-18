@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix a crash when HTTP/2 or HTTP/3 trailers are forwarded to an HTTP/1 peer. Trailers are
+  now logged and dropped, as HTTP/1.x cannot convey them.
+  ([#8627](https://github.com/mitmproxy/mitmproxy/pull/8627), @laasyapriya2007)
+
 
 ## 15 December 2026: mitmproxy 12.3.2
 
@@ -21,8 +25,6 @@
   response's trailers, QUIC connections report their cipher suite by its IANA name, and QUIC
   datagrams which the peer cannot receive are dropped.
   ([#8593](https://github.com/mitmproxy/mitmproxy/pull/8593), @jlaine)
-- Fix a crash when HTTP/2 or HTTP/3 trailers are forwarded to an HTTP/1 peer. Trailers are
-  now logged and dropped, as HTTP/1.x cannot convey them.
 - Fix a crash when an addon or `modify_headers` sets an HTTP/3 header name or value longer than
   65,535 bytes, which QPACK cannot encode. The client now receives a 502 error instead, or a stream
   reset if the response was already partly sent.
