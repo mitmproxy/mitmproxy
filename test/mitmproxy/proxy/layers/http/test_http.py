@@ -20,6 +20,7 @@ from mitmproxy.proxy.layers import tls
 from mitmproxy.proxy.layers.http import HTTPMode
 from mitmproxy.proxy.layers.tcp import TcpMessageInjected
 from mitmproxy.proxy.layers.tcp import TcpStartHook
+from mitmproxy.proxy.layers.websocket import WebsocketEndHook
 from mitmproxy.proxy.layers.websocket import WebsocketStartHook
 from mitmproxy.proxy.mode_specs import ProxyMode
 from mitmproxy.tcp import TCPFlow
@@ -1492,6 +1493,54 @@ def test_upgrade(tctx, proto):
             )
             << CloseConnection(tctx.client)
         )
+
+
+def test_upgrade_response_from_addon(tctx):
+    """
+    Test a WebSocket upgrade where the 101 response is created by an addon.
+    There is no HTTP server connection in this case, so frames from the client must not crash the layer.
+    https://github.com/mitmproxy/mitmproxy/issues/6324
+    """
+
+    def fake_upgrade(flow: HTTPFlow):
+        flow.response = Response.make(
+            101, b"", {"Upgrade": "websocket", "Connection": "Upgrade"}
+        )
+
+    http_flow = Placeholder(HTTPFlow)
+    assert (
+        Playbook(http.HttpLayer(tctx, HTTPMode.regular))
+        >> DataReceived(
+            tctx.client,
+            b"GET http://example.com/ HTTP/1.1\r\n"
+            b"Host: example.com\r\n"
+            b"Connection: upgrade\r\n"
+            b"Upgrade: websocket\r\n"
+            b"Sec-WebSocket-Version: 13\r\n"
+            b"\r\n",
+        )
+        << http.HttpRequestHeadersHook(http_flow)
+        >> reply()
+        << http.HttpRequestHook(http_flow)
+        >> reply(side_effect=fake_upgrade)
+        << http.HttpResponseHeadersHook(http_flow)
+        >> reply()
+        << http.HttpResponseHook(http_flow)
+        >> reply()
+        << SendData(
+            tctx.client,
+            b"HTTP/1.1 101 Switching Protocols\r\n"
+            b"Upgrade: websocket\r\n"
+            b"Connection: Upgrade\r\n"
+            b"content-length: 0\r\n"
+            b"\r\n",
+        )
+        << WebsocketStartHook(http_flow)
+        >> reply()
+        >> ConnectionClosed(tctx.client)
+        << CloseConnection(tctx.client)
+        << WebsocketEndHook(http_flow)
+    )
 
 
 def test_dont_reuse_closed(tctx):
