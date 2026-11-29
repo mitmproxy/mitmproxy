@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Read and write the command history as UTF-8, independent of the host's default text encoding.
+  Non-ASCII commands (for example filters containing CJK characters) are no longer silently dropped
+  on non-UTF-8 hosts, and a UTF-8 history file no longer crashes mitmproxy at startup on those hosts.
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.

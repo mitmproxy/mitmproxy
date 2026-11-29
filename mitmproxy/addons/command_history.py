@@ -35,7 +35,7 @@ class CommandHistory:
     def configure(self, updated):
         if "command_history" in updated or "confdir" in updated:
             if ctx.options.command_history and self.history_file.is_file():
-                self.history = self.history_file.read_text().splitlines()
+                self.history = self.history_file.read_text(encoding="utf8").splitlines()
                 self.set_filter("")
 
     def done(self):
@@ -43,7 +43,7 @@ class CommandHistory:
             # vacuum history so that it doesn't grow indefinitely.
             history_str = "\n".join(self.history[-self.VACUUM_SIZE // 2 :]) + "\n"
             try:
-                self.history_file.write_text(history_str)
+                self.history_file.write_text(history_str, encoding="utf8")
             except Exception as e:
                 logging.warning(f"Failed writing to {self.history_file}: {e}")
 
@@ -55,7 +55,7 @@ class CommandHistory:
         self.history.append(command)
         if ctx.options.command_history:
             try:
-                with self.history_file.open("a") as f:
+                with self.history_file.open("a", encoding="utf8") as f:
                     f.write(f"{command}\n")
             except Exception as e:
                 logging.warning(f"Failed writing to {self.history_file}: {e}")
