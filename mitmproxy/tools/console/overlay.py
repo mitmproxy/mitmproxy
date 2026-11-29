@@ -25,6 +25,11 @@ class SimpleOverlay(urwid.Overlay, layoutwidget.LayoutWidget):
     def keyctx(self, value):
         raise RuntimeError  # pragma: no cover
 
+    def render(self, size, focus=False):
+        if isinstance(self.widget, Chooser):
+            self.widget.fit(size[1])
+        return super().render(size, focus)
+
     def key_responder(self):
         return self.widget.key_responder()
 
@@ -111,15 +116,17 @@ class Chooser(urwid.WidgetWrap, layoutwidget.LayoutWidget):
         self.width = max(choicewidth, len(title)) + 7
 
         self.walker = ChooserListWalker(choices, current)
+        self.box = urwid.BoxAdapter(urwid.ListBox(self.walker), len(choices))
         super().__init__(
             urwid.AttrMap(
-                urwid.LineBox(
-                    urwid.BoxAdapter(urwid.ListBox(self.walker), len(choices)),
-                    title=title,
-                ),
+                urwid.LineBox(self.box, title=title),
                 "background",
             )
         )
+
+    def fit(self, maxrow: int) -> None:
+        """Shrink the list to fit maxrow rows, so it scrolls instead of being cut off."""
+        self.box.height = max(1, min(len(self.choices), maxrow - 2))
 
     def selectable(self):
         return True
