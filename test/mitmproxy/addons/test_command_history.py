@@ -314,18 +314,20 @@ class TestCommandHistory:
         real_read_text = Path.read_text
         real_write_text = Path.write_text
 
-        def locale_open(
-            self, mode="r", buffering=-1, encoding=None, errors=None, newline=None
-        ):
-            if encoding is None and "b" not in mode:
-                encoding = "cp936"
-            return real_open(self, mode, buffering, encoding, errors, newline)
+        def locale_open(self, mode="r", *args, **kwargs):
+            if "b" not in mode and kwargs.get("encoding") is None and not args:
+                kwargs["encoding"] = "cp936"
+            return real_open(self, mode, *args, **kwargs)
 
-        def locale_read_text(self, encoding=None, errors=None, newline=None):
-            return real_read_text(self, encoding or "cp936", errors, newline)
+        def locale_read_text(self, *args, **kwargs):
+            if kwargs.get("encoding") is None and not args:
+                kwargs["encoding"] = "cp936"
+            return real_read_text(self, *args, **kwargs)
 
-        def locale_write_text(self, data, encoding=None, errors=None, newline=None):
-            return real_write_text(self, data, encoding or "cp936", errors, newline)
+        def locale_write_text(self, *args, **kwargs):
+            if kwargs.get("encoding") is None and len(args) <= 1:
+                kwargs["encoding"] = "cp936"
+            return real_write_text(self, *args, **kwargs)
 
         monkeypatch.setattr(Path, "open", locale_open)
         monkeypatch.setattr(Path, "read_text", locale_read_text)
