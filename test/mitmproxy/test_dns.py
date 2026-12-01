@@ -378,3 +378,57 @@ class TestDNSFlow:
         assert r.question
         r.questions = []
         assert not r.question
+
+
+class TestTXTRecord:
+    def test_wire_format(self):
+        rr = dns.ResourceRecord.TXT("example.com", "hello world")
+        assert rr.data == b"\x0bhello world"
+        assert rr.text == "hello world"
+
+    def test_empty(self):
+        rr = dns.ResourceRecord.TXT("example.com", "")
+        assert rr.data == b"\x00"
+        assert rr.text == ""
+
+    def test_long_text_is_split_into_character_strings(self):
+        text = "a" * 300
+        rr = dns.ResourceRecord.TXT("example.com", text)
+        assert rr.data == b"\xff" + b"a" * 255 + b"\x2d" + b"a" * 45
+        assert rr.text == text
+
+    def test_multiple_character_strings_are_joined(self):
+        rr = dns.ResourceRecord(
+            "example.com", dns.types.TXT, dns.classes.IN, 60, b"\x03foo\x03bar"
+        )
+        assert rr.text == "foobar"
+        assert str(rr) == "foobar"
+
+    def test_truncated_character_string(self):
+        rr = dns.ResourceRecord(
+            "example.com", dns.types.TXT, dns.classes.IN, 60, b"\x05abc"
+        )
+        with pytest.raises(ValueError):
+            rr.text
+        assert str(rr) == "0x05616263 (invalid TXT data)"
+
+    def test_message_round_trip(self):
+        msg = dns.DNSMessage(
+            1,
+            False,
+            dns.op_codes.QUERY,
+            False,
+            False,
+            True,
+            True,
+            0,
+            dns.response_codes.NOERROR,
+            [dns.Question("example.com", dns.types.TXT, dns.classes.IN)],
+            [dns.ResourceRecord.TXT("example.com", "unicode text 😀")],
+            [],
+            [],
+            0,
+        )
+        parsed = dns.DNSMessage.unpack(msg.packed)
+        assert parsed.answers[0].text == "unicode text 😀"
+        assert b"\x11unicode text" in msg.packed
