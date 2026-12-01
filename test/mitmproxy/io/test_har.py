@@ -40,6 +40,37 @@ def test_corrupt():
 
 
 @pytest.mark.parametrize(
+    "url, port",
+    [
+        ("http://example.com/", 80),
+        ("https://example.com/", 443),
+        ("http://example.com:8080/path", 8080),
+        ("https://example.com:8443/path", 8443),
+    ],
+)
+def test_server_port_from_url(url: str, port: int):
+    entry = {
+        "startedDateTime": "2024-01-01T00:00:00.000Z",
+        "time": 1,
+        "serverIPAddress": "93.184.216.34",
+        "request": {
+            "method": "GET",
+            "url": url,
+            "httpVersion": "HTTP/1.1",
+            "headers": [],
+        },
+        "response": {
+            "status": 200,
+            "httpVersion": "HTTP/1.1",
+            "headers": [],
+            "content": {},
+        },
+    }
+    f = request_to_flow(entry)
+    assert f.server_conn.address == ("93.184.216.34", port)
+
+
+@pytest.mark.parametrize(
     "har_file", [pytest.param(x, id=x.stem) for x in data_dir.glob("har_files/*.har")]
 )
 def test_har_to_flow(har_file: Path):
