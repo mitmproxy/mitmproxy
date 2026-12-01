@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix HAR import ignoring the port in the request URL: flows imported from a HAR file now keep
+  the non-default server port (for example 8080) instead of falling back to 80 or 443.
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.

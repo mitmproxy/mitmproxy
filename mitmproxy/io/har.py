@@ -4,6 +4,7 @@ import base64
 import logging
 import time
 from datetime import datetime
+from urllib.parse import urlparse
 
 from mitmproxy import connection
 from mitmproxy import exceptions
@@ -56,10 +57,13 @@ def request_to_flow(request_json: dict) -> http.HTTPFlow:
 
     request_content = ""
     # List contains all the representations of an http request across different HAR files
-    if request_url.startswith("http://"):
-        port = 80
-    else:
-        port = 443
+    # An explicit port in the URL wins over the default for the scheme.
+    try:
+        port = urlparse(request_url).port
+    except ValueError:
+        port = None
+    if port is None:
+        port = 80 if request_url.startswith("http://") else 443
 
     client_conn = connection.Client(
         peername=("127.0.0.1", 0),
