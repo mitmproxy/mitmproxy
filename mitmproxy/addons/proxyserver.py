@@ -64,6 +64,9 @@ class Servers:
                 for spec in modes:
                     if spec in self._instances:
                         instance = self._instances[spec]
+                        if not instance.is_running:
+                            # The previous start attempt failed, try again.
+                            start_tasks.append(instance.start())
                     else:
                         instance = ServerInstance.make(spec, self._manager)
                         start_tasks.append(instance.start())

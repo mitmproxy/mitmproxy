@@ -252,6 +252,34 @@ async def test_startup_err(monkeypatch, caplog) -> None:
         assert "cannot bind" in caplog.text
 
 
+async def test_retry_failed_server(monkeypatch) -> None:
+    fail = True
+    start_server = asyncio.start_server
+
+    async def maybe_fail(*args, **kwargs):
+        if fail:
+            raise OSError("cannot bind")
+        return await start_server(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "start_server", maybe_fail)
+
+    ps = Proxyserver()
+    with taddons.context(ps) as tctx:
+        tctx.configure(ps, listen_host="127.0.0.1", listen_port=0)
+        assert not await ps.setup_servers()
+        assert not ps.servers["regular"].is_running
+
+        # applying the same mode again should retry the failed server
+        fail = False
+        assert await ps.setup_servers()
+        assert ps.servers["regular"].is_running
+        assert ps.servers["regular"].last_exception is None
+
+        tctx.configure(ps, server=False)
+        assert await ps.setup_servers()
+        assert not ps.servers
+
+
 async def test_shutdown_err(caplog_async) -> None:
     caplog_async.set_level("INFO")
 
