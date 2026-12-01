@@ -26,3 +26,26 @@ test("WireGuard QR code has a quiet zone", () => {
         expect.objectContaining({ margin: 4 }),
     );
 });
+
+test("WireGuard QR code sits in a white padded box", () => {
+    const { container } = render(
+        <ServerStatus
+            backendState={{
+                description: "WireGuard server",
+                full_spec: "wireguard",
+                is_running: true,
+                last_exception: null,
+                listen_addrs: [["0.0.0.0", 51820]],
+                type: "wireguard",
+                wireguard_conf: "[Interface]\nPrivateKey = foo",
+            }}
+        />,
+    );
+
+    // The canvas quiet zone alone is easy to miss against a dark page
+    // background, so the code is wrapped in a white padded box (see
+    // capture-setup.less) that keeps it scannable in dark mode.
+    const wrapper = container.querySelector(".wireguard-qrcode");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper?.querySelector("canvas")).not.toBeNull();
+});

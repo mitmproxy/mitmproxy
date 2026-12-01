@@ -69,7 +69,9 @@ function ServerDescription({
                 {wireguard_conf && (
                     <div className="wireguard-config">
                         <pre>{wireguard_conf}</pre>
-                        <canvas ref={qrCode} />
+                        <div className="wireguard-qrcode">
+                            <canvas ref={qrCode} />
+                        </div>
                     </div>
                 )}
             </>

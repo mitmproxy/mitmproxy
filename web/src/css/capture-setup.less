@@ -8,3 +8,12 @@
     column-gap: 2rem;
     align-items: center;
 }
+
+// The canvas itself only carries a 4-module quiet zone, which is easy to
+// miss against a dark page background. Give the code a white padded
+// surround in both themes so it stays scannable in dark mode.
+.wireguard-qrcode {
+    background: #fff;
+    padding: 1.5rem;
+    line-height: 0;
+}
