@@ -242,7 +242,7 @@ class ClientPlayback:
         """
         Approximate number of flows queued for replay.
         """
-        return self.queue.qsize() + int(bool(self.inflight))
+        return self.queue.qsize() + len(self.replay_tasks) + int(bool(self.inflight))
 
     @command.command("replay.client.stop")
     def stop_replay(self) -> None:
