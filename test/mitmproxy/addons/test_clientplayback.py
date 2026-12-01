@@ -155,6 +155,34 @@ async def test_playback_https_upstream():
         await cp.done()
 
 
+async def test_count_includes_concurrent_replays(monkeypatch):
+    started = asyncio.Event()
+    finish = asyncio.Event()
+
+    async def replay(self):
+        started.set()
+        await finish.wait()
+
+    monkeypatch.setattr(ReplayHandler, "replay", replay)
+    cp = ClientPlayback()
+    with taddons.context(cp) as tctx:
+        tctx.configure(cp, client_replay_concurrency=-1)
+        cp.running()
+        cp.start_replay([tflow.tflow(live=False)])
+        await asyncio.wait_for(started.wait(), 1)
+
+        assert cp.queue.qsize() == 0
+        assert cp.inflight is None
+        assert len(cp.replay_tasks) == 1
+        assert cp.count() == 1
+
+        finish.set()
+        while cp.replay_tasks:
+            await asyncio.sleep(0)
+        assert cp.count() == 0
+        await cp.done()
+
+
 async def test_playback_crash(monkeypatch, caplog_async):
     async def raise_err(*_, **__):
         raise ValueError("oops")
