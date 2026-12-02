@@ -46,7 +46,7 @@ def load_script(path: str) -> types.ModuleType | None:
                 f"Note that mitmproxy's binaries include their own Python environment. "
                 f"If your addon requires the installation of additional dependencies, "
                 f"please install mitmproxy from PyPI "
-                f"(https://docs.mitmproxy.org/stable/overview-installation/#installation-from-the-python-package-index-pypi)."
+                f"(https://docs.mitmproxy.org/stable/overview/installation/#installation-from-the-python-package-index-pypi)."
             )
         script_error_handler(path, e)
         return None
