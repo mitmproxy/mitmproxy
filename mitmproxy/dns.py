@@ -76,11 +76,27 @@ class ResourceRecord(serializable.SerializableDataclass):
 
     @property
     def text(self) -> str:
-        return self.data.decode("utf-8")
+        """
+        The text of a TXT record. TXT RDATA is a sequence of character-strings, each prefixed with
+        its length in a single octet (RFC 1035, Section 3.3.14). The strings are joined together.
+        """
+        chunks = []
+        offset = 0
+        while offset < len(self.data):
+            size = self.data[offset]
+            chunk = self.data[offset + 1 : offset + 1 + size]
+            if len(chunk) != size:
+                raise ValueError("TXT character-string is truncated")
+            chunks.append(chunk)
+            offset += 1 + size
+        return b"".join(chunks).decode("utf-8")
 
     @text.setter
     def text(self, value: str) -> None:
-        self.data = value.encode("utf-8")
+        raw = value.encode("utf-8")
+        # Each character-string holds at most 255 octets, and there must be at least one.
+        chunks = [raw[i : i + 255] for i in range(0, len(raw), 255)] or [b""]
+        self.data = b"".join(bytes([len(chunk)]) + chunk for chunk in chunks)
 
     @property
     def ipv4_address(self) -> IPv4Address:
@@ -239,7 +255,9 @@ class ResourceRecord(serializable.SerializableDataclass):
     @classmethod
     def TXT(cls, name: str, text: str, *, ttl: int = DEFAULT_TTL) -> ResourceRecord:
         """Create a textual resource record."""
-        return cls(name, types.TXT, classes.IN, ttl, text.encode("utf-8"))
+        record = cls(name, types.TXT, classes.IN, ttl, b"")
+        record.text = text
+        return record
 
     @classmethod
     def HTTPS(
