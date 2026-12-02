@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- mitmweb: Text and number fields in the Options editor now apply on blur or Enter instead of on every keystroke,
+  so `save_stream_file` no longer creates an empty file for every prefix of the typed path.
+  ([#7655](https://github.com/mitmproxy/mitmproxy/issues/7655), @Cassian433)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
