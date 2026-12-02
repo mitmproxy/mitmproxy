@@ -1,3 +1,4 @@
+import base64
 import json
 import zlib
 from pathlib import Path
@@ -14,6 +15,7 @@ from mitmproxy.exceptions import OptionsError
 from mitmproxy.http import Headers
 from mitmproxy.http import Request
 from mitmproxy.http import Response
+from mitmproxy.io.har import request_to_flow
 from mitmproxy.test import taddons
 from mitmproxy.test import tflow
 from mitmproxy.test import tutils
@@ -155,6 +157,60 @@ def test_binary_content():
         "size": 13,
         "text": "Zm9v/////////////w==",
     }
+
+
+@pytest.mark.parametrize(
+    "content_type, body, binary",
+    [
+        ("application/json", b"a" * 98 + b"\xff", True),
+        ("application/octet-stream; version=1", b"a" * 128 + b"\xff", True),
+        ("application/x-protobuf", b"a" * 128 + b"\xff", True),
+        ("application/octet-stream", bytes(range(256)), True),
+        ("text/plain; charset=iso-8859-1", b"caf\xe9", False),
+        ("text/plain; charset=iso-8859-1", b"\xe9" * 128, False),
+        ("text/plain; charset=utf-16-le", "hello".encode("utf-16-le"), False),
+        ("application/json", '"\u2603"'.encode(), False),
+    ],
+)
+def test_body_encoding(content_type, body, binary):
+    headers = {"content-type": content_type, "content-encoding": "gzip"}
+    flow = tflow.tflow(
+        req=Request.make("POST", "https://example.com/", body, headers),
+        resp=Response.make(200, body, headers),
+    )
+    entry = SaveHar().flow_entry(flow, set())
+    # A JSON reader must be able to represent every string as Unicode.
+    json.dumps(entry, ensure_ascii=False).encode("utf-8")
+    for fields, key in [
+        (entry["request"]["postData"], "_encoding"),
+        (entry["response"]["content"], "encoding"),
+    ]:
+        if binary:
+            assert fields[key] == "base64"
+            assert base64.b64decode(fields["text"], validate=True) == body
+        else:
+            assert key not in fields
+            assert fields["text"] == flow.request.text
+    recovered = request_to_flow(entry)
+    assert recovered.request.content == body
+    assert recovered.response.content == body
+
+
+def test_form_with_non_utf8_parameter():
+    body = b"name=%FF"
+    flow = tflow.tflow(
+        req=Request.make(
+            "POST",
+            "https://example.com/",
+            body,
+            {"content-type": "application/x-www-form-urlencoded"},
+        ),
+        resp=True,
+    )
+    entry = SaveHar().flow_entry(flow, set())
+    json.dumps(entry, ensure_ascii=False).encode("utf-8")
+    assert entry["request"]["postData"]["text"] == "name=%FF"
+    assert request_to_flow(entry).request.content == body
 
 
 @pytest.mark.parametrize(

@@ -54,7 +54,7 @@ def request_to_flow(request_json: dict) -> http.HTTPFlow:
     http_version_req = request_json["request"]["httpVersion"]
     http_version_resp = request_json["response"]["httpVersion"]
 
-    request_content = ""
+    request_content: bytes | str = ""
     # List contains all the representations of an http request across different HAR files
     if request_url.startswith("http://"):
         port = 80
@@ -76,7 +76,10 @@ def request_to_flow(request_json: dict) -> http.HTTPFlow:
     new_flow = http.HTTPFlow(client_conn, server_conn)
 
     if "postData" in request_json["request"]:
-        request_content = request_json["request"]["postData"]["text"]
+        post_data = request_json["request"]["postData"]
+        request_content = post_data["text"]
+        if post_data.get("_encoding") == "base64":
+            request_content = base64.b64decode(request_content)
 
     new_flow.request = http.Request.make(
         request_method, request_url, request_content, request_headers
