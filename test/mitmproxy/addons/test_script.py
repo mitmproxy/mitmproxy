@@ -132,6 +132,10 @@ class TestScript:
             "Note that mitmproxy's binaries include their own Python environment"
             in caplog.text
         )
+        assert (
+            "https://docs.mitmproxy.org/stable/overview/installation/"
+            "#installation-from-the-python-package-index-pypi" in caplog.text
+        )
 
     def test_configure_error(self, tdata, caplog):
         with taddons.context():
