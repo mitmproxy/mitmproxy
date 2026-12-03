@@ -306,3 +306,55 @@ class TestCommandHistory:
         lines = open(_path).readlines()
         saved_commands = [cmd.strip() for cmd in lines]
         assert saved_commands == ["cmd1", "cmd2", "cmd3", "cmd4", "cmd5"]
+
+    @staticmethod
+    def _simulate_non_utf8_host(monkeypatch):
+        """Make text I/O without an explicit encoding behave like a Chinese Windows host (cp936)."""
+        real_open = Path.open
+        real_read_text = Path.read_text
+        real_write_text = Path.write_text
+
+        def locale_open(self, mode="r", *args, **kwargs):
+            if "b" not in mode and kwargs.get("encoding") is None and not args:
+                kwargs["encoding"] = "cp936"
+            return real_open(self, mode, *args, **kwargs)
+
+        def locale_read_text(self, *args, **kwargs):
+            if kwargs.get("encoding") is None and not args:
+                kwargs["encoding"] = "cp936"
+            return real_read_text(self, *args, **kwargs)
+
+        def locale_write_text(self, *args, **kwargs):
+            if kwargs.get("encoding") is None and len(args) <= 1:
+                kwargs["encoding"] = "cp936"
+            return real_write_text(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "open", locale_open)
+        monkeypatch.setattr(Path, "read_text", locale_read_text)
+        monkeypatch.setattr(Path, "write_text", locale_write_text)
+
+    def test_add_command_writes_utf8_on_non_utf8_host(self, tmpdir, monkeypatch):
+        """A non-ASCII command must be persisted even if the host's default text encoding is not UTF-8."""
+        command = "set view_filter ~u 中文🙂"
+        self._simulate_non_utf8_host(monkeypatch)
+
+        ch = command_history.CommandHistory()
+        with taddons.context(ch) as tctx:
+            tctx.options.confdir = str(tmpdir)
+            ch.add_command(command)
+
+        history_file = Path(str(tmpdir)) / "command_history"
+        assert history_file.read_bytes().decode("utf-8").splitlines() == [command]
+
+    def test_configure_reads_utf8_history_on_non_utf8_host(self, tmpdir, monkeypatch):
+        """A UTF-8 history file must not crash startup on a host with a different default encoding."""
+        command = "set view_filter ~u 中文"
+        (Path(str(tmpdir)) / "command_history").write_text(
+            command + "\n", encoding="utf-8"
+        )
+        self._simulate_non_utf8_host(monkeypatch)
+
+        ch = command_history.CommandHistory()
+        with taddons.context(ch) as tctx:
+            tctx.options.confdir = str(tmpdir)
+        assert ch.history == [command]
