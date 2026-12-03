@@ -561,6 +561,74 @@ class TestApp(tornado.testing.AsyncHTTPTestCase):
             self.assertEqual(ws_client.close_code, 1011)
             self.assertEqual(ws_client.close_reason, "Internal server error.")
 
+    @tornado.testing.gen_test
+    def test_websocket_invalid_filter(self):
+        ws_req = httpclient.HTTPRequest(
+            f"ws://localhost:{self.get_http_port()}/updates",
+            headers={"Cookie": self.auth_cookie},
+        )
+        ws_client = yield tornado.websocket.websocket_connect(ws_req)
+
+        # Set a valid filter first.
+        yield ws_client.write_message(
+            json.dumps(
+                {
+                    "type": "flows/updateFilter",
+                    "payload": {
+                        "name": "search",
+                        "expr": "~bq foo",
+                    },
+                }
+            ).encode()
+        )
+        response = json.loads((yield ws_client.read_message()))
+        assert response == {
+            "type": "flows/filterUpdate",
+            "payload": {
+                "name": "search",
+                "matching_flow_ids": ["42"],
+            },
+        }
+
+        # An invalid filter (e.g. unmatched quote) should be ignored without closing the socket.
+        with mock.patch.object(app.logger, "warning") as warn_mock:
+            yield ws_client.write_message(
+                json.dumps(
+                    {
+                        "type": "flows/updateFilter",
+                        "payload": {
+                            "name": "search",
+                            "expr": "~u Content-Type'",
+                        },
+                    }
+                ).encode()
+            )
+            yield ws_client.write_message(
+                json.dumps(
+                    {
+                        "type": "flows/updateFilter",
+                        "payload": {
+                            "name": "search",
+                            "expr": "",
+                        },
+                    }
+                ).encode()
+            )
+            response = yield ws_client.read_message()
+
+        assert response is not None
+        assert json.loads(response) == {
+            "type": "flows/filterUpdate",
+            "payload": {
+                "name": "search",
+                "matching_flow_ids": None,
+            },
+        }
+        assert ws_client.close_code is None
+        warn_mock.assert_called_once()
+
+        ws_client.close()
+
     def test_process_list(self):
         try:
             mitmproxy_rs.process_info.active_executables()
