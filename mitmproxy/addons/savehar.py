@@ -4,6 +4,7 @@ import base64
 import json
 import logging
 import os
+import re
 import zlib
 from collections.abc import Sequence
 from datetime import datetime
@@ -22,10 +23,39 @@ from mitmproxy.addonmanager import Loader
 from mitmproxy.connection import Server
 from mitmproxy.coretypes.multidict import _MultiDict
 from mitmproxy.log import ALERT
+from mitmproxy.net.http.headers import infer_content_encoding
+from mitmproxy.net.http.headers import parse_content_type
 from mitmproxy.utils import human
 from mitmproxy.utils import strutils
 
 logger = logging.getLogger(__name__)
+
+_surrogate = re.compile(r"[\ud800-\udfff]")
+
+
+def _har_body(
+    message: http.Message, content: bytes | None, encoding_key: str
+) -> dict[str, str | None]:
+    if not content:
+        return {"text": "" if content == b"" else None}
+    content_type = message.headers.get("content-type", "")
+    media, subtype, params = parse_content_type(content_type) or ("", "", {})
+    declared_text = media == "text" and "charset" in params
+    if (media, subtype) != ("application", "octet-stream") and (
+        declared_text or not strutils.is_mostly_bin(content)
+    ):
+        charset = infer_content_encoding(content_type, content)
+        # The HTTP charset fallback accepts any byte, even for opaque media types.
+        if charset == "latin-1" and media != "text" and "charset" not in params:
+            charset = "ascii"
+        try:
+            text = content.decode(charset)
+        except (ValueError, LookupError):
+            pass
+        else:
+            if not _surrogate.search(text):
+                return {"text": text}
+    return {"text": base64.b64encode(content).decode("ascii"), encoding_key: "base64"}
 
 
 class SaveHar:
@@ -179,10 +209,7 @@ class SaveHar:
         }
 
         if flow.response:
-            try:
-                content = flow.response.content
-            except ValueError:
-                content = flow.response.raw_content
+            content = flow.response.get_content(strict=False)
             response_body_size = (
                 len(flow.response.raw_content) if flow.response.raw_content else 0
             )
@@ -198,20 +225,12 @@ class SaveHar:
                     "size": response_body_size,
                     "compression": response_body_compression,
                     "mimeType": flow.response.headers.get("Content-Type", ""),
+                    **_har_body(flow.response, content or b"", "encoding"),
                 },
                 "redirectURL": flow.response.headers.get("Location", ""),
                 "headersSize": len(str(flow.response.headers)),
                 "bodySize": response_body_size,
             }
-            if content and strutils.is_mostly_bin(content):
-                response["content"]["text"] = base64.b64encode(content).decode()
-                response["content"]["encoding"] = "base64"
-            else:
-                text_content = flow.response.get_text(strict=False)
-                if text_content is None:
-                    response["content"]["text"] = ""
-                else:
-                    response["content"]["text"] = text_content
         else:
             response = {
                 "status": 0,
@@ -257,12 +276,19 @@ class SaveHar:
         }
 
         if flow.request.method in ["POST", "PUT", "PATCH"]:
-            params = self.format_multidict(flow.request.urlencoded_form)
-            entry["request"]["postData"] = {
+            # HAR 1.2 has content.encoding for responses, but no request equivalent.
+            post_data: dict[str, Any] = {
                 "mimeType": flow.request.headers.get("Content-Type", ""),
-                "text": flow.request.get_text(strict=False),
-                "params": params,
+                **_har_body(
+                    flow.request, flow.request.get_content(strict=False), "_encoding"
+                ),
             }
+            if "_encoding" not in post_data:
+                params = self.format_multidict(flow.request.urlencoded_form)
+                # The original form text retains percent-encoded non-UTF-8 values.
+                if not any(_surrogate.search(s) for p in params for s in p.values()):
+                    post_data["params"] = params
+            entry["request"]["postData"] = post_data
 
         if flow.server_conn.peername:
             entry["serverIPAddress"] = str(flow.server_conn.peername[0])

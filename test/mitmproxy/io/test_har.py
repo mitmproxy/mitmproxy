@@ -39,6 +39,14 @@ def test_corrupt():
         fix_headers(file_json["headers"])
 
 
+def test_base64_request_body():
+    har = json.loads((data_dir / "har_files/postdata.har").read_bytes())
+    entry = har["log"]["entries"][0]
+    entry["request"]["postData"].update({"text": "/wA=", "_encoding": "base64"})
+
+    assert request_to_flow(entry).request.raw_content == b"\xff\x00"
+
+
 @pytest.mark.parametrize(
     "har_file", [pytest.param(x, id=x.stem) for x in data_dir.glob("har_files/*.har")]
 )
