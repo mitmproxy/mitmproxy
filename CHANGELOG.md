@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - mitmweb: Ignore invalid filter expressions instead of closing the WebSocket connection.
+  ([#8672](https://github.com/mitmproxy/mitmproxy/pull/8672), @hkwongax)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
