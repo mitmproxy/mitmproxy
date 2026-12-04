@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `modify_body` raising an addon error for every message whose body is missing,
+  for example because it has been streamed with `stream_large_bodies`. Such messages are now skipped.
+  ([#8623](https://github.com/mitmproxy/mitmproxy/pull/8623), @MrCyberDuck)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
