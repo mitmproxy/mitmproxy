@@ -431,6 +431,11 @@ describe("FilterInput Component", () => {
         expect(filterInput.state.value).toEqual("");
         expect(input.focus).toBeCalled();
         expect(filterInput.props.onChange).toBeCalledWith("");
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(filterInput.state.validation).toEqual({
+            status: "valid",
+            description: "",
+        });
         expect(
             document.querySelector(".filter-input-clear"),
         ).not.toBeInTheDocument();
