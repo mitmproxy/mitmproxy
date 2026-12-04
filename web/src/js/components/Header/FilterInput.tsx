@@ -246,7 +246,11 @@ export default class FilterInput extends Component<
     }
 
     clearFilter() {
-        this.selectFilter("");
+        // Clearing is identical to selecting the whole filter and deleting it.
+        this.onChange({
+            target: { value: "" },
+        } as React.ChangeEvent<HTMLInputElement>);
+        this.inputRef.current?.focus();
     }
 
     blur() {
