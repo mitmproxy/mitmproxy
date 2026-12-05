@@ -1043,6 +1043,14 @@ class HttpLayer(layer.Layer):
                 else:
                     yield from self.event_to_child(stream, command.event)
             elif isinstance(command, SendHttp):
+                if (
+                    command.connection == self.context.server
+                    and command.connection not in self.connections
+                ):
+                    # There is no HTTP server connection to forward to. This happens if an addon has
+                    # replied with its own 101 response, which upgrades the connection without ever
+                    # contacting the server. https://github.com/mitmproxy/mitmproxy/issues/6324
+                    continue
                 conn = self.connections[command.connection]
                 yield from self.event_to_child(conn, command.event)
             elif isinstance(command, DropStream):
