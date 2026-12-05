@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `local` mode reporting `is_running` as `true` while the redirector is still
+  starting up, for example while the macOS system extension approval is still
+  pending. It now only reports `true` once the redirector is capturing traffic.
+  ([#8650](https://github.com/mitmproxy/mitmproxy/pull/8650), @leo7martins)
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
