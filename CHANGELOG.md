@@ -13,6 +13,8 @@
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
   ([#8642](https://github.com/mitmproxy/mitmproxy/pull/8642), @jlaine)
+- Include open WebSocket connections and their recorded messages when writing a HAR on shutdown.
+  ([#8671](https://github.com/mitmproxy/mitmproxy/pull/8671), @radansar)
 - mitmweb: Add a clear button to the filter inputs (`Search`, `Highlight`, `Intercept`).
   ([#8626](https://github.com/mitmproxy/mitmproxy/pull/8626), @Anto1368)
 - Show the traceback when client replay crashes.

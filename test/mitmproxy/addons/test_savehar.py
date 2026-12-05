@@ -17,6 +17,8 @@ from mitmproxy.http import Response
 from mitmproxy.test import taddons
 from mitmproxy.test import tflow
 from mitmproxy.test import tutils
+from mitmproxy.websocket import WebSocketData
+from mitmproxy.websocket import WebSocketMessage
 
 test_dir = Path(__file__).parent.parent
 
@@ -186,6 +188,34 @@ def test_flow_entry():
 
 
 class TestHardumpOption:
+    @pytest.mark.parametrize(
+        "flow_filter, expected_paths",
+        [("", ["/closed", "/open"]), ("~bq late-message", ["/open"])],
+    )
+    def test_open_websocket(self, flow_filter, expected_paths, capsys):
+        s = SaveHar()
+        with taddons.context(s, Save()) as tctx:
+            tctx.configure(s, hardump="-", save_stream_filter=flow_filter)
+            opened = tflow.twebsocketflow()
+            opened.request.path = "/open"
+            opened.websocket = WebSocketData()
+            s.response(opened)
+
+            closed = tflow.twebsocketflow()
+            closed.request.path = "/closed"
+            s.response(closed)
+            s.websocket_end(closed)
+
+            opened.websocket.messages.append(WebSocketMessage(1, True, b"late-message"))
+            s.done()
+
+            entries = json.loads(capsys.readouterr().out)["log"]["entries"]
+            assert sorted(e["request"]["url"] for e in entries) == [
+                f"http://example.com{path}" for path in expected_paths
+            ]
+            entry = next(e for e in entries if e["request"]["url"].endswith("/open"))
+            assert [m["data"] for m in entry["_webSocketMessages"]] == ["late-message"]
+
     def test_simple(self, capsys):
         s = SaveHar()
         with taddons.context(s) as tctx:
@@ -219,14 +249,19 @@ class TestHardumpOption:
             out = json.loads(capsys.readouterr().out)
             assert len(out["log"]["entries"]) == 1
 
-    def test_free(self):
+    def test_free(self, capsys):
         s = SaveHar()
         with taddons.context(s, Save()) as tctx:
             tctx.configure(s, hardump="-")
             s.response(tflow.tflow())
+            s.response(tflow.twebsocketflow())
             assert s.flows
             tctx.configure(s, hardump="")
             assert not s.flows
+            s.response(tflow.twebsocketflow())
+            tctx.configure(s, hardump="-")
+            s.done()
+            assert json.loads(capsys.readouterr().out)["log"]["entries"] == []
 
     def test_compressed(self, tmp_path):
         s = SaveHar()
