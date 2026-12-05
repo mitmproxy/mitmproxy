@@ -40,6 +40,8 @@
   ([#8537](https://github.com/mitmproxy/mitmproxy/pull/8537), @qodelicious)
 - mitmweb: Validate flow filters on the backend and remove the duplicate frontend flow-filter parser.
   ([#8331](https://github.com/mitmproxy/mitmproxy/pull/8331), @lups2000)
+- Fix `Client.mitmcert` always being `None`. It now holds the certificate mitmproxy presented to the client.
+  ([#8539](https://github.com/mitmproxy/mitmproxy/pull/8539), @junkerderprovinz)
 
 ## 25 October 2026: mitmproxy 12.3.1
 
