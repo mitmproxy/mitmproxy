@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Stop evaluating `block_list` rules after the first matching rule, fixing a crash when multiple `444` rules match the same flow.
+  ([#8673](https://github.com/mitmproxy/mitmproxy/pull/8673), @hkwongax)
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
