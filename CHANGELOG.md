@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Limit how much data is buffered while waiting for a fragmented QUIC ClientHello.
+  Previously, a client sending an endless stream of incomplete Initial packets could
+  keep mitmproxy busy re-parsing an ever-growing buffer.
+  ([#8640](https://github.com/mitmproxy/mitmproxy/pull/8640), @orshih6)
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
