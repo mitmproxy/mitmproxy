@@ -11,6 +11,8 @@
   starting up, for example while the macOS system extension approval is still
   pending. It now only reports `true` once the redirector is capturing traffic.
   ([#8650](https://github.com/mitmproxy/mitmproxy/pull/8650), @leo7martins)
+- mitmweb: Add a search input to the Options modal to filter options by name and description.
+  ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
@@ -40,6 +42,8 @@
 - Fix filter expressions where a filter without an argument is followed by a closing bracket,
   e.g. `!(~s)` or `(~q & ~s)`, which were rejected as invalid.
   ([#8537](https://github.com/mitmproxy/mitmproxy/pull/8537), @qodelicious)
+- mitmweb: Validate flow filters on the backend and remove the duplicate frontend flow-filter parser.
+  ([#8331](https://github.com/mitmproxy/mitmproxy/pull/8331), @lups2000)
 
 ## 25 October 2026: mitmproxy 12.3.1
 
