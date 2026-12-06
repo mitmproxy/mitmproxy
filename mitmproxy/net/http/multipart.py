@@ -30,7 +30,6 @@ def encode_multipart(content_type: str, parts: list[tuple[bytes, bytes]]) -> byt
                     hdrs.append(b"Content-Type: %b" % file_type.encode("utf-8"))
                     hdrs.append(b"")
                     hdrs.append(value)
-                hdrs.append(b"")
 
                 if value is not None:
                     # If boundary is found in value then raise ValueError
@@ -61,16 +60,39 @@ def decode_multipart(
             return []
 
         rx = re.compile(rb'\bname="([^"]+)"')
+        delim_rx = re.compile(
+            rb"(?:^|\r?\n)--" + re.escape(boundary) + rb"(--)?[ \t]*(?=\r?\n|$)"
+        )
         r = []
         if content is not None:
-            for i in content.split(b"--" + boundary):
-                parts = i.splitlines()
-                if len(parts) > 1 and parts[0][0:2] != b"--":
-                    match = rx.search(parts[1])
-                    if match:
-                        key = match.group(1)
-                        value = b"".join(parts[3 + parts[2:].index(b"") :])
-                        r.append((key, value))
+            matches = list(delim_rx.finditer(content))
+            for m1, m2 in zip(matches, matches[1:]):
+                if m1.group(1):
+                    break
+                part_start = m1.end()
+                if content.startswith(b"\r\n", part_start):
+                    part_start += 2
+                elif content.startswith(b"\n", part_start):
+                    part_start += 1
+                else:
+                    continue
+                part = content[part_start : m2.start()]
+                if part.startswith((b"\r\n", b"\n")):
+                    continue
+                header_end = re.search(rb"\r?\n\r?\n", part)
+                if not header_end:
+                    continue
+                raw_headers = part[: header_end.start()]
+                key = None
+                for line in re.split(rb"\r?\n", raw_headers):
+                    name, sep, header_val = line.partition(b":")
+                    if sep and name.strip().lower() == b"content-disposition":
+                        match = rx.search(header_val)
+                        if match:
+                            key = match.group(1)
+                            break
+                if key is not None:
+                    r.append((key, part[header_end.end() :]))
         return r
     return []
 
