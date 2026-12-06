@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix secure web proxy negotiating `h2` ALPN with the client, which broke
+  HTTP/1.1 CONNECT for clients that offer `h2,http/1.1` on the outer TLS
+  (e.g. Node.js's default). This applies to `--mode regular` and `--mode upstream`.
+  ([#8435](https://github.com/mitmproxy/mitmproxy/pull/8435), @emanuele-em, @asaf-shitrit)
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
