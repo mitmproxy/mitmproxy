@@ -122,17 +122,34 @@ def get_dtls_client_hello(data: bytes) -> bytes | None:
     """
     Read all DTLS records that contain the initial ClientHello.
     Returns the raw handshake packet bytes, without TLS record headers.
+
+    A ClientHello that does not fit into one datagram (for example because of a large
+    post-quantum key share) is split into fragments that each carry their own handshake
+    header (RFC 6347, Section 4.2.3; RFC 9147, Section 5.5). They are reassembled here.
     """
-    client_hello = b""
+    header = b""
+    fragments: list[tuple[int, bytes]] = []
     for d in dtls_handshake_record_contents(data):
-        client_hello += d
-        if len(client_hello) >= 13:
-            # comment about slicing: we skip the epoch and sequence number
-            client_hello_size = (
-                struct.unpack("!I", b"\x00" + client_hello[9:12])[0] + 12
-            )
-            if len(client_hello) >= client_hello_size:
-                return client_hello[:client_hello_size]
+        if len(d) < 12:
+            raise ValueError("Invalid DTLS handshake fragment.")
+        if not header:
+            # msg_type, length, and message_seq are the same for all fragments.
+            header = d[:6]
+        elif d[:6] != header:
+            raise ValueError("Expected a fragment of the same handshake message.")
+        fragment_offset = struct.unpack("!I", b"\x00" + d[6:9])[0]
+        fragment_length = struct.unpack("!I", b"\x00" + d[9:12])[0]
+        fragments.append((fragment_offset, d[12 : 12 + fragment_length]))
+
+        body = b""
+        for offset, fragment in sorted(fragments):
+            if offset > len(body):
+                break
+            body += fragment[len(body) - offset :]
+        length = struct.unpack("!I", b"\x00" + header[1:4])[0]
+        if len(body) >= length:
+            # Return the message as a single fragment covering the whole body.
+            return header + b"\x00\x00\x00" + header[1:4] + body[:length]
     return None
 
 
