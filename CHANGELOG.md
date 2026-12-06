@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Reassemble DTLS ClientHellos that are split into several handshake fragments, for example
+  a DTLS 1.3 ClientHello with a post-quantum key share that does not fit into one datagram.
+  ([#8680](https://github.com/mitmproxy/mitmproxy/pull/8680), @QuantIntellect)
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to

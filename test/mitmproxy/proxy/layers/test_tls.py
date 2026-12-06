@@ -867,19 +867,47 @@ def test_dtls_get_client_hello():
     )
     assert tls.get_dtls_client_hello(single_record) == dtls_client_hello_no_extensions
 
-    split_over_two_records = (
-        bytes.fromhex("16fefd00000000000000000020")
-        + dtls_client_hello_no_extensions[:32]
-        + bytes.fromhex("16fefd00000000000000000022")
-        + dtls_client_hello_no_extensions[32:]
+    first_fragment = (
+        bytes.fromhex("16fefd0000000000000000002c")
+        + bytes.fromhex("010000360000000000000020")  # fragment offset 0, length 32
+        + dtls_client_hello_no_extensions[12:44]
     )
+    second_fragment = (
+        bytes.fromhex("16fefd00000000000000010022")
+        + bytes.fromhex("010000360000000020000016")  # fragment offset 32, length 22
+        + dtls_client_hello_no_extensions[44:]
+    )
+    split_over_two_records = first_fragment + second_fragment
     assert (
         tls.get_dtls_client_hello(split_over_two_records)
+        == dtls_client_hello_no_extensions
+    )
+    # reordered fragments
+    assert (
+        tls.get_dtls_client_hello(second_fragment + first_fragment)
+        == dtls_client_hello_no_extensions
+    )
+    # retransmitted fragment
+    assert (
+        tls.get_dtls_client_hello(first_fragment + first_fragment + second_fragment)
         == dtls_client_hello_no_extensions
     )
 
     incomplete = split_over_two_records[:42]
     assert tls.get_dtls_client_hello(incomplete) is None
+    assert tls.get_dtls_client_hello(first_fragment) is None
+    assert tls.get_dtls_client_hello(second_fragment) is None
+
+    with pytest.raises(ValueError, match="Invalid DTLS handshake fragment"):
+        tls.get_dtls_client_hello(
+            bytes.fromhex("16fefd00000000000000000002") + b"\x01\x00"
+        )
+    with pytest.raises(ValueError, match="same handshake message"):
+        tls.get_dtls_client_hello(
+            first_fragment
+            + bytes.fromhex("16fefd0000000000000001000c")
+            + bytes.fromhex("020000360000000020000000")
+        )
 
 
 def test_dtls_parse_client_hello():
@@ -894,3 +922,54 @@ def test_dtls_parse_client_hello():
             dtls_client_hello_with_extensions[:-16]
             + b"\x00\x0e\x00\x00\x20\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
         )
+
+
+# DTLS 1.3 ClientHello sent by OpenSSL 4.1.1 (`openssl s_client -dtls1_3 -mtu 1200`).
+# Its X25519MLKEM768 key share makes it larger than one datagram, so it is split into
+# two handshake fragments, each with its own handshake header (RFC 9147, Section 5.5).
+dtls_client_hello_fragmented = bytes.fromhex(
+    # datagram 1: record header, handshake header (fragment 0, length 1147), fragment
+    "16fefd00000000000000000487"
+    "010005ad000000000000047b"
+    "fefdf867918cfd44d467da141ee9ca20dd9f68adbc7c8feeb277a850ab8612b210a3000000061302130313010100057d"
+    "000a0018001611ec11eb11ee001d0017001e00180019002901000101002300000016000000170000000d004400420905"
+    "0906090404030503060308070808081a081b081c0809080a080b08040805080604010501060109110912091309140915"
+    "0916091709180919091a091b091c0708002b000302fefc002d00020101003304ea04e811ec04c02b9b41e41747f88c60"
+    "16073b2f5441c256ad466a8894e660884c528d1bb386d7b79784a8d550148770adb4ab9262c6c33ce4495c327d4a3646"
+    "a0fa0525e1768183bbc1804287bc6a5aa162dbf88dd371a1233716f6610c8ac231c7d877fae74b60d3628048aa7c730a"
+    "4d5b8138bb7a925189fa96cb1f1263ccf48c70d20c8995c1f8745b5cd9797411c647b6a1b29a6ee2d8c11cfbaef1c01d"
+    "185c3da791865c75524bf0b28b8b7a6b448d41f07916f25b72484238776fe559a14d9ca96c9c3f9a341cdc7967f75187"
+    "caa78d4baa854a6343ed6b68dcc42f7424bd44b02c32b92b9525cb76a200596367d5614d469751d84a58991c9612d44a"
+    "76268a79f8031fd4683bba1ff9bba3f5db8030cb94f08bb205b59a4ec91371bc2801d4ae3c7a7c70d4b7c2535d8f82b6"
+    "03665aee4c1c5549c172e8bab6212787197c834b80e1554a31833357253ce9d812e7c544ff71aefb57c4fb1504b14614"
+    "ecb45ebb122517e016fc738ab27ac4a1a1baa4564b49c70697042bfcd71103f20b927b33e1884236aa963233a304a9bd"
+    "6e7cbb2f500907d57f562a7e9c732e6b9b894ca33538626bfb2b62d224a8365571c28b6a3ae640453b62fd761ffec967"
+    "d21006f045bf1b69032f3ac4e0bbccdf151395ab5ae7c16bfbc66bc1e64571bc45ba8a321fc5a781382abbeb64a095a5"
+    "65849d9d72824311a2b74ba22447315e9c3e57d1c0a4e57e22f78e1aa31a6762083450c3ba1c7f46e513ff34a4db0464"
+    "8a675ad115291107bb61b9429bb6499de77c063409ded7bf7846235d5051c2f3cecf635436091c50795d306282c69907"
+    "3c78651b25689ff67766718eda29a0eef76b2855586e77602f74c6220a502652bf5be9acd04491f347c3d9a39e6e7c3f"
+    "b5a1082d6690e79bb27981cbab7cbb27a8039005c42f6685d35cb1907c6f0b3c58bf2405de3302088871bc6c13f2ba3a"
+    "be7b1989291a10803c9b852fb28853ec468a922cbc57f9a640f10c275100e27596b7bb2c1e24c46368526544c93e396c"
+    "1036c3ab4061ab603edd6bcea2b2b5b89c5022b9c76a1667f0b63ecf9c2ec601c646f24392704abd6584e3c58f347987"
+    "885a2b4554a910190e9e70521aea5211466600e12e79c28af5aa7182405ffd68b2d0c81d76b4a99f91abed68cff2ba4c"
+    "e5d6cb6a695671b6a7b973a6a7f40ca0a54e69bc6c5aa71e1123287597625af94648829c4b390c4a70c1cbe5ad6147b2"
+    "04d1a79fd901c7734f616b22cf9c6c2dc78fbd1183a64a471b3687ca728ebb4a06bc29584ae3a749a489ac14437768a8"
+    "a0f466993c48089b2e8e321477b0a021838856ac1106c6cac302c4b8f71b9d7751131c750ec173e4241585"
+    # datagram 2: record header, handshake header (fragment 1147, length 306), fragment
+    "16fefd0000000000000001013e"
+    "010005ad000000047b000132"
+    "a43b9166a77e764985d53dff329be490b88635326e3cc8e7d71d538555c7d661f3b06fda52885ea405ba27a4c66c4358"
+    "9973088b0f8d8178a707626a7a06b353a5ed23ca25ca166a0131a3ba786c0108690322063b1168687db735ab915bcd23"
+    "c723d5387104c6978e7bbcb05a69bca10beeb557f3a285701cb1435c2e7cbb546b8834cc395cc716727c55938ceb4fba"
+    "4b4ed203bacf421b12ac1cc60bbe918bb9adda2ac9e85fccc8951ae28aa24201c7eabae976c74d3a32b41372ab93a32f"
+    "73fe0ff207f6d982aa2bf3709bc86d3ad16e0e4cb0a126d8c76e35faeb45ae0048c060cb8cdd43a42383e06a35a5ecc8"
+    "cb29a2e313aa61875d912566001d0020307bd9e0ef6af3e8dde628baff591d4a93f43c618af90759ba416288fd1d6a29"
+    "0000000e000c0000096c6f63616c686f7374"
+)
+
+
+def test_dtls_parse_fragmented_client_hello():
+    first_datagram = dtls_client_hello_fragmented[:1172]
+    assert tls.dtls_parse_client_hello(first_datagram) is None
+    client_hello = tls.dtls_parse_client_hello(dtls_client_hello_fragmented)
+    assert client_hello.sni == "localhost"
