@@ -39,3 +39,7 @@ use GitHub Discussions!
 As an open source project, mitmproxy welcomes contributions of all forms.
 
 [![Dev Guide](https://shields.mitmproxy.org/badge/dev_docs-CONTRIBUTING.md-blue)](./CONTRIBUTING.md)
+
+## Related MCP server
+
+- [Shodan InternetDB IP Intel MCP](https://mcpstamp.com/free-servers/shodan-internetdb-ip-intel-mcp/) exposes open ports, hostnames, CPEs, and CVE tags for captured target IPs without requiring an API key.
