@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Windows installer: use a stable Add/Remove Programs registry key across versions and remove the
+  previous versioned ARP entry on upgrade, so upgrades no longer leave duplicate installed-app
+  listings and winget can detect the installed version.
+  ([#6888](https://github.com/mitmproxy/mitmproxy/issues/6888))
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
