@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
