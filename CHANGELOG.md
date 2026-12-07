@@ -7,6 +7,11 @@
 
 ## Unreleased: mitmproxy next
 
+- Strip trailing root dots from hostnames for TLS/QUIC SNI, upstream certificate verification,
+  generated certificate SANs/CN, client certificate lookup, and `ignore_hosts`/`allow_hosts`/
+  `tcp_hosts`/`udp_hosts` matching. Previously, trailing-dot domains such as `https://example.com./`
+  failed upstream TLS/QUIC verification and produced trailing-dot certificate SANs.
+  ([#8645](https://github.com/mitmproxy/mitmproxy/pull/8645), @benpbolton)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
   packet are handled as RFC 9000 requires, and ACK frames with many ranges cost less CPU to parse.
   ([#8679](https://github.com/mitmproxy/mitmproxy/pull/8679), @jlaine)
