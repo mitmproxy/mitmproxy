@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 class SaveHar:
     def __init__(self) -> None:
         self.flows: list[flow.Flow] = []
+        self.active_websockets: dict[str, http.HTTPFlow] = {}
         self.filt: flowfilter.TFilter | None = None
 
     @command.command("save.har")
@@ -98,20 +99,23 @@ class SaveHar:
             else:
                 self.filt = None
 
-        if "hardump" in updated:
-            if not ctx.options.hardump:
-                self.flows = []
+        if "hardump" in updated and not ctx.options.hardump:
+            self.flows.clear()
+            self.active_websockets.clear()
 
     def response(self, flow: http.HTTPFlow) -> None:
-        # websocket flows will receive a websocket_end,
-        # we don't want to persist them here already
         if flow.websocket is None:
             self._save_flow(flow)
+        elif ctx.options.hardump:
+            # A WebSocket may still be open at shutdown. Its messages can match
+            # the filter even if the opening handshake does not.
+            self.active_websockets[flow.id] = flow
 
     def error(self, flow: http.HTTPFlow) -> None:
         self.response(flow)
 
     def websocket_end(self, flow: http.HTTPFlow) -> None:
+        self.active_websockets.pop(flow.id, None)
         self._save_flow(flow)
 
     def _save_flow(self, flow: http.HTTPFlow) -> None:
@@ -122,6 +126,9 @@ class SaveHar:
 
     def done(self):
         if ctx.options.hardump:
+            for websocket in self.active_websockets.values():
+                self._save_flow(websocket)
+            self.active_websockets.clear()
             if ctx.options.hardump == "-":
                 har = self.make_har(self.flows)
                 print(json.dumps(har, indent=4))
