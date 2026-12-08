@@ -1,15 +1,16 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from aioquic.h3.connection import FrameUnexpected
 from aioquic.h3.connection import H3Connection
 from aioquic.h3.connection import H3Event
-from aioquic.h3.connection import H3Stream
 from aioquic.h3.connection import Headers
-from aioquic.h3.connection import HeadersState
-from aioquic.h3.events import HeadersReceived
+from aioquic.h3.exceptions import InvalidStreamStateError
 from aioquic.quic.configuration import QuicConfiguration
+from aioquic.quic.connection import stream_is_client_initiated
+from aioquic.quic.connection import stream_is_unidirectional
+from aioquic.quic.events import StopSendingReceived
 from aioquic.quic.events import StreamDataReceived
+from aioquic.quic.events import StreamReset
 from aioquic.quic.packet import QuicErrorCode
 
 from mitmproxy import connection
@@ -24,22 +25,6 @@ from mitmproxy.proxy.layers.quic import QuicStreamStopSending
 from mitmproxy.proxy.layers.quic import ResetQuicStream
 from mitmproxy.proxy.layers.quic import SendQuicStreamData
 from mitmproxy.proxy.layers.quic import StopSendingQuicStream
-
-
-@dataclass
-class TrailersReceived(H3Event):
-    """
-    The TrailersReceived event is fired whenever trailers are received.
-    """
-
-    trailers: Headers
-    "The trailers."
-
-    stream_id: int
-    "The ID of the stream the trailers were received for."
-
-    stream_ended: bool
-    "Whether the STREAM frame had the FIN bit set."
 
 
 @dataclass
@@ -58,20 +43,31 @@ class StreamClosed(H3Event):
 
 class MockQuic:
     """
-    aioquic intermingles QUIC and HTTP/3. This is something we don't want to do because that makes testing much harder.
-    Instead, we mock our QUIC connection object here and then take out the wire data to be sent.
+    H3Connection sends by calling methods of a QuicConnection. In mitmproxy, the QuicConnection
+    belongs to the QUIC layer, so this class stands in for it and turns those calls into commands
+    for that layer.
+
+    Its public methods are the ones of `QuicConnection` which H3Connection uses, with the same
+    semantics. Its only other public member is `pending_commands`, which holds what it sends.
+    Anything else mitmproxy needs belongs in `LayeredH3Connection`.
     """
 
     def __init__(self, conn: connection.Connection, is_client: bool) -> None:
-        self.conn = conn
         self.pending_commands: list[commands.Command] = []
-        self._next_stream_id: list[int] = [0, 1, 2, 3]
+        """The commands for the QUIC layer, in place of what QuicConnection would send."""
+        self._closed = False
+        self._conn = conn
         self._is_client = is_client
+        self._next_stream_id: list[int] = [0, 1, 2, 3]
+        """Per stream type, the first stream ID nothing was sent on yet."""
 
         # the following fields are accessed by H3Connection
         self.configuration = QuicConfiguration(is_client=is_client)
         self._quic_logger = None
-        self._remote_max_datagram_frame_size = 0
+
+    def can_send_stream_data(self, stream_id: int) -> bool:
+        # LayeredH3Connection checks the stream state itself before sending
+        return True
 
     def close(
         self,
@@ -83,31 +79,56 @@ class MockQuic:
         # we note the error on the connection and yield a CloseConnection
         # this will then call `QuicConnection.close` with the proper values
         # once the `Http3Connection` receives `ConnectionClosed`, it will send out `ProtocolError`
+        self._closed = True
         self.pending_commands.append(
-            CloseQuicConnection(self.conn, error_code, frame_type, reason_phrase)
+            CloseQuicConnection(self._conn, error_code, frame_type, reason_phrase)
         )
 
     def get_next_available_stream_id(self, is_unidirectional: bool = False) -> int:
-        # since we always reserve the ID, we have to "find" the next ID like `QuicConnection` does
-        index = (int(is_unidirectional) << 1) | int(not self._is_client)
-        stream_id = self._next_stream_id[index]
-        self._next_stream_id[index] = stream_id + 4
-        return stream_id
+        # like `QuicConnection`, a stream ID is only used once something is sent on it
+        return self._next_stream_id[self._stream_type(is_unidirectional)]
+
+    def is_closing(self) -> bool:
+        return self._closed
 
     def reset_stream(self, stream_id: int, error_code: int) -> None:
-        self.pending_commands.append(ResetQuicStream(self.conn, stream_id, error_code))
-
-    def stop_send(self, stream_id: int, error_code: int) -> None:
-        self.pending_commands.append(
-            StopSendingQuicStream(self.conn, stream_id, error_code)
-        )
+        self._use_stream(stream_id)
+        self.pending_commands.append(ResetQuicStream(self._conn, stream_id, error_code))
 
     def send_stream_data(
         self, stream_id: int, data: bytes, end_stream: bool = False
     ) -> None:
+        self._use_stream(stream_id)
         self.pending_commands.append(
-            SendQuicStreamData(self.conn, stream_id, data, end_stream)
+            SendQuicStreamData(self._conn, stream_id, data, end_stream)
         )
+
+    def stop_stream(self, stream_id: int, error_code: int) -> None:
+        self._use_stream(stream_id)
+        self.pending_commands.append(
+            StopSendingQuicStream(self._conn, stream_id, error_code)
+        )
+
+    def _stream_type(self, is_unidirectional: bool) -> int:
+        """Returns the index of our streams of the given direction."""
+        return (int(is_unidirectional) << 1) | int(not self._is_client)
+
+    def _use_stream(self, stream_id: int) -> None:
+        """Like `QuicConnection`, sending on one of our streams also opens those before it."""
+        if stream_is_client_initiated(stream_id) == self._is_client:
+            index = self._stream_type(stream_is_unidirectional(stream_id))
+            self._next_stream_id[index] = max(
+                self._next_stream_id[index], stream_id + 4
+            )
+
+
+@dataclass
+class _StreamState:
+    """The state of a request stream, as seen by mitmproxy."""
+
+    headers_sent: bool = False
+    send_ended: bool = False
+    recv_ended: bool = False
 
 
 class LayeredH3Connection(H3Connection):
@@ -116,57 +137,35 @@ class LayeredH3Connection(H3Connection):
     Also ensures that headers, data and trailers are sent in that order.
     """
 
-    def __init__(
-        self,
-        conn: connection.Connection,
-        is_client: bool,
-        enable_webtransport: bool = False,
-    ) -> None:
+    def __init__(self, conn: connection.Connection, is_client: bool) -> None:
         self._mock = MockQuic(conn, is_client)
-        self._closed_streams: set[int] = set()
+        self._connection_closed = False
+        """Whether the QUIC layer reported that the connection was closed."""
+        self._next_reserved_stream_id = self._mock.get_next_available_stream_id()
+        """The first request stream ID `reserve_stream_id` has not returned yet."""
+        self._streams: dict[int, _StreamState] = {}
         """
-        We keep track of all stream IDs for which we have requested
-        STOP_SENDING to silently discard incoming data.
-        """
-        super().__init__(self._mock, enable_webtransport)  # type: ignore
+        aioquic forgets about streams once they have ended,
+        so we keep track of request streams ourselves.
 
-    # aioquic's constructor sets and then uses _max_push_id.
-    # This is a hack to forcibly disable it.
+        Unlike aioquic, we never forget a stream, as we need its state to reject
+        sends after it ended. This grows with the number of requests made on the
+        connection.
+        """
+        super().__init__(self._mock)  # type: ignore
+
     @property
-    def _max_push_id(self) -> int | None:
-        return None
+    def _closed(self) -> bool:
+        """Whether either side closed the connection, so incoming events are ignored."""
+        # H3Connection closes the connection itself on protocol errors
+        return self._connection_closed or self._mock.is_closing()
 
-    @_max_push_id.setter
-    def _max_push_id(self, value):
-        pass
-
-    def _after_send(self, stream_id: int, end_stream: bool) -> None:
-        # if the stream ended, `QuicConnection` has an assert that no further data is being sent
-        # to catch this more early on, we set the header state on the `H3Stream`
-        if end_stream:
-            self._stream[stream_id].headers_send_state = HeadersState.AFTER_TRAILERS
-
-    def _handle_request_or_push_frame(
-        self,
-        frame_type: int,
-        frame_data: bytes | None,
-        stream: H3Stream,
-        stream_ended: bool,
-    ) -> list[H3Event]:
-        # turn HeadersReceived into TrailersReceived for trailers
-        events = super()._handle_request_or_push_frame(
-            frame_type, frame_data, stream, stream_ended
-        )
-        for index, event in enumerate(events):
-            if (
-                isinstance(event, HeadersReceived)
-                and self._stream[event.stream_id].headers_recv_state
-                == HeadersState.AFTER_TRAILERS
-            ):
-                events[index] = TrailersReceived(
-                    event.headers, event.stream_id, event.stream_ended
-                )
-        return events
+    def _stream_state(self, stream_id: int) -> _StreamState:
+        try:
+            return self._streams[stream_id]
+        except KeyError:
+            state = self._streams[stream_id] = _StreamState()
+            return state
 
     def close_connection(
         self,
@@ -176,73 +175,63 @@ class LayeredH3Connection(H3Connection):
     ) -> None:
         """Closes the underlying QUIC connection and ignores any incoming events."""
 
-        self._is_done = True
-        self._quic.close(error_code, frame_type, reason_phrase)
+        self._mock.close(error_code, frame_type, reason_phrase)
 
     def end_stream(self, stream_id: int) -> None:
         """Ends the given stream if not already done so."""
 
-        stream = self._get_or_create_stream(stream_id)
-        if stream.headers_send_state != HeadersState.AFTER_TRAILERS:
+        state = self._stream_state(stream_id)
+        if not state.send_ended:
             super().send_data(stream_id, b"", end_stream=True)
-            stream.headers_send_state = HeadersState.AFTER_TRAILERS
-
-    def get_next_available_stream_id(self, is_unidirectional: bool = False):
-        """Reserves and returns the next available stream ID."""
-
-        return self._quic.get_next_available_stream_id(is_unidirectional)
+            state.send_ended = True
 
     def get_open_stream_ids(self) -> Iterable[int]:
         """Iterates over all non-special open streams"""
 
         return (
-            stream.stream_id
-            for stream in self._stream.values()
-            if (
-                stream.stream_type is None
-                and not (
-                    stream.headers_recv_state == HeadersState.AFTER_TRAILERS
-                    and stream.headers_send_state == HeadersState.AFTER_TRAILERS
-                )
-            )
+            stream_id
+            for stream_id, state in self._streams.items()
+            if not (state.send_ended and state.recv_ended)
         )
 
     def handle_connection_closed(self, event: QuicConnectionClosed) -> None:
-        self._is_done = True
+        self._connection_closed = True
 
     def handle_stream_event(self, event: QuicStreamEvent) -> list[H3Event]:
         # don't do anything if we're done
-        if self._is_done:
+        if self._closed:
             return []
 
         elif isinstance(event, (QuicStreamReset, QuicStreamStopSending)):
-            self.close_stream(
-                event.stream_id,
-                event.error_code,
-                stop_send=isinstance(event, QuicStreamStopSending),
-            )
-            stream = self._get_or_create_stream(event.stream_id)
-            stream.ended = True
-            stream.headers_recv_state = HeadersState.AFTER_TRAILERS
+            # Let aioquic know which direction the peer terminated. It closes the
+            # connection if this is a critical stream, and it reports nothing
+            # we need, since we report StreamClosed instead.
+            if isinstance(event, QuicStreamReset):
+                self.handle_event(StreamReset(event.error_code, event.stream_id))
+            else:
+                self.handle_event(
+                    StopSendingReceived(event.error_code, event.stream_id)
+                )
+            if self._closed or not (
+                stream_is_client_initiated(event.stream_id)
+                and not stream_is_unidirectional(event.stream_id)
+            ):
+                return []
+
+            # The peer gave up on the request, so we terminate what is still open.
+            self.terminate_request(event.stream_id, error_code=event.error_code)
             return [StreamClosed(event.stream_id, event.error_code)]
 
         # convert data events from the QUIC layer back to aioquic events
         elif isinstance(event, QuicStreamDataReceived):
-            # Discard contents if we have already sent STOP_SENDING on this stream.
-            if event.stream_id in self._closed_streams:
-                return []
-            elif self._get_or_create_stream(event.stream_id).ended:
-                # aioquic will not send us any data events once a stream has ended.
-                # Instead, it will close the connection. We simulate this here for H3 tests.
-                self.close_connection(
-                    error_code=QuicErrorCode.PROTOCOL_VIOLATION,
-                    reason_phrase="stream already ended",
-                )
-                return []
-            else:
-                return self.handle_event(
-                    StreamDataReceived(event.data, event.end_stream, event.stream_id)
-                )
+            # aioquic drops data on streams that were terminated
+            if not stream_is_unidirectional(event.stream_id):
+                state = self._stream_state(event.stream_id)
+                if event.end_stream:
+                    state.recv_ended = True
+            return self.handle_event(
+                StreamDataReceived(event.data, event.end_stream, event.stream_id)
+            )
 
         # should never happen
         else:  # pragma: no cover
@@ -251,39 +240,30 @@ class LayeredH3Connection(H3Connection):
     def has_sent_headers(self, stream_id: int) -> bool:
         """Indicates whether headers have been sent over the given stream."""
 
-        try:
-            return self._stream[stream_id].headers_send_state != HeadersState.INITIAL
-        except KeyError:
-            return False
+        state = self._streams.get(stream_id)
+        return state is not None and (state.headers_sent or state.send_ended)
 
-    def close_stream(
-        self, stream_id: int, error_code: int, stop_send: bool = True
-    ) -> None:
-        """Close a stream that hasn't been closed locally yet."""
-        if stream_id not in self._closed_streams:
-            self._closed_streams.add(stream_id)
+    def reserve_stream_id(self) -> int:
+        """
+        Reserves and returns the ID of a new request stream, which no other call
+        returns, even if nothing was sent on the previous ones yet.
+        """
 
-            stream = self._get_or_create_stream(stream_id)
-            stream.headers_send_state = HeadersState.AFTER_TRAILERS
-            # https://www.rfc-editor.org/rfc/rfc9000.html#section-3.5-8
-            # An endpoint that wishes to terminate both directions of
-            # a bidirectional stream can terminate one direction by
-            # sending a RESET_STREAM frame, and it can encourage prompt
-            # termination in the opposite direction by sending a
-            # STOP_SENDING frame.
-            self._mock.reset_stream(stream_id=stream_id, error_code=error_code)
-            if stop_send:
-                self._mock.stop_send(stream_id=stream_id, error_code=error_code)
+        stream_id = max(
+            self._mock.get_next_available_stream_id(), self._next_reserved_stream_id
+        )
+        self._next_reserved_stream_id = stream_id + 4
+        return stream_id
 
     def send_data(self, stream_id: int, data: bytes, end_stream: bool = False) -> None:
         """Sends data over the given stream."""
 
+        # aioquic forgets streams once they have ended, so catch this early on.
+        state = self._stream_state(stream_id)
+        if state.send_ended:
+            raise InvalidStreamStateError("DATA frame is not allowed in this state")
         super().send_data(stream_id, data, end_stream)
-        self._after_send(stream_id, end_stream)
-
-    def send_datagram(self, flow_id: int, data: bytes) -> None:
-        # supporting datagrams would require additional information from the underlying QUIC connection
-        raise NotImplementedError()  # pragma: no cover
+        state.send_ended = end_stream
 
     def send_headers(
         self, stream_id: int, headers: Headers, end_stream: bool = False
@@ -291,21 +271,40 @@ class LayeredH3Connection(H3Connection):
         """Sends headers over the given stream."""
 
         # ensure we haven't sent something before
-        stream = self._get_or_create_stream(stream_id)
-        if stream.headers_send_state != HeadersState.INITIAL:
-            raise FrameUnexpected("initial HEADERS frame is not allowed in this state")
+        state = self._stream_state(stream_id)
+        if state.headers_sent or state.send_ended:
+            raise InvalidStreamStateError(
+                "initial HEADERS frame is not allowed in this state"
+            )
         super().send_headers(stream_id, headers, end_stream)
-        self._after_send(stream_id, end_stream)
+        state.headers_sent = True
+        state.send_ended = end_stream
 
     def send_trailers(self, stream_id: int, trailers: Headers) -> None:
         """Sends trailers over the given stream and ends it."""
 
         # ensure we got some headers first
-        stream = self._get_or_create_stream(stream_id)
-        if stream.headers_send_state != HeadersState.AFTER_HEADERS:
-            raise FrameUnexpected("trailing HEADERS frame is not allowed in this state")
+        state = self._stream_state(stream_id)
+        if not state.headers_sent or state.send_ended:
+            raise InvalidStreamStateError(
+                "trailing HEADERS frame is not allowed in this state"
+            )
         super().send_headers(stream_id, trailers, end_stream=True)
-        self._after_send(stream_id, end_stream=True)
+        state.send_ended = True
+
+    def terminate_request(
+        self, stream_id: int, *, error_code: int | None = None
+    ) -> None:
+        """Terminates the directions of a request stream which are still open."""
+
+        try:
+            super().terminate_request(stream_id, error_code=error_code)
+        except InvalidStreamStateError:
+            # we reserved this stream but sent nothing on it, so nothing is open
+            pass
+        state = self._stream_state(stream_id)
+        state.send_ended = True
+        state.recv_ended = True
 
     def transmit(self) -> layer.CommandGenerator[None]:
         """Yields all pending commands for the upper QUIC layer."""
@@ -317,5 +316,4 @@ class LayeredH3Connection(H3Connection):
 __all__ = [
     "LayeredH3Connection",
     "StreamClosed",
-    "TrailersReceived",
 ]
