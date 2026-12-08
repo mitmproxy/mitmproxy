@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix cURL exports of request bodies that start with `@`. curl treats `-d @name` as a file to read,
+  so the export now uses `--data-raw` and sends the body literally.
+  ([#8639](https://github.com/mitmproxy/mitmproxy/pull/8639), @Dukotah)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
