@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `cert_passphrase` from a confdir's `config.yaml` being ignored when the confdir is set
+  with `--set confdir=...`. The encrypted CA in that directory was loaded before the passphrase,
+  and mitmproxy exited at startup.
+  ([#8548](https://github.com/mitmproxy/mitmproxy/pull/8548), @wihansaem1991)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
