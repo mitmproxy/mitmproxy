@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Limit how much data is buffered while waiting for a fragmented QUIC ClientHello.
+  Previously, a client sending an endless stream of incomplete Initial packets could
+  keep mitmproxy busy re-parsing an ever-growing buffer.
+  ([#8640](https://github.com/mitmproxy/mitmproxy/pull/8640), @orshih6)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
