@@ -77,6 +77,49 @@ class TestBlockList:
             assert f.response is None
             assert f.metadata["blocklisted"] is True
 
+    def test_first_matching_rule_wins(self):
+        bl = blocklist.BlockList()
+        with taddons.context(bl) as tctx:
+            tctx.configure(
+                bl,
+                block_list=[":~u example.org/ads:444", ":~u example.org:444"],
+            )
+            f = tflow.tflow()
+            f.request.url = "https://example.org/ads/banner.js"
+            bl.request(f)
+            assert f.error.msg == f.error.KILLED_MESSAGE
+            assert f.response is None
+            assert f.metadata["blocklisted"] is True
+
+            tctx.configure(
+                bl,
+                block_list=[":~u example.org/ads:444", ":~u example.org:403"],
+            )
+            f = tflow.tflow()
+            f.request.url = "https://example.org/ads/banner.js"
+            bl.request(f)
+            assert f.error.msg == f.error.KILLED_MESSAGE
+            assert f.response is None
+
+            tctx.configure(
+                bl,
+                block_list=[":~u example.org/api:401", ":~u example.org:403"],
+            )
+            f = tflow.tflow()
+            f.request.url = "https://example.org/api/v1"
+            bl.request(f)
+            assert f.response.status_code == 401
+
+            tctx.configure(
+                bl,
+                block_list=[":~u example.org/api:401", ":~u example.org:444"],
+            )
+            f = tflow.tflow()
+            f.request.url = "https://example.org/api/v1"
+            bl.request(f)
+            assert f.response.status_code == 401
+            assert f.error is None
+
     def test_already_handled(self):
         """Test that we don't interfere if another addon already killed this request."""
         bl = blocklist.BlockList()

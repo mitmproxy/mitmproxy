@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Stop evaluating `block_list` rules after the first matching rule, fixing a crash when multiple `444` rules match the same flow.
+  ([#8673](https://github.com/mitmproxy/mitmproxy/pull/8673), @hkwongax)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
