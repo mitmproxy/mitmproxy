@@ -11,6 +11,11 @@
   previous versioned ARP entry on upgrade, so upgrades no longer leave duplicate installed-app
   listings and winget can detect the installed version.
   ([#6888](https://github.com/mitmproxy/mitmproxy/issues/6888))
+- Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
+  ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
+- Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
+  packet are handled as RFC 9000 requires, and ACK frames with many ranges cost less CPU to parse.
+  ([#8679](https://github.com/mitmproxy/mitmproxy/pull/8679), @jlaine)
 - mitmweb: Add a search input to the Options modal to filter options by name and description.
   ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
