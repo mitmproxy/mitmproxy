@@ -1,3 +1,4 @@
+import heapq
 import struct
 import time
 import typing
@@ -128,28 +129,39 @@ def get_dtls_client_hello(data: bytes) -> bytes | None:
     header (RFC 6347, Section 4.2.3; RFC 9147, Section 5.5). They are reassembled here.
     """
     header = b""
-    fragments: list[tuple[int, bytes]] = []
+    length = 0
+    body = bytearray()
+    # Fragments that start past the end of `body`, lowest offset first.
+    pending: list[tuple[int, bytes]] = []
     for d in dtls_handshake_record_contents(data):
         if len(d) < 12:
             raise ValueError("Invalid DTLS handshake fragment.")
         if not header:
             # msg_type, length, and message_seq are the same for all fragments.
             header = d[:6]
+            length = struct.unpack("!I", b"\x00" + header[1:4])[0]
         elif d[:6] != header:
+            # A retransmitted ClientHello keeps its message_seq (RFC 6347, Section 4.2.2),
+            # and once a ClientHello is complete this function is not called again, so a
+            # record from a different message means the input is not a ClientHello.
             raise ValueError("Expected a fragment of the same handshake message.")
         fragment_offset = struct.unpack("!I", b"\x00" + d[6:9])[0]
         fragment_length = struct.unpack("!I", b"\x00" + d[9:12])[0]
-        fragments.append((fragment_offset, d[12 : 12 + fragment_length]))
-
-        body = b""
-        for offset, fragment in sorted(fragments):
-            if offset > len(body):
-                break
+        if len(d) - 12 < fragment_length:
+            raise ValueError("Truncated DTLS handshake fragment.")
+        if fragment_offset + fragment_length > length:
+            raise ValueError(
+                "DTLS handshake fragment extends past the end of the message."
+            )
+        heapq.heappush(pending, (fragment_offset, d[12 : 12 + fragment_length]))
+        # Append every fragment that now starts within the body. Fragments may overlap
+        # (RFC 6347, Section 4.2.3), so only the part past the end of the body is new.
+        while pending and pending[0][0] <= len(body):
+            offset, fragment = heapq.heappop(pending)
             body += fragment[len(body) - offset :]
-        length = struct.unpack("!I", b"\x00" + header[1:4])[0]
-        if len(body) >= length:
+        if len(body) == length:
             # Return the message as a single fragment covering the whole body.
-            return header + b"\x00\x00\x00" + header[1:4] + body[:length]
+            return header + b"\x00\x00\x00" + header[1:4] + bytes(body)
     return None
 
 

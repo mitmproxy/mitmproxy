@@ -909,6 +909,36 @@ def test_dtls_get_client_hello():
             + bytes.fromhex("020000360000000020000000")
         )
 
+    # overlapping fragments: bytes 0-31, then bytes 16-53
+    overlapping_fragment = (
+        bytes.fromhex("16fefd00000000000000010032")
+        + bytes.fromhex("010000360000000010000026")  # fragment offset 16, length 38
+        + dtls_client_hello_no_extensions[28:]
+    )
+    assert (
+        tls.get_dtls_client_hello(first_fragment + overlapping_fragment)
+        == dtls_client_hello_no_extensions
+    )
+    assert (
+        tls.get_dtls_client_hello(overlapping_fragment + first_fragment)
+        == dtls_client_hello_no_extensions
+    )
+
+    # a record that is shorter than its fragment_length is an error, not an incomplete hello
+    with pytest.raises(ValueError, match="Truncated DTLS handshake fragment"):
+        tls.get_dtls_client_hello(
+            bytes.fromhex("16fefd00000000000000000020")
+            + bytes.fromhex("010000360000000000000020")  # claims 32 bytes, carries 20
+            + dtls_client_hello_no_extensions[12:32]
+        )
+    with pytest.raises(ValueError, match="past the end of the message"):
+        tls.get_dtls_client_hello(
+            bytes.fromhex("16fefd0000000000000000002c")
+            + bytes.fromhex("010000360000000020000020")  # offset 32 + length 32 > 54
+            + dtls_client_hello_no_extensions[44:]
+            + bytes(10)
+        )
+
 
 def test_dtls_parse_client_hello():
     assert (
