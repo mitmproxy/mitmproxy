@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- mitmweb: Text and number fields in the Options editor now apply on blur or Enter instead of on every keystroke,
+  so `save_stream_file` no longer creates an empty file for every prefix of the typed path.
+  ([#7655](https://github.com/mitmproxy/mitmproxy/issues/7655), @Cassian433)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
