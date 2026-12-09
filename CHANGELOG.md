@@ -35,6 +35,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix a crash when `map_local`, `map_remote`, `modify_headers`, `modify_body` or `block_list`
+  gets an empty entry. It now shows the usual "Invalid number of parameters" error.
+  ([#8569](https://github.com/mitmproxy/mitmproxy/pull/8569), @qodelicious)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
