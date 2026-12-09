@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `local` mode reporting `is_running` as `true` while the redirector is still
+  starting up, for example while the macOS system extension approval is still
+  pending. It now only reports `true` once the redirector is capturing traffic.
+  ([#8650](https://github.com/mitmproxy/mitmproxy/pull/8650), @leo7martins)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
