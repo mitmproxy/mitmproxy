@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix a crash when `map_local`, `map_remote`, `modify_headers`, `modify_body` or `block_list`
+  gets an empty entry. It now shows the usual "Invalid number of parameters" error.
+  ([#8569](https://github.com/mitmproxy/mitmproxy/pull/8569), @qodelicious)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
