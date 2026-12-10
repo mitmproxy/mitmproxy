@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - Local capture no longer reports itself as running while the redirector is still starting.
+  ([#8687](https://github.com/mitmproxy/mitmproxy/pull/8687), @ImmortalWhiteIsBack)
 
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
