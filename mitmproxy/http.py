@@ -797,7 +797,8 @@ class Request(Message):
         Settings this property updates these attributes as well.
         """
         if self.first_line_format == "authority":
-            return f"{self.host}:{self.port}"
+            host = f"[{self.host}]" if ":" in self.host else self.host
+            return f"{host}:{self.port}"
         path = self.path if self.path != "*" else ""
         return url.unparse(self.scheme, self.host, self.port, path)
 

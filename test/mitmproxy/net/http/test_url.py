@@ -164,6 +164,10 @@ def test_unquote():
 
 def test_hostport():
     assert url.hostport(b"https", b"foo.com", 8080) == b"foo.com:8080"
+    assert url.hostport("http", "::1", 8080) == "[::1]:8080"
+    assert url.hostport("http", "::1", 80) == "[::1]"
+    assert url.hostport(b"https", b"::1", 8080) == b"[::1]:8080"
+    assert url.hostport("http", "[::1]", 8080) == "[::1]:8080"
 
 
 def test_default_port():
