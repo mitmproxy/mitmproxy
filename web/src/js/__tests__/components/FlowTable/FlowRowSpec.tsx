@@ -108,3 +108,44 @@ test("the quickactions column selects the row except on a button", async () => {
         expect.objectContaining({ method: "POST" }),
     );
 });
+
+test("FlowRow exposes aria-selected and supports keyboard selection", () => {
+    const store = TStore();
+    const displayColumnNames = store.getState().options.web_columns;
+    const tflow0 = store.getState().flows.list[0];
+    const tflow3 = store.getState().flows.list[3];
+    const { container } = render(
+        <table>
+            <tbody>
+            <FlowRow
+                flow={tflow0}
+                selected={true}
+                highlighted={false}
+                displayColumnNames={displayColumnNames}
+                rowNumber={0}
+                height={32}
+            />
+            <FlowRow
+                flow={tflow3}
+                selected={false}
+                highlighted={false}
+                displayColumnNames={displayColumnNames}
+                rowNumber={3}
+                height={32}
+            />
+            </tbody>
+        </table>,
+        { store },
+    );
+
+    const rows = container.querySelectorAll("tr");
+    expect(rows[0].getAttribute("aria-selected")).toBe("true");
+    expect(rows[0].getAttribute("tabindex")).toBe("0");
+    expect(rows[1].getAttribute("aria-selected")).toBe("false");
+
+    fireEvent.keyDown(rows[1], { key: "Enter" });
+    expect(store.getState().flows.selected).toEqual([tflow3]);
+
+    fireEvent.keyDown(rows[0], { key: " " });
+    expect(store.getState().flows.selected).toEqual([tflow0]);
+});

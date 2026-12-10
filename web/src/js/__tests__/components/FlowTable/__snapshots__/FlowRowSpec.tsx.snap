@@ -5,8 +5,10 @@ exports[`FlowRow 1`] = `
   <table>
     <tbody>
       <tr
+        aria-selected="false"
         class="intercepted has-request has-response"
         style="height: 32px;"
+        tabindex="0"
       >
         <td
           class="col-tls col-tls-https"
@@ -167,8 +169,10 @@ exports[`FlowRow 1`] = `
         />
       </tr>
       <tr
+        aria-selected="false"
         class=""
         style="height: 32px;"
+        tabindex="0"
       >
         <td
           class="col-tls col-tls-https"

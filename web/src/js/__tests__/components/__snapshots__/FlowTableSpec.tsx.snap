@@ -160,8 +160,10 @@ exports[`FlowTable Component should render correctly 1`] = `
           style="height: 0px;"
         />
         <tr
+          aria-selected="true"
           class="selected highlighted has-request has-response"
           style="height: 32px;"
+          tabindex="0"
         >
           <td
             class="col-tls col-tls-https"
@@ -267,8 +269,10 @@ exports[`FlowTable Component should render correctly 1`] = `
           />
         </tr>
         <tr
+          aria-selected="false"
           class=""
           style="height: 32px;"
+          tabindex="0"
         >
           <td
             class="col-tls col-tls-https"
@@ -548,8 +552,10 @@ exports[`FlowTable Component should scroll current selection into view 1`] = `
             style="height: 0px;"
           />
           <tr
+            aria-selected="true"
             class="selected highlighted has-request has-response"
             style="height: 32px;"
+            tabindex="0"
           >
             <td
               class="col-tls col-tls-https"
@@ -655,8 +661,10 @@ exports[`FlowTable Component should scroll current selection into view 1`] = `
             />
           </tr>
           <tr
+            aria-selected="false"
             class=""
             style="height: 32px;"
+            tabindex="0"
           >
             <td
               class="col-tls col-tls-https"
@@ -937,8 +945,10 @@ exports[`FlowTable Component should scroll current selection into view 2`] = `
             style="height: 64px;"
           />
           <tr
+            aria-selected="false"
             class=""
             style="height: 32px;"
+            tabindex="0"
           >
             <td
               class="col-tls col-tls-https"
@@ -1043,8 +1053,10 @@ exports[`FlowTable Component should scroll current selection into view 2`] = `
             />
           </tr>
           <tr
+            aria-selected="true"
             class="selected"
             style="height: 32px;"
+            tabindex="0"
           >
             <td
               class="col-tls col-tls-https"
