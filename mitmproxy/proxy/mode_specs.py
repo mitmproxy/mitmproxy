@@ -110,6 +110,8 @@ class ProxyMode(Serializable, metaclass=ABCMeta):
         if listen_at:
             if ":" in listen_at:
                 host, _, port_str = listen_at.rpartition(":")
+                if host.startswith("[") and host.endswith("]"):
+                    host = host[1:-1]
             else:
                 host = None
                 port_str = listen_at

@@ -17,6 +17,10 @@ def test_parse():
     assert m.custom_listen_port == 443
     assert repr(m) == "ProxyMode.parse('reverse:https://example.com/@127.0.0.1:443')"
 
+    m = ProxyMode.parse("regular@[::1]:8080")
+    assert m.custom_listen_host == "::1"
+    assert m.custom_listen_port == 8080
+
     with pytest.raises(ValueError, match="unknown mode"):
         ProxyMode.parse("flibbel")
 
