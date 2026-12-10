@@ -9,6 +9,7 @@
 
 - Fix the Query, URL-encoded, Multipart Form and Image contentviews hiding the leading empty
   values of a repeated key. For example, `?tag=&tag=foo` was shown as `tag: foo`.
+  ([#8684](https://github.com/mitmproxy/mitmproxy/pull/8684), @Gaja1595)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
