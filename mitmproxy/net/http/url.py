@@ -143,7 +143,13 @@ def unquote(s: str) -> str:
 def hostport(scheme: AnyStr, host: AnyStr, port: int) -> AnyStr:
     """
     Returns the host component, with a port specification if needed.
+    IPv6 addresses are enclosed in brackets.
     """
+    if isinstance(host, bytes):
+        if b":" in host and not host.startswith(b"["):
+            host = b"[" + host + b"]"
+    elif isinstance(host, str) and ":" in host and not host.startswith("["):
+        host = f"[{host}]"
     if default_port(scheme) == port:
         return host
     else:
