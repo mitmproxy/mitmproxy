@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix mode specs with a bracketed IPv6 listen address, e.g. `regular@[::1]:8080`,
+  failing to bind because the brackets were kept in the listen host.
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
