@@ -362,6 +362,33 @@ async def test_udp_start_error():
         await inst.stop()
 
 
+async def test_udp_start_error_closes_tcp_server():
+    manager = MagicMock()
+
+    tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    tcp.bind(("127.0.0.1", 0))
+    port = tcp.getsockname()[1]
+    udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    udp.bind(("127.0.0.1", port))
+    tcp.close()
+
+    with taddons.context():
+        inst = ServerInstance.make(f"dns@127.0.0.1:{port}", manager)
+        try:
+            with pytest.raises(OSError, match="Failed to bind UDP socket"):
+                await inst.start()
+        finally:
+            udp.close()
+        assert not inst.is_running
+
+        with pytest.raises(ConnectionRefusedError):
+            await asyncio.open_connection("127.0.0.1", port)
+
+        await inst.start()
+        assert inst.is_running
+        await inst.stop()
+
+
 @pytest.mark.parametrize("ip_version", ["v4", "v6"])
 @pytest.mark.parametrize("protocol", ["tcp", "udp"])
 async def test_dual_stack(ip_version, protocol, caplog_async):

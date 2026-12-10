@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix a TCP listener being left open when DNS mode or reverse mode fails to bind its UDP socket.
+  ([#8685](https://github.com/mitmproxy/mitmproxy/pull/8685), @Anbu-00001)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
