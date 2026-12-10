@@ -148,4 +148,12 @@ test("FlowRow exposes aria-selected and supports keyboard selection", () => {
 
     fireEvent.keyDown(rows[0], { key: " " });
     expect(store.getState().flows.selected).toEqual([tflow0]);
+
+    fireEvent.keyDown(rows[1], { key: "Enter", ctrlKey: true });
+    expect(store.getState().flows.selected).toEqual(
+        expect.arrayContaining([tflow0, tflow3]),
+    );
+
+    fireEvent.keyDown(rows[1], { key: "Enter", shiftKey: true });
+    expect(store.getState().flows.selected).toContain(tflow3);
 });
