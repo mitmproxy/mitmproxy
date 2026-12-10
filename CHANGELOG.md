@@ -9,6 +9,7 @@
 
 - Fix `Request.url` and the updated `Host` header leaving IPv6 addresses without brackets,
   e.g. `http://::1:8080/` instead of `http://[::1]:8080/`.
+  ([#8688](https://github.com/mitmproxy/mitmproxy/pull/8688), @ashwanth2007)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
