@@ -287,6 +287,12 @@ class TestRequestUtils:
         request.url = request.url
         assert request.port == 8080
 
+        request = treq(
+            method=b"CONNECT", host="::1", port=443, path=b"", authority=b"[::1]:443"
+        )
+        assert request.first_line_format == "authority"
+        assert request.url == "[::1]:443"
+
     def test_url_options(self):
         request = treq(method=b"OPTIONS", path=b"*")
         assert request.url == "http://address:22"
