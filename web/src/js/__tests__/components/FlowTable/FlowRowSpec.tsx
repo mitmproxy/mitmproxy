@@ -117,22 +117,22 @@ test("FlowRow exposes aria-selected and supports keyboard selection", () => {
     const { container } = render(
         <table>
             <tbody>
-            <FlowRow
-                flow={tflow0}
-                selected={true}
-                highlighted={false}
-                displayColumnNames={displayColumnNames}
-                rowNumber={0}
-                height={32}
-            />
-            <FlowRow
-                flow={tflow3}
-                selected={false}
-                highlighted={false}
-                displayColumnNames={displayColumnNames}
-                rowNumber={3}
-                height={32}
-            />
+                <FlowRow
+                    flow={tflow0}
+                    selected={true}
+                    highlighted={false}
+                    displayColumnNames={displayColumnNames}
+                    rowNumber={0}
+                    height={32}
+                />
+                <FlowRow
+                    flow={tflow3}
+                    selected={false}
+                    highlighted={false}
+                    displayColumnNames={displayColumnNames}
+                    rowNumber={3}
+                    height={32}
+                />
             </tbody>
         </table>,
         { store },
