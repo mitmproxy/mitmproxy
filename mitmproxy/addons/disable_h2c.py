@@ -14,13 +14,19 @@ class DisableH2C:
     """
 
     def process_flow(self, f):
-        if f.request.headers.get("upgrade", "") == "h2c":
+        upgrade = f.request.headers.get("upgrade", "")
+        protocols = [p.strip() for p in upgrade.split(",") if p.strip()]
+        if any(p.lower() == "h2c" for p in protocols):
             logging.warning(
                 "HTTP/2 cleartext connections (h2c upgrade requests) are currently not supported."
             )
-            del f.request.headers["upgrade"]
-            if "connection" in f.request.headers:
-                del f.request.headers["connection"]
+            remaining = [p for p in protocols if p.lower() != "h2c"]
+            if remaining:
+                f.request.headers["upgrade"] = ", ".join(remaining)
+            else:
+                del f.request.headers["upgrade"]
+                if "connection" in f.request.headers:
+                    del f.request.headers["connection"]
             if "http2-settings" in f.request.headers:
                 del f.request.headers["http2-settings"]
 
