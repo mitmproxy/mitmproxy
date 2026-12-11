@@ -21,6 +21,36 @@ class TestDisableH2CleartextUpgrade:
             assert "connection" not in f.request.headers
             assert "http2-settings" not in f.request.headers
 
+    def test_upgrade_case_insensitive(self):
+        with taddons.context() as tctx:
+            a = disable_h2c.DisableH2C()
+            tctx.configure(a)
+
+            f = tflow.tflow()
+            f.request.headers["upgrade"] = "H2C"
+            f.request.headers["connection"] = "Upgrade, HTTP2-Settings"
+            f.request.headers["http2-settings"] = "bar"
+
+            a.request(f)
+            assert "upgrade" not in f.request.headers
+            assert "connection" not in f.request.headers
+            assert "http2-settings" not in f.request.headers
+
+    def test_upgrade_multi_protocol(self):
+        with taddons.context() as tctx:
+            a = disable_h2c.DisableH2C()
+            tctx.configure(a)
+
+            f = tflow.tflow()
+            f.request.headers["upgrade"] = "h2c, TLS/1.2"
+            f.request.headers["connection"] = "Upgrade, HTTP2-Settings"
+            f.request.headers["http2-settings"] = "bar"
+
+            a.request(f)
+            assert f.request.headers["upgrade"] == "TLS/1.2"
+            assert "connection" in f.request.headers
+            assert "http2-settings" not in f.request.headers
+
     def test_prior_knowledge(self):
         with taddons.context() as tctx:
             a = disable_h2c.DisableH2C()
