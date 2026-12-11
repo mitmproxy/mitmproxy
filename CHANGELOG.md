@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `UpdateAltSvc` corrupting IPv6 host literals in `Alt-Svc` response headers.
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
