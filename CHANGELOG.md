@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - Fix `DisableH2C` missing case-insensitive or multi-protocol `Upgrade` headers containing `h2c`.
+  ([#8692](https://github.com/mitmproxy/mitmproxy/pull/8692), @Manoj7ar)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
