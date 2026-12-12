@@ -52,6 +52,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/",
             "http_version": "HTTP/3",
             "headers": [
@@ -236,6 +237,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/logo-navbar.png",
             "http_version": "HTTP/1.1",
             "headers": [
@@ -335,6 +337,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/screenshot.png",
             "http_version": "HTTP/1.1",
             "headers": [
@@ -434,6 +437,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/mitmweb.png",
             "http_version": "HTTP/1.1",
             "headers": [
@@ -533,6 +537,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/sponsors/proxyman.png",
             "http_version": "HTTP/1.1",
             "headers": [
@@ -632,6 +637,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/sponsors/netograph.svg",
             "http_version": "HTTP/1.1",
             "headers": [
@@ -731,6 +737,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/polyfills.js",
             "http_version": "HTTP/3",
             "headers": [
@@ -907,6 +914,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/clipboard.min.js",
             "http_version": "HTTP/3",
             "headers": [
@@ -1083,6 +1091,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/snapshots.js",
             "http_version": "HTTP/3",
             "headers": [
@@ -1262,6 +1271,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/github-btn.html?user=mhils&type=sponsor&size=large",
             "http_version": "HTTP/3",
             "headers": [
@@ -1449,6 +1459,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/github-btn.html?user=mitmproxy&repo=mitmproxy&type=star&count=true&size=large",
             "http_version": "HTTP/3",
             "headers": [
@@ -1636,6 +1647,7 @@
             "scheme": "https",
             "host": "s3-us-west-2.amazonaws.com",
             "port": 443,
+            "authority": "",
             "path": "/snapshots.mitmproxy.org?delimiter=/&prefix=",
             "http_version": "HTTP/1.1",
             "headers": [
@@ -1807,6 +1819,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/data/github-stats.json",
             "http_version": "HTTP/3",
             "headers": [
@@ -1979,6 +1992,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/favicon.ico",
             "http_version": "HTTP/3",
             "headers": [

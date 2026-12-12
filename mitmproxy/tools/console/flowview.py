@@ -21,6 +21,26 @@ from mitmproxy.tools.console import tabs
 from mitmproxy.utils import strutils
 
 
+def pseudo_headers(message: http.Message) -> list[tuple[bytes, bytes]]:
+    """
+    The pseudo-headers of an HTTP/2 or HTTP/3 message, such as `:authority`.
+    They are not part of `message.headers`, so we list them separately.
+    """
+    if not (message.is_http2 or message.is_http3):
+        return []
+    if isinstance(message, http.Request):
+        headers = [
+            (b":method", message.data.method),
+            (b":scheme", message.data.scheme),
+        ]
+        if message.data.authority:
+            headers.append((b":authority", message.data.authority))
+        headers.append((b":path", message.data.path))
+        return headers
+    assert isinstance(message, http.Response)
+    return [(b":status", b"%d" % message.status_code)]
+
+
 class FlowViewHeader(urwid.WidgetWrap):
     def __init__(
         self,
@@ -375,7 +395,7 @@ class FlowDetails(tabs.Tabs):
     def conn_text(self, conn):
         if conn:
             hdrs = []
-            for k, v in conn.headers.fields:
+            for k, v in [*pseudo_headers(conn), *conn.headers.fields]:
                 # This will always force an ascii representation of headers. For example, if the server sends a
                 #
                 #     X-Authors: Made with ❤ in Hamburg

@@ -52,6 +52,13 @@ def test_all_handlers_have_auth():
 
 
 @pytest.mark.usefixtures("no_tornado_logging", "tdata")
+def test_flow_to_json_authority():
+    f = tflow.tflow()
+    assert app.flow_to_json(f)["request"]["authority"] == ""
+    f.request.authority = "example.com"
+    assert app.flow_to_json(f)["request"]["authority"] == "example.com"
+
+
 class TestApp(tornado.testing.AsyncHTTPTestCase):
     def get_app(self):
         async def make_master() -> webmaster.WebMaster:

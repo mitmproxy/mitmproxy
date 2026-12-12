@@ -148,6 +148,7 @@ def flow_to_json(flow: mitmproxy.flow.Flow) -> dict:
             "scheme": flow.request.scheme,
             "host": flow.request.host,
             "port": flow.request.port,
+            "authority": flow.request.authority,
             "path": flow.request.path,
             "http_version": flow.request.http_version,
             "headers": tuple(flow.request.headers.items(True)),

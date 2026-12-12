@@ -33,6 +33,7 @@ export function THTTPFlow(): Required<HTTPFlow> {
         "marked": "",
         "modified": false,
         "request": {
+            "authority": "",
             "contentHash": "ed7002b439e9ac845f22357d822bac1444730fbdb6016d3ec9432297b9ec9f73",
             "contentLength": 7,
             "headers": [

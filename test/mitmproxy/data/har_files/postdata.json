@@ -52,6 +52,7 @@
             "scheme": "https",
             "host": "signal-metrics-collector-beta.s-onetag.com",
             "port": 443,
+            "authority": "",
             "path": "/metrics",
             "http_version": "HTTP/2",
             "headers": [

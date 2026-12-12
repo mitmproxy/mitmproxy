@@ -1,9 +1,11 @@
+import re
 import sys
 from unittest import mock
 
 from mitmproxy import http
 from mitmproxy.test import tflow
 from mitmproxy.tools.console.flowview import FlowDetails
+from mitmproxy.tools.console.flowview import pseudo_headers
 
 
 async def test_flowview(console):
@@ -92,3 +94,45 @@ async def test_content_view_fullcontents_true_uses_unlimited_limit(console):
     fd._get_content_view = mock.MagicMock()
     fd.content_view("default", f.request)
     fd._get_content_view.assert_called_with("default", sys.maxsize, mock.ANY)
+
+
+def test_pseudo_headers():
+    f = tflow.tflow(resp=True)
+    assert pseudo_headers(f.request) == []
+    assert pseudo_headers(f.response) == []
+
+    f.request.http_version = "HTTP/2.0"
+    f.request.authority = "example.com"
+    assert pseudo_headers(f.request) == [
+        (b":method", b"GET"),
+        (b":scheme", b"http"),
+        (b":authority", b"example.com"),
+        (b":path", b"/path"),
+    ]
+
+    f.request.http_version = "HTTP/3"
+    f.request.authority = ""
+    assert [k for k, _ in pseudo_headers(f.request)] == [
+        b":method",
+        b":scheme",
+        b":path",
+    ]
+
+    f.response.http_version = "HTTP/2.0"
+    assert pseudo_headers(f.response) == [(b":status", b"200")]
+
+
+async def test_pseudo_headers_rendered(console):
+    f = tflow.tflow(resp=True)
+    f.request.http_version = f.response.http_version = "HTTP/2.0"
+    f.request.authority = "example.com"
+    await console.load_flow(f)
+
+    console.type("<enter>")
+    request = console.screen_contents()
+    assert re.search(r"^:authority: +example\.com", request, re.M)
+    # pseudo-headers come first
+    assert request.index(":path:") < request.index("header:")
+
+    console.type("<tab>")
+    assert re.search(r"^:status: +200", console.screen_contents(), re.M)
