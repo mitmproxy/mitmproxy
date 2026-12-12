@@ -238,7 +238,9 @@ class TestProxyAuth:
             with pytest.raises(
                 exceptions.OptionsError, match="Could not connect to LDAP server"
             ):
-                ctx.configure(pa, proxyauth="ldap://user:pass@127.0.0.1:389/ou=users,dc=x")
+                ctx.configure(
+                    pa, proxyauth="ldap://user:pass@127.0.0.1:389/ou=users,dc=x"
+                )
 
     def test_handlers(self):
         up = proxyauth.ProxyAuth()
