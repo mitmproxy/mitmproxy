@@ -58,6 +58,10 @@ describe("fetchApi", () => {
 
         utils.fetchApi("http://foo?bar=1", { method: "POST" });
         expect(fetchMock.mock.calls[0][0]).toEqual("http://foo?bar=1");
+        fetchMock.mockClear();
+
+        utils.fetchApi("/flows/dump", { method: "POST" });
+        expect(fetchMock.mock.calls[0][0]).toEqual("./flows/dump");
     });
 
     it("should be possible to do put request", () => {
