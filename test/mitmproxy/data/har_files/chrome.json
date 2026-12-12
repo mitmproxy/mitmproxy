@@ -52,6 +52,7 @@
             "scheme": "https",
             "host": "mitmproxy.org",
             "port": 443,
+            "authority": "",
             "path": "/",
             "http_version": "HTTP/2",
             "headers": [
@@ -256,6 +257,7 @@
             "scheme": "https",
             "host": "www.google.com",
             "port": 443,
+            "authority": "",
             "path": "/",
             "http_version": "HTTP/1.1",
             "headers": [
@@ -386,6 +388,7 @@
             "scheme": "https",
             "host": "www.google.com",
             "port": 443,
+            "authority": "",
             "path": "/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png",
             "http_version": "HTTP/1.1",
             "headers": [

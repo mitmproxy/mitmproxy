@@ -49,6 +49,7 @@
             "scheme": "http",
             "host": "mitm.it",
             "port": 80,
+            "authority": "",
             "path": "/",
             "http_version": "HTTP/1.1",
             "headers": [

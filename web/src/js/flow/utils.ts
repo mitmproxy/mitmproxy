@@ -1,4 +1,10 @@
-import type { Flow, HTTPMessage, HTTPRequest } from "../flow";
+import type {
+    Flow,
+    HTTPHeaders,
+    HTTPMessage,
+    HTTPRequest,
+    HTTPResponse,
+} from "../flow";
 
 const defaultPorts = {
     http: 80,
@@ -76,7 +82,28 @@ export class MessageUtils {
     }
 }
 
+/**
+ * HTTP/2 and HTTP/3 messages have pseudo-headers such as `:authority` instead of a request
+ * or status line. They are not part of `headers`.
+ */
+function hasPseudoHeaders(message: HTTPMessage): boolean {
+    return (
+        message.http_version === "HTTP/2.0" || message.http_version === "HTTP/3"
+    );
+}
+
 export class RequestUtils extends MessageUtils {
+    static pseudo_headers(request: HTTPRequest): HTTPHeaders {
+        if (!hasPseudoHeaders(request)) return [];
+        const headers: HTTPHeaders = [
+            [":method", request.method],
+            [":scheme", request.scheme],
+        ];
+        if (request.authority) headers.push([":authority", request.authority]);
+        headers.push([":path", request.path]);
+        return headers;
+    }
+
     static pretty_url(request: HTTPRequest): string {
         let port = "";
         if (
@@ -91,7 +118,12 @@ export class RequestUtils extends MessageUtils {
     }
 }
 
-export class ResponseUtils extends MessageUtils {}
+export class ResponseUtils extends MessageUtils {
+    static pseudo_headers(response: HTTPResponse): HTTPHeaders {
+        if (!hasPseudoHeaders(response)) return [];
+        return [[":status", `${response.status_code}`]];
+    }
+}
 
 type ParsedUrl = {
     scheme?: SupportedScheme;

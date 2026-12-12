@@ -63,6 +63,40 @@ describe("RequestUtils", () => {
             "http://address:22/path",
         );
     });
+
+    it("should list HTTP/2 and HTTP/3 pseudo-headers", () => {
+        const { request } = TFlow();
+        expect(utils.RequestUtils.pseudo_headers(request)).toEqual([]);
+
+        request.http_version = "HTTP/2.0";
+        request.authority = "example.com";
+        expect(utils.RequestUtils.pseudo_headers(request)).toEqual([
+            [":method", "GET"],
+            [":scheme", "http"],
+            [":authority", "example.com"],
+            [":path", "/path"],
+        ]);
+
+        request.http_version = "HTTP/3";
+        request.authority = "";
+        expect(utils.RequestUtils.pseudo_headers(request)).toEqual([
+            [":method", "GET"],
+            [":scheme", "http"],
+            [":path", "/path"],
+        ]);
+    });
+});
+
+describe("ResponseUtils", () => {
+    it("should list HTTP/2 and HTTP/3 pseudo-headers", () => {
+        const response = TFlow().response!;
+        expect(utils.ResponseUtils.pseudo_headers(response)).toEqual([]);
+
+        response.http_version = "HTTP/2.0";
+        expect(utils.ResponseUtils.pseudo_headers(response)).toEqual([
+            [":status", "200"],
+        ]);
+    });
 });
 
 describe("parseUrl", () => {

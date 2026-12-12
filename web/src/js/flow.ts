@@ -99,6 +99,7 @@ export interface HTTPRequest extends HTTPMessage {
     scheme: string;
     host: string;
     port: number;
+    authority: string;
     path: string;
     pretty_host: string;
 }

@@ -5,12 +5,18 @@ import {
     MessageUtils,
     parseUrl,
     RequestUtils,
+    ResponseUtils,
 } from "../../flow/utils";
 import ValidateEditor from "../editors/ValidateEditor";
 import ValueEditor from "../editors/ValueEditor";
 
 import { useAppDispatch, useAppSelector } from "../../ducks";
-import type { HTTPFlow, HTTPMessage, HTTPResponse } from "../../flow";
+import type {
+    HTTPFlow,
+    HTTPHeaders,
+    HTTPMessage,
+    HTTPResponse,
+} from "../../flow";
 import * as flowActions from "../../ducks/flows";
 import KeyValueListEditor from "../editors/KeyValueListEditor";
 import HttpMessage from "../contentviews/HttpMessage";
@@ -124,18 +130,40 @@ type HeadersProps = {
     message: HTTPMessage;
 };
 
+function PseudoHeaders({ headers }: { headers: HTTPHeaders }) {
+    if (headers.length === 0) return null;
+    // Read-only: their values are edited in the request or response line.
+    return (
+        <div className="headers pseudo-headers">
+            {headers.map(([key, value]) => (
+                <div className="kv-row" key={key}>
+                    <span className="kv-key">{key}</span>:&nbsp;
+                    <span className="kv-value">{value}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 function Headers({ flow, message }: HeadersProps) {
     const dispatch = useAppDispatch();
     const part = flow.request === message ? "request" : "response";
+    const pseudoHeaders =
+        part === "request"
+            ? RequestUtils.pseudo_headers(flow.request)
+            : ResponseUtils.pseudo_headers(message as HTTPResponse);
 
     return (
-        <KeyValueListEditor
-            className="headers"
-            data={message.headers}
-            onChange={(headers) =>
-                dispatch(flowActions.update(flow, { [part]: { headers } }))
-            }
-        />
+        <>
+            <PseudoHeaders headers={pseudoHeaders} />
+            <KeyValueListEditor
+                className="headers"
+                data={message.headers}
+                onChange={(headers) =>
+                    dispatch(flowActions.update(flow, { [part]: { headers } }))
+                }
+            />
+        </>
     );
 }
 
