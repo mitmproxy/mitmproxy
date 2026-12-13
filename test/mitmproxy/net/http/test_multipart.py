@@ -25,6 +25,35 @@ def test_decode():
     assert result == []
 
     assert multipart.decode_multipart("", content) == []
+    assert multipart.decode_multipart("invalid", content) == []
+
+
+def test_decode_preserves_newlines_and_binary():
+    boundary = "testboundary123"
+    binary_payload = b"\xff\xd8\xff\xe0\x00\x0b\x0c\x1c\x1d\x1e\r\n\n\r\r\n\r\nend"
+    content = (
+        b"preamble\r\n"
+        b"--" + boundary.encode() + b"\r\n"
+        b'Content-Disposition: form-data; name="text"\r\n\r\n'
+        b"a\nb\n\r\n"
+        b"--" + boundary.encode() + b"\r\n"
+        b"Content-Type: image/jpeg\r\n"
+        b'content-disposition: form-data; name="image"; filename="pic.jpg"\r\n\r\n'
+        + binary_payload
+        + b"\r\n"
+        b"--" + boundary.encode() + b"malformed_no_newline"
+        b"--" + boundary.encode() + b"\r\n"
+        b"Content-Disposition: form-data; name=\"no_sep\"\r\n"
+        b"--" + boundary.encode() + b"--\r\n"
+        b"epilogue"
+    )
+    form = multipart.decode_multipart(
+        f"multipart/form-data; boundary={boundary}", content
+    )
+    assert form == [
+        (b"text", b"a\nb\n"),
+        (b"image", binary_payload),
+    ]
 
 
 def test_encode():
