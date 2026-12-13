@@ -1876,6 +1876,22 @@ def test_memory_usage_errored_flows(tctx):
     assert flows_tracked() == flow_count
 
 
+@pytest.mark.parametrize("gc_enabled", [True, False])
+def test_gc_after_large_bodies(monkeypatch, gc_enabled):
+    """Make sure that we run the cyclic GC once enough body data has been stored."""
+    collections = []
+    monkeypatch.setattr(http, "GC_AFTER_BODY_BYTES", 20)
+    monkeypatch.setattr(http, "_body_bytes_since_gc", 0)
+    monkeypatch.setattr(gc, "collect", lambda: collections.append(True))
+    monkeypatch.setattr(gc, "isenabled", lambda: gc_enabled)
+
+    http._body_stored(12)
+    assert not collections
+    http._body_stored(12)
+    assert collections == ([True] if gc_enabled else [])
+    assert http._body_bytes_since_gc == 0
+
+
 def test_drop_stream_with_paused_events(tctx):
     """Make sure that we don't crash if we still have paused events for streams that error."""
     tctx.options.stream_large_bodies = "1"

@@ -1,5 +1,6 @@
 import collections
 import enum
+import gc
 import time
 from dataclasses import dataclass
 from functools import cached_property
@@ -65,6 +66,25 @@ from mitmproxy.proxy.utils import expect
 from mitmproxy.proxy.utils import ReceiveBuffer
 from mitmproxy.utils import human
 from mitmproxy.websocket import WebSocketData
+
+GC_AFTER_BODY_BYTES = 256 * 1024 * 1024
+"""
+Run the cyclic garbage collector after this many bytes of message bodies have been stored.
+
+Proxy layers reference each other in cycles, so a finished flow is only freed by the cyclic garbage collector.
+CPython triggers it based on the number of allocated objects, not their size. Without this, a few large bodies
+allocate few objects and could stay in memory long after their connections have been closed.
+"""
+_body_bytes_since_gc = 0
+
+
+def _body_stored(size: int) -> None:
+    global _body_bytes_since_gc
+    _body_bytes_since_gc += size
+    if _body_bytes_since_gc >= GC_AFTER_BODY_BYTES:
+        _body_bytes_since_gc = 0
+        if gc.isenabled():
+            gc.collect()
 
 
 class HTTPMode(enum.Enum):
@@ -342,6 +362,7 @@ class HttpStream(layer.Layer):
                     )
 
             if self.context.options.store_streamed_bodies:
+                _body_stored(len(self.request_body_buf))
                 self.flow.request.data.content = bytes(self.request_body_buf)
                 self.request_body_buf.clear()
             self.flow.request.timestamp_end = time.time()
@@ -371,6 +392,7 @@ class HttpStream(layer.Layer):
             self.flow.request.trailers = event.trailers
         elif isinstance(event, RequestEndOfMessage):
             self.flow.request.timestamp_end = time.time()
+            _body_stored(len(self.request_body_buf))
             self.flow.request.data.content = bytes(self.request_body_buf)
             self.request_body_buf.clear()
             self.client_state = self.state_done
@@ -471,6 +493,7 @@ class HttpStream(layer.Layer):
                         ResponseData(self.stream_id, chunk), self.context.client
                     )
             if self.context.options.store_streamed_bodies:
+                _body_stored(len(self.response_body_buf))
                 self.flow.response.data.content = bytes(self.response_body_buf)
                 self.response_body_buf.clear()
             yield from self.send_response(already_streamed=True)
@@ -487,6 +510,7 @@ class HttpStream(layer.Layer):
             self.flow.response.trailers = event.trailers
         elif isinstance(event, ResponseEndOfMessage):
             assert self.flow.response
+            _body_stored(len(self.response_body_buf))
             self.flow.response.data.content = bytes(self.response_body_buf)
             self.response_body_buf.clear()
             yield from self.send_response()
