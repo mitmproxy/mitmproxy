@@ -58,12 +58,7 @@ def request_to_flow(request_json: dict) -> http.HTTPFlow:
     request_content = ""
     # List contains all the representations of an http request across different HAR files
     # An explicit port in the URL wins over the default for the scheme.
-    try:
-        port = urlparse(request_url).port
-    except ValueError:
-        port = None
-    if port is None:
-        port = 80 if request_url.startswith("http://") else 443
+    port = urlparse(request_url).port or (80 if request_url.startswith("http://") else 443)
 
     client_conn = connection.Client(
         peername=("127.0.0.1", 0),

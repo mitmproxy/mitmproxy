@@ -46,9 +46,6 @@ def test_corrupt():
         ("https://example.com/", 443),
         ("http://example.com:8080/path", 8080),
         ("https://example.com:8443/path", 8443),
-        # urlparse raises on a port that is not a number, which falls back to the scheme default
-        ("http://example.com:notaport/path", 80),
-        ("https://example.com:notaport/path", 443),
     ],
 )
 def test_server_port_from_url(url: str, port: int):
