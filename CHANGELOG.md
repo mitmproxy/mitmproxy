@@ -10,6 +10,7 @@
 - Run Python's cyclic garbage collector after every 256 MiB of stored message bodies. Finished flows are only
   freed by the cyclic garbage collector, which runs based on the number of allocated objects, so mitmdump could
   keep several large bodies in memory long after their connections had been closed.
+  ([#8697](https://github.com/mitmproxy/mitmproxy/pull/8697), @zhangyoufu)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
