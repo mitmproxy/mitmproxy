@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Expand `~` in the `ssl_verify_upstream_trusted_ca` and `ssl_verify_upstream_trusted_confdir`
+  options, like other file path options.
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation

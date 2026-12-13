@@ -365,8 +365,8 @@ class TlsConfig:
             cipher_list=tuple(cipher_list),
             ecdh_curve=net_tls.get_curve(ctx.options.tls_ecdh_curve_server),
             verify=verify,
-            ca_path=ctx.options.ssl_verify_upstream_trusted_confdir,
-            ca_pemfile=ctx.options.ssl_verify_upstream_trusted_ca,
+            ca_path=_expanduser(ctx.options.ssl_verify_upstream_trusted_confdir),
+            ca_pemfile=_expanduser(ctx.options.ssl_verify_upstream_trusted_ca),
             client_cert=client_cert,
             legacy_server_connect=ctx.options.ssl_insecure,
         )
@@ -489,8 +489,12 @@ class TlsConfig:
 
         # set the certificates
         # NOTE client certificates are not supported
-        tls_start.settings.ca_path = ctx.options.ssl_verify_upstream_trusted_confdir
-        tls_start.settings.ca_file = ctx.options.ssl_verify_upstream_trusted_ca
+        tls_start.settings.ca_path = _expanduser(
+            ctx.options.ssl_verify_upstream_trusted_confdir
+        )
+        tls_start.settings.ca_file = _expanduser(
+            ctx.options.ssl_verify_upstream_trusted_ca
+        )
 
     def running(self):
         # FIXME: We have a weird bug where the contract for configure is not followed and it is never called with
@@ -709,3 +713,7 @@ def _ip_or_dns_name(val: str) -> x509.GeneralName:
         return x509.DNSName(val.encode("idna").decode())
     else:
         return x509.IPAddress(ip)
+
+
+def _expanduser(path: str | None) -> str | None:
+    return os.path.expanduser(path) if path else path
