@@ -9,6 +9,7 @@
 
 - Retry HTTP requests after transient upstream socket connection failures on the same client
   connection, instead of reusing the previous connection error.
+  ([#8696](https://github.com/mitmproxy/mitmproxy/pull/8696), @nonfdsaofd)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
