@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - Omit HAR request payloads when the body was unavailable. Captured empty bodies still export as empty strings.
+  ([#8700](https://github.com/mitmproxy/mitmproxy/pull/8700), @vincentkoc)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
   ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
