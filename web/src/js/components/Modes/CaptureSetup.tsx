@@ -1,12 +1,12 @@
 import * as React from "react";
 import { useEffect, useRef } from "react";
-import { ServerInfo } from "../../ducks/backendState";
+import type { ServerInfo } from "../../ducks/backendState";
 import { formatAddress } from "../../utils";
 import QRCode from "qrcode";
 
 export default function CaptureSetup() {
     return (
-        <div style={{ padding: "1em 2em" }}>
+        <div className="capture-setup" style={{ padding: "1em 2em" }}>
             <h3>mitmproxy is running.</h3>
             <p>
                 No flows have been recorded yet.
@@ -29,7 +29,8 @@ function ServerDescription({
     useEffect(() => {
         if (wireguard_conf && qrCode.current)
             QRCode.toCanvas(qrCode.current, wireguard_conf, {
-                margin: 0,
+                // Draw the quiet zone into the canvas so that the code stays scannable on dark backgrounds.
+                margin: 4,
                 scale: 3,
             });
     }, [wireguard_conf]);
