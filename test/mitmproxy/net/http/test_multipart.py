@@ -43,7 +43,7 @@ def test_decode_preserves_newlines_and_binary():
         + b"\r\n"
         b"--" + boundary.encode() + b"malformed_no_newline"
         b"--" + boundary.encode() + b"\r\n"
-        b"Content-Disposition: form-data; name=\"no_sep\"\r\n"
+        b'Content-Disposition: form-data; name="no_sep"\r\n'
         b"--" + boundary.encode() + b"--\r\n"
         b"epilogue"
     )
