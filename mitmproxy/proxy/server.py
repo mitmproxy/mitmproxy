@@ -225,8 +225,17 @@ class ConnectionHandler(metaclass=abc.ABCMeta):
                 if not err:  # str(CancelledError()) returns empty string.
                     err = "connection cancelled"
                 self.log(f"error establishing server connection: {err}")
+                # Socket-level connection failures may be transient. Keep the error
+                # available to the hook, but don't persist it on the connection:
+                # HttpLayer uses connection.error to cache errors that should not
+                # be retried (for example, TLS verification failures).
                 command.connection.error = err
-                await self.handle_hook(server_hooks.ServerConnectErrorHook(hook_data))
+                try:
+                    await self.handle_hook(
+                        server_hooks.ServerConnectErrorHook(hook_data)
+                    )
+                finally:
+                    command.connection.error = None
                 await self.server_event(events.OpenConnectionCompleted(command, err))
                 if isinstance(e, asyncio.CancelledError):
                     # From https://docs.python.org/3/library/asyncio-exceptions.html#asyncio.CancelledError:

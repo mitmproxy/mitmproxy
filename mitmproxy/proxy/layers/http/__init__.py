@@ -1187,6 +1187,12 @@ class HttpLayer(layer.Layer):
                     yield from self.get_connection(cmd, reuse=False)
                 break
 
+        # Don't retain failed socket connections in the per-client pool. Errors
+        # that should be cached (for example, TLS verification failures) remain
+        # on connection.error and are deliberately kept.
+        if command.err and command.connection.error is None:
+            self.connections.pop(command.connection, None)
+
 
 class HttpClient(layer.Layer):
     child_layer: layer.Layer

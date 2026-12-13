@@ -39,6 +39,11 @@ async def test_open_connection(result, monkeypatch):
     server_connected = handler.hook_handlers["server_connected"]
     server_connect_error = handler.hook_handlers["server_connect_error"]
     server_disconnected = handler.hook_handlers["server_disconnected"]
+    errors_seen_by_hook = []
+    server_connect_error.side_effect = lambda data: errors_seen_by_hook.append(
+        data.server.error
+    )
+    server_connection = Server(address=("server", 1234))
 
     match result:
         case "success":
@@ -52,7 +57,11 @@ async def test_open_connection(result, monkeypatch):
             )
         case "failed":
             monkeypatch.setattr(
-                asyncio, "open_connection", mock.AsyncMock(side_effect=OSError)
+                asyncio,
+                "open_connection",
+                mock.AsyncMock(
+                    side_effect=ConnectionRefusedError("connection refused")
+                ),
             )
         case "killed":
 
@@ -61,14 +70,18 @@ async def test_open_connection(result, monkeypatch):
 
             server_connect.side_effect = _kill
 
-    await handler.open_connection(
-        commands.OpenConnection(connection=Server(address=("server", 1234)))
-    )
+    await handler.open_connection(commands.OpenConnection(connection=server_connection))
 
     assert server_connect.call_args[0][0].server.address == ("server", 1234)
 
     assert server_connected.called == (result == "success")
     assert server_connect_error.called == (result != "success")
+    if result == "failed":
+        assert errors_seen_by_hook == ["connection refused"]
+        assert server_connection.error is None
+    elif result == "killed":
+        assert errors_seen_by_hook == ["do not connect"]
+        assert server_connection.error == "do not connect"
 
     assert server_disconnected.called == (result == "success")
 
