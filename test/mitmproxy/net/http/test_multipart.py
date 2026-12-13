@@ -64,11 +64,11 @@ def test_encode():
 
     assert b'Content-Disposition: form-data; name="file"' in content
     assert (
-        b"Content-Type: text/plain; charset=utf-8\r\n\r\nshell.jpg\r\n\r\n--127824672498\r\n"
+        b"Content-Type: text/plain; charset=utf-8\r\n\r\nshell.jpg\r\n--127824672498\r\n"
         in content
     )
-    assert b"1000\r\n\r\n--127824672498--\r\n" in content
-    assert len(content) == 252
+    assert b"1000\r\n--127824672498--\r\n" in content
+    assert len(content) == 248
 
     with pytest.raises(ValueError, match=r"boundary found in encoded string"):
         multipart.encode_multipart(
