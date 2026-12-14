@@ -17,38 +17,40 @@ describe("FileMenu Component", () => {
         expect(asFragment()).toMatchSnapshot();
     });
 
-    it("should use relative paths for flow dumps", async () => {
-        const testStore = TStore();
-        testStore.dispatch(setFilter("~u /api&v=1"));
-        const replace = jest.fn();
+    describe("flow dump downloads", () => {
         const originalLocation = window.location;
-        Object.defineProperty(window, "location", {
-            configurable: true,
-            value: { ...originalLocation, replace },
+        const replace = jest.fn();
+
+        beforeEach(() => {
+            Object.defineProperty(window, "location", {
+                configurable: true,
+                value: { ...originalLocation, replace },
+            });
+        });
+        afterEach(() => {
+            replace.mockClear();
+            Object.defineProperty(window, "location", {
+                configurable: true,
+                value: originalLocation,
+            });
         });
 
-        try {
-            render(
-                <Provider store={testStore}>
-                    <FileMenu />
-                </Provider>,
-            );
-
+        it("should use a relative path for Save", async () => {
+            render(<FileMenu />);
             await act(() => fireEvent.click(screen.getByText("File")));
             await act(() => fireEvent.click(screen.getByText("Save")));
             expect(replace).toHaveBeenCalledWith("./flows/dump");
+        });
 
-            replace.mockClear();
+        it("should use a relative path and encode the filter for Save filtered", async () => {
+            const store = TStore();
+            store.dispatch(setFilter("~u /api&v=1"));
+            render(<FileMenu />, { store });
             await act(() => fireEvent.click(screen.getByText("File")));
             await act(() => fireEvent.click(screen.getByText("Save filtered")));
             expect(replace).toHaveBeenCalledWith(
                 "./flows/dump?filter=~u%20%2Fapi%26v%3D1",
             );
-        } finally {
-            Object.defineProperty(window, "location", {
-                configurable: true,
-                value: originalLocation,
-            });
-        }
+        });
     });
 });
