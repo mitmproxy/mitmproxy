@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - mitmweb: Use relative URLs when downloading flows from the File menu so saving works under a subpath.
+  ([#8694](https://github.com/mitmproxy/mitmproxy/pull/8694), @Anurag-tiwaricodes)
 - Omit HAR request payloads when the body was unavailable. Captured empty bodies still export as empty strings.
   ([#8700](https://github.com/mitmproxy/mitmproxy/pull/8700), @vincentkoc)
 - Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
