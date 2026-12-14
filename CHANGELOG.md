@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- mitmweb: Use relative URLs when downloading flows from the File menu so saving works under a subpath.
+  ([#8694](https://github.com/mitmproxy/mitmproxy/pull/8694), @Anurag-tiwaricodes)
 - Limit how much data is buffered while waiting for a fragmented QUIC ClientHello.
   Previously, a client sending an endless stream of incomplete Initial packets could
   keep mitmproxy busy re-parsing an ever-growing buffer.
