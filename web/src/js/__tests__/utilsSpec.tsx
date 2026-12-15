@@ -89,3 +89,62 @@ describe("getDiff", () => {
         expect(utils.getDiff(obj1, obj2)).toEqual({ b: { foo: 2 }, c: [4] });
     });
 });
+
+describe("copyToClipboard", () => {
+    const origClipboard = navigator.clipboard;
+    const origClipboardItem = globalThis.ClipboardItem;
+
+    afterEach(() => {
+        Object.defineProperty(navigator, "clipboard", {
+            value: origClipboard,
+            configurable: true,
+        });
+        globalThis.ClipboardItem = origClipboardItem;
+        jest.restoreAllMocks();
+    });
+
+    it("writes a text/plain Blob via ClipboardItem", async () => {
+        const write = jest.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, "clipboard", {
+            value: { write },
+            configurable: true,
+        });
+        globalThis.ClipboardItem = jest.fn((items) => items) as unknown as typeof ClipboardItem;
+
+        await utils.copyToClipboard(Promise.resolve("curl http://example.com"));
+        expect(write).toHaveBeenCalledTimes(1);
+        const item = write.mock.calls[0][0][0];
+        const blob: Blob = await item["text/plain"];
+        expect(blob).toBeInstanceOf(Blob);
+        expect(blob.type).toBe("text/plain");
+    });
+
+    it("rethrows the original error when textPromise rejects", async () => {
+        const write = jest.fn(async (items) => {
+            await items[0]["text/plain"];
+        });
+        Object.defineProperty(navigator, "clipboard", {
+            value: { write, writeText: jest.fn() },
+            configurable: true,
+        });
+        globalThis.ClipboardItem = jest.fn((items) => items) as unknown as typeof ClipboardItem;
+
+        await expect(
+            utils.copyToClipboard(Promise.reject(new Error("Export failed"))),
+        ).rejects.toThrow("Export failed");
+    });
+
+    it("falls back to writeText when ClipboardItem write fails", async () => {
+        const write = jest.fn().mockRejectedValue(new Error("NotAllowed"));
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        jest.spyOn(console, "warn").mockImplementation(() => {});
+        Object.defineProperty(navigator, "clipboard", {
+            value: { write, writeText },
+            configurable: true,
+        });
+        globalThis.ClipboardItem = jest.fn((items) => items) as unknown as typeof ClipboardItem;
+
+        await utils.copyToClipboard(Promise.resolve("hello"));
+        expect(writeText).toHaveBeenCalledWith("hello");
+    });
+});

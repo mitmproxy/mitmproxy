@@ -9,14 +9,14 @@ export const copy = async (flow: Flow, format: string): Promise<void> => {
         if (ret.value) {
             return ret.value;
         } else if (ret.error) {
-            throw ret.error;
+            throw new Error(ret.error);
         } else {
-            throw ret;
+            throw new Error(JSON.stringify(ret));
         }
     })();
     try {
         await copyToClipboard(formatted);
     } catch (err) {
-        alert(err);
+        alert(err instanceof Error ? err.message : String(err));
     }
 };
