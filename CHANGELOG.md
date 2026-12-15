@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - mitmweb: Add a "Modified only" filter and per-option reset buttons to the Options modal.
+  ([#8705](https://github.com/mitmproxy/mitmproxy/pull/8705), @Anto1368)
 - mitmweb: Use relative URLs when downloading flows from the File menu so saving works under a subpath.
   ([#8694](https://github.com/mitmproxy/mitmproxy/pull/8694), @Anurag-tiwaricodes)
 - Omit HAR request payloads when the body was unavailable. Captured empty bodies still export as empty strings.
