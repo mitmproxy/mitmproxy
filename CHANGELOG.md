@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix XML/HTML contentview losing surrounding indentation after closing a nested `html`, `xml`, or `doctype` tag.
+  ([#8691](https://github.com/mitmproxy/mitmproxy/pull/8691), @Manoj7ar)
 - mitmweb: Use relative URLs when downloading flows from the File menu so saving works under a subpath.
   ([#8694](https://github.com/mitmproxy/mitmproxy/pull/8694), @Anurag-tiwaricodes)
 - Omit HAR request payloads when the body was unavailable. Captured empty bodies still export as empty strings.
