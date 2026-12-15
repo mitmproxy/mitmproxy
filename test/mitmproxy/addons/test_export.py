@@ -99,7 +99,9 @@ class TestExportCurlCommand:
         post_request.request.headers["Content-Type"] = "application/json; charset=utf-8"
         command = export_curl(post_request)
         assert command.startswith("printf %b ")
-        assert command.endswith(" | curl -H 'Content-Type: application/json; charset=utf-8' -X POST http://address:22/path --data-binary @-")
+        assert command.endswith(
+            " | curl -H 'Content-Type: application/json; charset=utf-8' -X POST http://address:22/path --data-binary @-"
+        )
         # Decode the printf %b payload and verify exact byte-for-byte round-trip
         payload = shlex.split(command)[2]
         decoded = bytearray()
@@ -194,7 +196,9 @@ class TestExportHttpieCommand:
         post_request.request.headers["Content-Type"] = "application/json; charset=utf-8"
         command = export.httpie_command(post_request)
         assert command.startswith("printf %b ")
-        assert command.endswith(" | http POST http://address:22/path 'Content-Type: application/json; charset=utf-8'")
+        assert command.endswith(
+            " | http POST http://address:22/path 'Content-Type: application/json; charset=utf-8'"
+        )
 
     def test_patch(self, patch_request):
         result = """http PATCH 'http://address:22/path?query=param' 'header: qvalue' <<< content"""

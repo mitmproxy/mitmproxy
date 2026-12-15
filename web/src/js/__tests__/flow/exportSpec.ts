@@ -15,9 +15,13 @@ describe("flow export copy", () => {
         jest.spyOn(utils, "copyToClipboard").mockImplementation(async (p) => {
             await p;
         });
-        const alertSpy = jest.spyOn(window, "alert").mockImplementation(() => {});
+        const alertSpy = jest
+            .spyOn(window, "alert")
+            .mockImplementation(() => {});
 
         await copy(flow, "curl");
-        expect(alertSpy).toHaveBeenCalledWith("Can't export flow with no request.");
+        expect(alertSpy).toHaveBeenCalledWith(
+            "Can't export flow with no request.",
+        );
     });
 });

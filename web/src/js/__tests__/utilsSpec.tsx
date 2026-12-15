@@ -109,7 +109,9 @@ describe("copyToClipboard", () => {
             value: { write },
             configurable: true,
         });
-        globalThis.ClipboardItem = jest.fn((items) => items) as unknown as typeof ClipboardItem;
+        globalThis.ClipboardItem = jest.fn(
+            (items) => items,
+        ) as unknown as typeof ClipboardItem;
 
         await utils.copyToClipboard(Promise.resolve("curl http://example.com"));
         expect(write).toHaveBeenCalledTimes(1);
@@ -127,7 +129,9 @@ describe("copyToClipboard", () => {
             value: { write, writeText: jest.fn() },
             configurable: true,
         });
-        globalThis.ClipboardItem = jest.fn((items) => items) as unknown as typeof ClipboardItem;
+        globalThis.ClipboardItem = jest.fn(
+            (items) => items,
+        ) as unknown as typeof ClipboardItem;
 
         await expect(
             utils.copyToClipboard(Promise.reject(new Error("Export failed"))),
@@ -142,7 +146,9 @@ describe("copyToClipboard", () => {
             value: { write, writeText },
             configurable: true,
         });
-        globalThis.ClipboardItem = jest.fn((items) => items) as unknown as typeof ClipboardItem;
+        globalThis.ClipboardItem = jest.fn(
+            (items) => items,
+        ) as unknown as typeof ClipboardItem;
 
         await utils.copyToClipboard(Promise.resolve("hello"));
         expect(writeText).toHaveBeenCalledWith("hello");
