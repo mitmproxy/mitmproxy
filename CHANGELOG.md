@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+
+## 15 December 2026: mitmproxy 12.3.2
+
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
   packet are handled as RFC 9000 requires, and ACK frames with many ranges cost less CPU to parse.
   ([#8679](https://github.com/mitmproxy/mitmproxy/pull/8679), @jlaine)
