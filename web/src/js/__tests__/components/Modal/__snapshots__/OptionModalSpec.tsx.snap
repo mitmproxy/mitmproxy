@@ -5,13 +5,14 @@ exports[`PureOptionDefault Component should handle array 1`] = `<DocumentFragmen
 exports[`PureOptionDefault Component should handle array 2`] = `
 <DocumentFragment>
   <div
-    class="text-small"
+    class="option-default text-small"
   >
-    Default: 
-    <strong>
-       [ ] 
-    </strong>
-     
+    <span>
+      Default: 
+      <strong>
+        [ c ]
+      </strong>
+    </span>
   </div>
 </DocumentFragment>
 `;
@@ -19,13 +20,14 @@ exports[`PureOptionDefault Component should handle array 2`] = `
 exports[`PureOptionDefault Component should handle boolean type 1`] = `
 <DocumentFragment>
   <div
-    class="text-small"
+    class="option-default text-small"
   >
-    Default: 
-    <strong>
-       false 
-    </strong>
-     
+    <span>
+      Default: 
+      <strong>
+        false
+      </strong>
+    </span>
   </div>
 </DocumentFragment>
 `;
@@ -33,13 +35,14 @@ exports[`PureOptionDefault Component should handle boolean type 1`] = `
 exports[`PureOptionDefault Component should handle null value 1`] = `
 <DocumentFragment>
   <div
-    class="text-small"
+    class="option-default text-small"
   >
-    Default: 
-    <strong>
-       null 
-    </strong>
-     
+    <span>
+      Default: 
+      <strong>
+        null
+      </strong>
+    </span>
   </div>
 </DocumentFragment>
 `;
@@ -47,13 +50,14 @@ exports[`PureOptionDefault Component should handle null value 1`] = `
 exports[`PureOptionDefault Component should handle string 1`] = `
 <DocumentFragment>
   <div
-    class="text-small"
+    class="option-default text-small"
   >
-    Default: 
-    <strong>
-       "" 
-    </strong>
-     
+    <span>
+      Default: 
+      <strong>
+        ""
+      </strong>
+    </span>
   </div>
 </DocumentFragment>
 `;

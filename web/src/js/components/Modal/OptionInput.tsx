@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import type { ComponentProps } from "react";
 import React from "react";
+import { isEqual } from "lodash";
 import type { Option } from "../../ducks/options";
 import { update as updateOptions } from "../../ducks/options";
 import classnames from "classnames";
@@ -58,23 +59,31 @@ function Optional(Component) {
     };
 }
 
-function NumberOption({ value, onChange, ...props }: OptionProps<number>) {
+function NumberOption({
+    value,
+    onChange,
+    ...props
+}: OptionProps<number | null | undefined>) {
     return (
         <input
             type="number"
-            value={value}
+            value={value ?? ""}
             onChange={(e) => onChange(parseInt(e.target.value))}
             {...props}
         />
     );
 }
 
-function FloatOption({ value, onChange, ...props }: OptionProps<number>) {
+function FloatOption({
+    value,
+    onChange,
+    ...props
+}: OptionProps<number | null | undefined>) {
     return (
         <input
             type="number"
             step="any"
-            value={value}
+            value={value ?? ""}
             onChange={(e) => onChange(parseFloat(e.target.value))}
             {...props}
         />
@@ -106,6 +115,13 @@ export function ChoicesOption({
     );
 }
 
+function parseSequenceLines(text: string): string[] {
+    return text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== "");
+}
+
 function StringSequenceOption({
     value,
     onChange,
@@ -115,16 +131,19 @@ function StringSequenceOption({
 
     const [textAreaValue, setTextAreaValue] = React.useState(value.join("\n"));
 
+    React.useEffect(() => {
+        setTextAreaValue((current) =>
+            isEqual(parseSequenceLines(current), value)
+                ? current
+                : value.join("\n"),
+        );
+    }, [value]);
+
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         const newValue = e.target.value;
         setTextAreaValue(newValue); //save in the state the current input value
-        onChange(
-            //we send to the backend only the strings that are not empty
-            newValue
-                .split("\n")
-                .map((line) => line.trim())
-                .filter((line) => line !== ""),
-        );
+        //we send to the backend only the strings that are not empty
+        onChange(parseSequenceLines(newValue));
     };
 
     return (

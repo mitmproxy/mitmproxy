@@ -31,6 +31,20 @@ describe("NumberOption Component", () => {
     it("should render correctly", () => {
         expect(asFragment()).toMatchSnapshot();
     });
+
+    it("renders empty string when value is null or undefined and preserves zero", () => {
+        const { rerender } = render(
+            <NumberOption value={null} onChange={onChangeFn} />,
+        );
+        const input = screen.getByRole("spinbutton") as HTMLInputElement;
+        expect(input.value).toBe("");
+
+        rerender(<NumberOption value={undefined} onChange={onChangeFn} />);
+        expect(input.value).toBe("");
+
+        rerender(<NumberOption value={0} onChange={onChangeFn} />);
+        expect(input.value).toBe("0");
+    });
 });
 
 describe("FloatOption Component", () => {
@@ -41,6 +55,21 @@ describe("FloatOption Component", () => {
             <FloatOption value={0.42} onChange={() => 0} />,
         );
         expect(asFragment()).toMatchSnapshot();
+    });
+
+    it("renders empty string when value is null or undefined and preserves zero", () => {
+        const onChangeFn = jest.fn();
+        const { rerender } = render(
+            <FloatOption value={null} onChange={onChangeFn} />,
+        );
+        const input = screen.getByRole("spinbutton") as HTMLInputElement;
+        expect(input.value).toBe("");
+
+        rerender(<FloatOption value={undefined} onChange={onChangeFn} />);
+        expect(input.value).toBe("");
+
+        rerender(<FloatOption value={0} onChange={onChangeFn} />);
+        expect(input.value).toBe("0");
     });
 
     it("should parse floats", () => {
@@ -81,5 +110,27 @@ describe("StringOption Component", () => {
 
     it("should render correctly", () => {
         expect(asFragment()).toMatchSnapshot();
+    });
+
+    it("syncs external value resets while preserving in-progress newlines", () => {
+        const onChange = jest.fn();
+        const { rerender } = render(
+            <StringSequenceOption value={["a", "b"]} onChange={onChange} />,
+        );
+        const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+        expect(textarea.value).toBe("a\nb");
+
+        // User types a trailing newline while editing: parsed lines match ["a", "b"],
+        // so rerendering with the same value array keeps the trailing newline intact.
+        fireEvent.change(textarea, { target: { value: "a\nb\n" } });
+        expect(onChange).toHaveBeenLastCalledWith(["a", "b"]);
+        rerender(
+            <StringSequenceOption value={["a", "b"]} onChange={onChange} />,
+        );
+        expect(textarea.value).toBe("a\nb\n");
+
+        // External reset (e.g. Reset button sets value to []) updates the textarea.
+        rerender(<StringSequenceOption value={[]} onChange={onChange} />);
+        expect(textarea.value).toBe("");
     });
 });

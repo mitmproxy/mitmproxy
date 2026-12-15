@@ -1,9 +1,13 @@
 import * as React from "react";
+import { enableFetchMocks } from "jest-fetch-mock";
 import OptionModal, {
     PureOptionDefault,
 } from "../../../components/Modal/OptionModal";
-import { fireEvent, render, screen } from "../../test-utils";
+import { fireEvent, render, screen, waitFor } from "../../test-utils";
 import { TStore, testState } from "../../ducks/tutils";
+import { defaultState as defaultOptions } from "../../../ducks/options";
+
+enableFetchMocks();
 
 describe("OptionModal Component", () => {
     it("leaves the flow table columns to the column picker", () => {
@@ -109,6 +113,73 @@ describe("OptionModal Component", () => {
         fireEvent.keyDown(search, { key: "Escape" });
         expect(parentKeyDown).toHaveBeenCalledTimes(1);
     });
+
+    it("filters modified options and combines with search", () => {
+        render(<OptionModal />);
+        const modifiedCheckbox = screen.getByLabelText("Modified only");
+
+        // Initially all options are shown.
+        expect(screen.getByText("anticache")).toBeInTheDocument();
+        expect(screen.getByText("listen_port")).toBeInTheDocument();
+
+        // In testState, only listen_port differs from its default (undefined vs 8080).
+        fireEvent.click(modifiedCheckbox);
+        expect(screen.getByText("listen_port")).toBeInTheDocument();
+        expect(screen.queryByText("anticache")).not.toBeInTheDocument();
+        expect(screen.queryByText("body_size_limit")).not.toBeInTheDocument();
+        expect(
+            screen.queryByText("connection_strategy"),
+        ).not.toBeInTheDocument();
+
+        // Combining with search further narrows modified options.
+        const search = screen.getByLabelText("Search options");
+        fireEvent.change(search, { target: { value: "anticache" } });
+        expect(screen.getByText("No matching options.")).toBeInTheDocument();
+
+        // Empty state when no options are modified and search is empty.
+        fireEvent.change(search, { target: { value: "" } });
+        const cleanStore = TStore({
+            ...testState,
+            options: {
+                ...defaultOptions,
+                listen_port: 8080,
+            },
+        });
+        render(<OptionModal />, { store: cleanStore });
+        const allCheckboxes = screen.getAllByLabelText("Modified only");
+        fireEvent.click(allCheckboxes[1]);
+        expect(screen.getByText("No modified options.")).toBeInTheDocument();
+    });
+
+    it("resets an option to default and isolates non-Escape keys on controls", async () => {
+        fetchMock.resetMocks();
+        fetchMock.mockResponseOnce("", { status: 200 });
+        const parentKeyDown = jest.fn();
+        render(
+            <div onKeyDown={parentKeyDown}>
+                <OptionModal />
+            </div>,
+        );
+
+        const modifiedCheckbox = screen.getByLabelText("Modified only");
+        fireEvent.keyDown(modifiedCheckbox, { key: " " });
+        expect(parentKeyDown).not.toHaveBeenCalled();
+
+        const resetBtn = screen.getByRole("button", {
+            name: "Reset listen_port to default",
+        });
+        fireEvent.keyDown(resetBtn, { key: " " });
+        expect(parentKeyDown).not.toHaveBeenCalled();
+
+        fireEvent.click(resetBtn);
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(fetchMock.mock.calls[0][1]?.method).toBe("PUT");
+        expect(fetchMock.mock.calls[0][1]?.body).toBe('{"listen_port":8080}');
+
+        fireEvent.keyDown(modifiedCheckbox, { key: "Escape" });
+        fireEvent.keyDown(resetBtn, { key: "Escape" });
+        expect(parentKeyDown).toHaveBeenCalledTimes(2);
+    });
 });
 
 describe("PureOptionDefault Component", () => {
@@ -153,5 +224,27 @@ describe("PureOptionDefault Component", () => {
             <PureOptionDefault value="foo" defaultVal={null} />,
         );
         expect(asFragment()).toMatchSnapshot();
+    });
+
+    it("returns null when non-empty array matches default and calls onReset when clicked", () => {
+        const { container } = render(
+            <PureOptionDefault value={["regular"]} defaultVal={["regular"]} />,
+        );
+        expect(container).toBeEmptyDOMElement();
+
+        const onReset = jest.fn();
+        render(
+            <PureOptionDefault
+                name="listen_port"
+                value={9090}
+                defaultVal={8080}
+                onReset={onReset}
+            />,
+        );
+        const btn = screen.getByRole("button", {
+            name: "Reset listen_port to default",
+        });
+        fireEvent.click(btn);
+        expect(onReset).toHaveBeenCalledTimes(1);
     });
 });

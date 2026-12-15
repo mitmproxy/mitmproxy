@@ -76,9 +76,16 @@
     }
 }
 
-.option-modal-search {
+.option-modal-toolbar {
     clear: both;
     margin-top: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.option-modal-search {
     width: 100%;
 
     .input {
@@ -87,6 +94,34 @@
 
     .option-modal-search-clear {
         .input-clear-button();
+    }
+}
+
+.option-modal-modified {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: 400;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+
+    input[type="checkbox"] {
+        margin: 0;
+    }
+}
+
+.option-default {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+
+    .option-reset {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
     }
 }
 
