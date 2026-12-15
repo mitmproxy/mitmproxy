@@ -1,18 +1,29 @@
-import { copy } from "../../flow/export";
-import * as utils from "../../utils";
 import { TFlow } from "../ducks/tutils";
+
+const mockRunCommand = jest.fn();
+const mockCopyToClipboard = jest.fn();
+
+jest.mock("../../utils", () => ({
+    ...jest.requireActual("../../utils"),
+    runCommand: (...args: unknown[]) => mockRunCommand(...args),
+    copyToClipboard: (p: Promise<string>) => mockCopyToClipboard(p),
+}));
+
+import { copy } from "../../flow/export";
 
 describe("flow export copy", () => {
     afterEach(() => {
         jest.restoreAllMocks();
+        mockRunCommand.mockReset();
+        mockCopyToClipboard.mockReset();
     });
 
     it("alerts backend error message without [object Object]", async () => {
         const flow = TFlow();
-        jest.spyOn(utils, "runCommand").mockResolvedValue({
+        mockRunCommand.mockResolvedValue({
             error: "Can't export flow with no request.",
         });
-        jest.spyOn(utils, "copyToClipboard").mockImplementation(async (p) => {
+        mockCopyToClipboard.mockImplementation(async (p: Promise<string>) => {
             await p;
         });
         const alertSpy = jest
@@ -23,5 +34,17 @@ describe("flow export copy", () => {
         expect(alertSpy).toHaveBeenCalledWith(
             "Can't export flow with no request.",
         );
+    });
+
+    it("copies value when export succeeds", async () => {
+        const flow = TFlow();
+        mockRunCommand.mockResolvedValue({ value: "curl http://example.com" });
+        let copied = "";
+        mockCopyToClipboard.mockImplementation(async (p: Promise<string>) => {
+            copied = await p;
+        });
+
+        await copy(flow, "curl");
+        expect(copied).toBe("curl http://example.com");
     });
 });
