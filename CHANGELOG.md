@@ -7,6 +7,21 @@
 
 ## Unreleased: mitmproxy next
 
+- mitmweb: Use relative URLs when downloading flows from the File menu so saving works under a subpath.
+  ([#8694](https://github.com/mitmproxy/mitmproxy/pull/8694), @Anurag-tiwaricodes)
+- Omit HAR request payloads when the body was unavailable. Captured empty bodies still export as empty strings.
+  ([#8700](https://github.com/mitmproxy/mitmproxy/pull/8700), @vincentkoc)
+- Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
+  ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
+- Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
+  packet are handled as RFC 9000 requires, and ACK frames with many ranges cost less CPU to parse.
+  ([#8679](https://github.com/mitmproxy/mitmproxy/pull/8679), @jlaine)
+- mitmweb: Add a search input to the Options modal to filter options by name and description.
+  ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
+- Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
+  QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
+  acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
+  ([#8642](https://github.com/mitmproxy/mitmproxy/pull/8642), @jlaine)
 - mitmweb: Add a clear button to the filter inputs (`Search`, `Highlight`, `Intercept`).
   ([#8626](https://github.com/mitmproxy/mitmproxy/pull/8626), @Anto1368)
 - Show the traceback when client replay crashes.
@@ -32,6 +47,8 @@
 - Fix filter expressions where a filter without an argument is followed by a closing bracket,
   e.g. `!(~s)` or `(~q & ~s)`, which were rejected as invalid.
   ([#8537](https://github.com/mitmproxy/mitmproxy/pull/8537), @qodelicious)
+- mitmweb: Validate flow filters on the backend and remove the duplicate frontend flow-filter parser.
+  ([#8331](https://github.com/mitmproxy/mitmproxy/pull/8331), @lups2000)
 
 ## 25 October 2026: mitmproxy 12.3.1
 
