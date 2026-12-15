@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Drop support for Intel macOS (x86_64). Precompiled macOS binaries are now only published for Apple Silicon (arm64).
+  ([#8706](https://github.com/mitmproxy/mitmproxy/pull/8706), @mhils)
 - mitmweb: Use relative URLs when downloading flows from the File menu so saving works under a subpath.
   ([#8694](https://github.com/mitmproxy/mitmproxy/pull/8694), @Anurag-tiwaricodes)
 - Omit HAR request payloads when the body was unavailable. Captured empty bodies still export as empty strings.
