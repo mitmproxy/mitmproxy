@@ -60,41 +60,53 @@ exports[`Modal Component 2`] = `
                 </h4>
               </div>
               <div
-                class="option-modal-search input-group"
+                class="option-modal-toolbar"
               >
-                <span
-                  class="input-group-addon"
+                <div
+                  class="option-modal-search input-group"
                 >
-                  <svg
-                    aria-hidden="true"
-                    class="lucide lucide-search icon icon-search"
-                    fill="none"
-                    height="14"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    viewBox="0 0 24 24"
-                    width="14"
-                    xmlns="http://www.w3.org/2000/svg"
+                  <span
+                    class="input-group-addon"
                   >
-                    <path
-                      d="m21 21-4.34-4.34"
-                    />
-                    <circle
-                      cx="11"
-                      cy="11"
-                      r="8"
-                    />
-                  </svg>
-                </span>
-                <input
-                  aria-label="Search options"
-                  class="input"
-                  placeholder="Search options..."
-                  type="text"
-                  value=""
-                />
+                    <svg
+                      aria-hidden="true"
+                      class="lucide lucide-search icon icon-search"
+                      fill="none"
+                      height="14"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                      width="14"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="m21 21-4.34-4.34"
+                      />
+                      <circle
+                        cx="11"
+                        cy="11"
+                        r="8"
+                      />
+                    </svg>
+                  </span>
+                  <input
+                    aria-label="Search options"
+                    class="input"
+                    placeholder="Search options..."
+                    type="text"
+                    value=""
+                  />
+                </div>
+                <label
+                  class="option-modal-modified"
+                >
+                  <input
+                    type="checkbox"
+                  />
+                  Modified only
+                </label>
               </div>
             </div>
             <div
@@ -249,13 +261,45 @@ exports[`Modal Component 2`] = `
                       />
                     </div>
                     <div
-                      class="text-small"
+                      class="option-default text-small"
                     >
-                      Default: 
-                      <strong>
-                         8080 
-                      </strong>
-                       
+                      <span>
+                        Default: 
+                        <strong>
+                          8080
+                        </strong>
+                      </span>
+                      <button
+                        aria-label="Reset listen_port to default"
+                        class="btn btn-default btn-xs option-reset"
+                        title="Reset listen_port to default"
+                        type="button"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          class="lucide lucide-history icon icon-revert"
+                          fill="none"
+                          height="12"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          width="12"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+                          />
+                          <path
+                            d="M3 3v5h5"
+                          />
+                          <path
+                            d="M12 7v5l4 2"
+                          />
+                        </svg>
+                         Reset
+                      </button>
                     </div>
                   </div>
                 </div>

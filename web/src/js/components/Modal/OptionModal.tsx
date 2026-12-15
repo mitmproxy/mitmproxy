@@ -1,10 +1,8 @@
 /* eslint-disable react/prop-types */
 import React, { useRef, useState } from "react";
-import { connect } from "react-redux";
 import * as modalAction from "../../ducks/ui/modal";
-import type { Option } from "../../ducks/options";
-import { compact, isEmpty } from "lodash";
-import type { RootState } from "../../ducks";
+import { type Option, update as updateOptions } from "../../ducks/options";
+import { compact, isEmpty, isEqual } from "lodash";
 import { useAppDispatch, useAppSelector } from "../../ducks";
 import OptionInput from "./OptionInput";
 import Icon from "../common/Icon";
@@ -23,39 +21,90 @@ function OptionError({ name }) {
     return <div className="text-small text-danger">{error}</div>;
 }
 
-export function PureOptionDefault({ value, defaultVal }) {
-    if (value === defaultVal) {
-        return null;
-    } else {
-        if (typeof defaultVal === "boolean") {
-            defaultVal = defaultVal ? "true" : "false";
-        } else if (Array.isArray(defaultVal)) {
-            if (
-                isEmpty(compact(value)) && // filter the empty string in array
-                isEmpty(defaultVal)
-            ) {
-                return null;
-            }
-            defaultVal = "[ ]";
-        } else if (defaultVal === "") {
-            defaultVal = '""';
-        } else if (defaultVal === null) {
-            defaultVal = "null";
-        }
-        return (
-            <div className="text-small">
-                Default: <strong> {defaultVal} </strong>{" "}
-            </div>
-        );
+const stopNonEscapePropagation = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "Escape") {
+        e.stopPropagation();
     }
+};
+
+export function isOptionModified(value: unknown, defaultVal: unknown): boolean {
+    if (Array.isArray(defaultVal)) {
+        const currentItems = Array.isArray(value) ? compact(value) : [];
+        return !isEqual(currentItems, compact(defaultVal));
+    }
+    return value !== defaultVal;
 }
 
-const OptionDefault = connect(
-    (state: RootState, { name }: { name: Option }) => ({
-        value: state.options[name],
-        defaultVal: state.options_meta[name]?.default,
-    }),
-)(PureOptionDefault);
+function formatDefaultValue(defaultVal: unknown): string {
+    if (typeof defaultVal === "boolean") {
+        return defaultVal ? "true" : "false";
+    }
+    if (Array.isArray(defaultVal)) {
+        return isEmpty(defaultVal) ? "[ ]" : `[ ${defaultVal.join(", ")} ]`;
+    }
+    if (defaultVal === "") {
+        return '""';
+    }
+    if (defaultVal === null || defaultVal === undefined) {
+        return "null";
+    }
+    return String(defaultVal);
+}
+
+type PureOptionDefaultProps = {
+    value: unknown;
+    defaultVal: unknown;
+    name?: Option;
+    onReset?: () => void;
+};
+
+export function PureOptionDefault({
+    value,
+    defaultVal,
+    name,
+    onReset,
+}: PureOptionDefaultProps) {
+    if (!isOptionModified(value, defaultVal)) {
+        return null;
+    }
+    const displayDefault = formatDefaultValue(defaultVal);
+    const resetLabel = name ? `Reset ${name} to default` : "Reset to default";
+    return (
+        <div className="option-default text-small">
+            <span>
+                Default: <strong>{displayDefault}</strong>
+            </span>
+            {onReset && (
+                <button
+                    type="button"
+                    className="btn btn-default btn-xs option-reset"
+                    aria-label={resetLabel}
+                    title={resetLabel}
+                    onClick={onReset}
+                    onKeyDown={stopNonEscapePropagation}
+                >
+                    <Icon name="revert" size={12} /> Reset
+                </button>
+            )}
+        </div>
+    );
+}
+
+function OptionDefault({ name }: { name: Option }) {
+    const dispatch = useAppDispatch();
+    const value = useAppSelector((state) => state.options[name]);
+    const defaultVal = useAppSelector(
+        (state) => state.options_meta[name]?.default,
+    );
+    return (
+        <PureOptionDefault
+            name={name}
+            value={value}
+            defaultVal={defaultVal}
+            onReset={() => dispatch(updateOptions(name, defaultVal))}
+        />
+    );
+}
 
 function matchesSearch(
     name: Option,
@@ -127,13 +176,20 @@ function OptionSearch({ value, onChange }: OptionSearchProps) {
 export default function OptionModal() {
     const dispatch = useAppDispatch();
     const [query, setQuery] = useState("");
+    const [modifiedOnly, setModifiedOnly] = useState(false);
     const optionsMeta = useAppSelector((state) => state.options_meta);
+    const currentOptions = useAppSelector((state) => state.options);
 
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const options = (Object.keys(optionsMeta) as Option[])
         .filter(
             (name) =>
                 !HIDDEN_OPTIONS.includes(name) &&
+                (!modifiedOnly ||
+                    isOptionModified(
+                        currentOptions[name],
+                        optionsMeta[name]?.default,
+                    )) &&
                 matchesSearch(name, optionsMeta[name]?.help, terms),
         )
         .sort();
@@ -152,7 +208,18 @@ export default function OptionModal() {
                 <div className="modal-title">
                     <h4>Options</h4>
                 </div>
-                <OptionSearch value={query} onChange={setQuery} />
+                <div className="option-modal-toolbar">
+                    <OptionSearch value={query} onChange={setQuery} />
+                    <label className="option-modal-modified">
+                        <input
+                            type="checkbox"
+                            checked={modifiedOnly}
+                            onChange={(e) => setModifiedOnly(e.target.checked)}
+                            onKeyDown={stopNonEscapePropagation}
+                        />
+                        Modified only
+                    </label>
+                </div>
             </div>
 
             <div className="modal-body">
@@ -179,7 +246,9 @@ export default function OptionModal() {
                     </div>
                 ) : (
                     <div className="option-modal-empty text-muted">
-                        No matching options.
+                        {modifiedOnly && terms.length === 0
+                            ? "No modified options."
+                            : "No matching options."}
                     </div>
                 )}
             </div>
