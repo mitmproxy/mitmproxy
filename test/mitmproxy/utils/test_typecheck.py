@@ -1,5 +1,7 @@
+import gc
 import io
 import typing
+import weakref
 from collections.abc import Sequence
 from typing import Any
 from typing import Optional
@@ -88,3 +90,39 @@ def test_typing_aliases():
     assert (typecheck.typespec_to_str(typing.Sequence[str])) == "sequence of str"
     typecheck.check_option_type("foo", [10], typing.Sequence[int])
     typecheck.check_option_type("foo", (42, "42"), tuple[int, str])
+
+
+def test_check_option_type_no_reference_cycle():
+    """
+    Ensure check_option_type does not leave traceback reference cycles that keep
+    callers or checked values alive until cyclic GC runs.
+    """
+
+    class Holder:
+        def __init__(self, value: bytes | None) -> None:
+            typecheck.check_option_type("value", value, bytes | None)
+
+    class Dummy:
+        pass
+
+    gc.disable()
+    try:
+        # Valid union check where an earlier branch fails: must not pin the
+        # caller's frame (e.g. MessageData.__post_init__) in a cycle.
+        holder = Holder(None)
+        holder_ref = weakref.ref(holder)
+        del holder
+        assert holder_ref() is None
+
+        # Failing check caught by caller: must not pin the checked value via
+        # a local exception <-> traceback cycle inside check_option_type.
+        obj = Dummy()
+        obj_ref = weakref.ref(obj)
+        try:
+            typecheck.check_option_type("obj", obj, int)
+        except TypeError:
+            pass
+        del obj
+        assert obj_ref() is None
+    finally:
+        gc.enable()

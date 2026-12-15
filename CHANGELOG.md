@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Avoid traceback reference cycles in `typecheck.check_option_type` that kept HTTP message data
+  alive until cyclic garbage collection.
+  ([#8704](https://github.com/mitmproxy/mitmproxy/pull/8704), @zhangyoufu)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

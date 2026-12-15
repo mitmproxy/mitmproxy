@@ -11,51 +11,54 @@ Type = typing.Union[
 ]
 
 
+def _check_option_type(name: str, value: typing.Any, typeinfo: Type) -> str | None:
+    """
+    Return an error message if value is not an instance of typeinfo, or None.
+    Returning a string instead of raising recursively avoids traceback
+    allocations on Union checks and exception <-> traceback reference cycles.
+    """
+    origin = typing.get_origin(typeinfo)
+
+    if origin is typing.Union or origin is UnionType:
+        for T in typing.get_args(typeinfo):
+            if _check_option_type(name, value, T) is None:
+                return None
+    elif origin is tuple:
+        types = typing.get_args(typeinfo)
+        if isinstance(value, (tuple, list)) and len(types) == len(value):
+            for i, (x, T) in enumerate(zip(value, types)):
+                if (err_msg := _check_option_type(f"{name}[{i}]", x, T)) is not None:
+                    return err_msg
+            return None
+    elif origin is abc.Sequence:
+        T = typing.get_args(typeinfo)[0]
+        if isinstance(value, (tuple, list)):
+            for v in value:
+                if (err_msg := _check_option_type(name, v, T)) is not None:
+                    return err_msg
+            return None
+    elif origin is typing.IO or typeinfo in (typing.TextIO, typing.BinaryIO):
+        if hasattr(value, "read"):
+            return None
+    elif typeinfo is typing.Any:
+        return None
+    else:
+        if isinstance(value, typeinfo):
+            return None
+        if typeinfo is float and isinstance(value, int):
+            return None
+
+    return f"Expected {typeinfo} for {name}, but got {type(value)}."
+
+
 def check_option_type(name: str, value: typing.Any, typeinfo: Type) -> None:
     """
     Check if the provided value is an instance of typeinfo and raises a
     TypeError otherwise. This function supports only those types required for
     options.
     """
-    e = TypeError(f"Expected {typeinfo} for {name}, but got {type(value)}.")
-
-    origin = typing.get_origin(typeinfo)
-
-    if origin is typing.Union or origin is UnionType:
-        for T in typing.get_args(typeinfo):
-            try:
-                check_option_type(name, value, T)
-            except TypeError:
-                pass
-            else:
-                return
-        raise e
-    elif origin is tuple:
-        types = typing.get_args(typeinfo)
-        if not isinstance(value, (tuple, list)):
-            raise e
-        if len(types) != len(value):
-            raise e
-        for i, (x, T) in enumerate(zip(value, types)):
-            check_option_type(f"{name}[{i}]", x, T)
-        return
-    elif origin is abc.Sequence:
-        T = typing.get_args(typeinfo)[0]
-        if not isinstance(value, (tuple, list)):
-            raise e
-        for v in value:
-            check_option_type(name, v, T)
-    elif origin is typing.IO or typeinfo in (typing.TextIO, typing.BinaryIO):
-        if hasattr(value, "read"):
-            return
-        else:
-            raise e
-    elif typeinfo is typing.Any:
-        return
-    elif not isinstance(value, typeinfo):
-        if typeinfo is float and isinstance(value, int):
-            return
-        raise e
+    if (err_msg := _check_option_type(name, value, typeinfo)) is not None:
+        raise TypeError(err_msg)
 
 
 def typespec_to_str(typespec: typing.Any) -> str:
