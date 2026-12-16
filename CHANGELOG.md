@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Link directly to the PyPI installation instructions when an addon import fails in a standalone binary.
+  ([#8670](https://github.com/mitmproxy/mitmproxy/pull/8670), @ZainnQureshii)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
