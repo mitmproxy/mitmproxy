@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Avoid reference cycles in `HttpStream` so completed and errored HTTP flows are freed immediately
+  without waiting for garbage collection.
+  ([#8708](https://github.com/mitmproxy/mitmproxy/pull/8708), @zhangyoufu)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

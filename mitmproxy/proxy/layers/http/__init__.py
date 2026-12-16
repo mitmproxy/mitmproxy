@@ -1,10 +1,12 @@
 import collections
 import enum
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cached_property
 from logging import DEBUG
 from logging import WARNING
+from typing import Self
 
 import wsproto.handshake
 
@@ -162,6 +164,9 @@ class HttpStream(layer.Layer):
     flow: http.HTTPFlow
     stream_id: StreamId
     child_layer: layer.Layer | None = None
+    # Store unbound methods to avoid reference cycles so dropped streams are freed immediately.
+    client_state: Callable[[Self, events.Event], layer.CommandGenerator[None]]
+    server_state: Callable[[Self, events.Event], layer.CommandGenerator[None]]
 
     @cached_property
     def mode(self) -> HTTPMode:
@@ -174,8 +179,8 @@ class HttpStream(layer.Layer):
         super().__init__(context)
         self.request_body_buf = ReceiveBuffer()
         self.response_body_buf = ReceiveBuffer()
-        self.client_state = self.state_uninitialized
-        self.server_state = self.state_uninitialized
+        self.client_state = type(self).state_uninitialized
+        self.server_state = type(self).state_uninitialized
         self.stream_id = stream_id
 
     def __repr__(self):
@@ -191,17 +196,17 @@ class HttpStream(layer.Layer):
             )
 
     @expect(events.Start, HttpEvent)
-    def _handle_event(self, event: events.Event) -> layer.CommandGenerator[None]:
+    def _handle_event(self: Self, event: events.Event) -> layer.CommandGenerator[None]:
         if isinstance(event, events.Start):
-            self.client_state = self.state_wait_for_request_headers
+            self.client_state = type(self).state_wait_for_request_headers
         elif isinstance(event, (RequestProtocolError, ResponseProtocolError)):
             yield from self.handle_protocol_error(event)
         elif isinstance(
             event, (RequestHeaders, RequestData, RequestTrailers, RequestEndOfMessage)
         ):
-            yield from self.client_state(event)
+            yield from self.client_state(self, event)
         else:
-            yield from self.server_state(event)
+            yield from self.server_state(self, event)
 
     @expect(RequestHeaders)
     def state_wait_for_request_headers(
@@ -242,7 +247,7 @@ class HttpStream(layer.Layer):
                     ),
                     self.context.client,
                 )
-                self.client_state = self.state_errored
+                self.client_state = type(self).state_errored
                 return
             else:
                 if port is None:
@@ -290,8 +295,8 @@ class HttpStream(layer.Layer):
         if self.flow.request.stream and not event.end_stream:
             yield from self.start_request_stream()
         else:
-            self.client_state = self.state_consume_request_body
-        self.server_state = self.state_wait_for_response_headers
+            self.client_state = type(self).state_consume_request_body
+        self.server_state = type(self).state_wait_for_response_headers
 
     def start_request_stream(self) -> layer.CommandGenerator[None]:
         if self.flow.response:
@@ -300,14 +305,14 @@ class HttpStream(layer.Layer):
             )
         ok = yield from self.make_server_connection()
         if not ok:
-            self.client_state = self.state_errored
+            self.client_state = type(self).state_errored
             return
         yield SendHttp(
             RequestHeaders(self.stream_id, self.flow.request, end_stream=False),
             self.context.server,
         )
         yield commands.Log(f"Streaming request to {self.flow.request.host}.")
-        self.client_state = self.state_stream_request_body
+        self.client_state = type(self).state_stream_request_body
 
     @expect(RequestData, RequestTrailers, RequestEndOfMessage)
     def state_stream_request_body(
@@ -346,7 +351,7 @@ class HttpStream(layer.Layer):
                 self.request_body_buf.clear()
             self.flow.request.timestamp_end = time.time()
             yield HttpRequestHook(self.flow)
-            self.client_state = self.state_done
+            self.client_state = type(self).state_done
 
             if self.flow.request.trailers:
                 # we've delayed sending trailers until after `request` has been triggered.
@@ -356,7 +361,7 @@ class HttpStream(layer.Layer):
                 )
             yield SendHttp(event, self.context.server)
 
-            if self.server_state == self.state_done:
+            if self.server_state == type(self).state_done:
                 yield from self.flow_done()
 
     @expect(RequestData, RequestTrailers, RequestEndOfMessage)
@@ -373,7 +378,7 @@ class HttpStream(layer.Layer):
             self.flow.request.timestamp_end = time.time()
             self.flow.request.data.content = bytes(self.request_body_buf)
             self.request_body_buf.clear()
-            self.client_state = self.state_done
+            self.client_state = type(self).state_done
             yield HttpRequestHook(self.flow)
             if (yield from self.check_killed(True)):
                 return
@@ -427,7 +432,7 @@ class HttpStream(layer.Layer):
         elif self.flow.response.stream and not event.end_stream:
             yield from self.start_response_stream()
         else:
-            self.server_state = self.state_consume_response_body
+            self.server_state = type(self).state_consume_response_body
 
     def start_response_stream(self) -> layer.CommandGenerator[None]:
         assert self.flow.response
@@ -436,7 +441,7 @@ class HttpStream(layer.Layer):
             self.context.client,
         )
         yield commands.Log(f"Streaming response from {self.flow.request.host}.")
-        self.server_state = self.state_stream_response_body
+        self.server_state = type(self).state_stream_response_body
 
     @expect(ResponseData, ResponseTrailers, ResponseEndOfMessage)
     def state_stream_response_body(
@@ -509,7 +514,7 @@ class HttpStream(layer.Layer):
             self.flow.websocket = WebSocketData()
 
         yield HttpResponseHook(self.flow)
-        self.server_state = self.state_done
+        self.server_state = type(self).state_done
         if (yield from self.check_killed(False)):
             return
 
@@ -531,7 +536,7 @@ class HttpStream(layer.Layer):
                 self.context.client,
             )
 
-        if self.client_state == self.state_done:
+        if self.client_state == type(self).state_done:
             yield from self.flow_done()
 
     def flow_done(self) -> layer.CommandGenerator[None]:
@@ -550,7 +555,7 @@ class HttpStream(layer.Layer):
                     WARNING,
                 )
                 yield commands.CloseConnection(self.context.client)
-                self.client_state = self.server_state = self.state_errored
+                self.client_state = self.server_state = type(self).state_errored
                 return
             if self.debug:
                 yield commands.Log(
@@ -618,13 +623,13 @@ class HttpStream(layer.Layer):
                 ResponseProtocolError(self.stream_id, err_msg, err_code),
                 self.context.client,
             )
-            self.client_state = self.state_errored
+            self.client_state = type(self).state_errored
             if response:
                 yield SendHttp(
                     RequestProtocolError(self.stream_id, err_msg, err_code),
                     self.context.server,
                 )
-                self.server_state = self.state_errored
+                self.server_state = type(self).state_errored
             self.flow.live = False
             return True
 
@@ -688,7 +693,7 @@ class HttpStream(layer.Layer):
                 self.context.client,
             )
             self.flow.live = False
-            self.client_state = self.server_state = self.state_errored
+            self.client_state = self.server_state = type(self).state_errored
             return True
         else:
             return False
@@ -716,7 +721,7 @@ class HttpStream(layer.Layer):
                 self.context.client,
             )
             self.flow.live = False
-            self.client_state = self.server_state = self.state_errored
+            self.client_state = self.server_state = type(self).state_errored
             return True
         return False
 
@@ -725,17 +730,19 @@ class HttpStream(layer.Layer):
     ) -> layer.CommandGenerator[None]:
         is_client_error_but_we_already_talk_upstream = (
             isinstance(event, RequestProtocolError)
-            and self.client_state in (self.state_stream_request_body, self.state_done)
-            and self.server_state not in (self.state_done, self.state_errored)
+            and self.client_state
+            in (type(self).state_stream_request_body, type(self).state_done)
+            and self.server_state
+            not in (type(self).state_done, type(self).state_errored)
         )
         need_error_hook = not (
-            self.client_state == self.state_errored
-            or self.server_state in (self.state_done, self.state_errored)
+            self.client_state == type(self).state_errored
+            or self.server_state in (type(self).state_done, type(self).state_errored)
         )
 
         if is_client_error_but_we_already_talk_upstream:
             yield SendHttp(event, self.context.server)
-            self.client_state = self.state_errored
+            self.client_state = type(self).state_errored
 
         if need_error_hook:
             # We don't want to trigger both a response hook and an error hook,
@@ -747,9 +754,9 @@ class HttpStream(layer.Layer):
             return
 
         if isinstance(event, ResponseProtocolError):
-            if self.client_state != self.state_errored:
+            if self.client_state != type(self).state_errored:
                 yield SendHttp(event, self.context.client)
-            self.server_state = self.state_errored
+            self.server_state = type(self).state_errored
 
         self.flow.live = False
         yield DropStream(self.stream_id)
@@ -771,7 +778,7 @@ class HttpStream(layer.Layer):
             return True
 
     def handle_connect(self) -> layer.CommandGenerator[None]:
-        self.client_state = self.state_done
+        self.client_state = type(self).state_done
         yield HttpConnectHook(self.flow)
         if (yield from self.check_killed(False)):
             return
@@ -825,7 +832,7 @@ class HttpStream(layer.Layer):
             yield from self.child_layer.handle_event(events.Start())
         else:
             yield HttpConnectErrorHook(self.flow)
-            self.client_state = self.state_errored
+            self.client_state = type(self).state_errored
             self.flow.live = False
 
         content = self.flow.response.raw_content
@@ -1046,7 +1053,8 @@ class HttpLayer(layer.Layer):
                 conn = self.connections[command.connection]
                 yield from self.event_to_child(conn, command.event)
             elif isinstance(command, DropStream):
-                self.streams.pop(command.stream_id, None)
+                if dropped := self.streams.pop(command.stream_id, None):
+                    dropped.context.layers.remove(dropped)
             elif isinstance(command, GetHttpConnection):
                 yield from self.get_connection(command)
             elif isinstance(command, RegisterHttpConnection):
