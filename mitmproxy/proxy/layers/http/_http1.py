@@ -205,12 +205,12 @@ class Http1Connection(HttpConnection, metaclass=abc.ABCMeta):
                     and isinstance(self, Http1Client)
                 )
             )
+            self.request = self.response = None
             if connection_done:
                 yield commands.CloseConnection(self.conn)
                 self.state = self.done
                 return
             self.request_done = self.response_done = False
-            self.request = self.response = None
             if isinstance(self, Http1Server):
                 self.stream_id += 2
             else:
