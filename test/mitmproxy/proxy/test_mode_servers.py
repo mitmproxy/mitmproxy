@@ -186,7 +186,7 @@ async def test_wireguard(tdata, monkeypatch, caplog):
     if system == "Linux":
         test_client_name = "linux-x86_64"
     elif system == "Darwin":
-        test_client_name = "macos-x86_64"
+        test_client_name = "macos-aarch64"
     elif system == "Windows":
         test_client_name = "windows-x86_64.exe"
     else:
