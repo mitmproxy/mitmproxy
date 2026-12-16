@@ -84,9 +84,9 @@ class TCPLayer(layer.Layer):
                     self.flow.error = flow.Error(str(err))
                     yield TcpErrorHook(self.flow)
                 yield commands.CloseConnection(self.context.client)
-                self._handle_event = self.done
+                self._handle_event = self.done  # type: ignore[method-assign]
                 return
-        self._handle_event = self.relay_messages
+        self._handle_event = self.relay_messages  # type: ignore[method-assign]
 
     _handle_event = start
 
@@ -125,7 +125,7 @@ class TCPLayer(layer.Layer):
                 or (self.context.server.state & ConnectionState.CAN_READ)
             )
             if all_done:
-                self._handle_event = self.done
+                self._handle_event = self.done  # type: ignore[method-assign]
                 if self.context.server.state is not ConnectionState.CLOSED:
                     yield commands.CloseConnection(self.context.server)
                 if self.context.client.state is not ConnectionState.CLOSED:

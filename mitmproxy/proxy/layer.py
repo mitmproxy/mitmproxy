@@ -124,7 +124,7 @@ class Layer:
             return " >> ".join(repr(x) for x in self.context.layers[: idx + 1])
 
     @abstractmethod
-    def _handle_event(self, event: events.Event) -> CommandGenerator[None]:
+    def _handle_event(self, event: events.Event, /) -> CommandGenerator[None]:
         """Handle a proxy server event"""
         yield from ()  # pragma: no cover
 
