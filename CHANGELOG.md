@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Clear completed HTTP/1 request and response references when closing a connection so message bodies
+  are not retained while the connection tears down.
+  ([#8711](https://github.com/mitmproxy/mitmproxy/pull/8711), @zhangyoufu)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

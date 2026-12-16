@@ -1,7 +1,9 @@
 import pytest
 
 from mitmproxy import http
+from mitmproxy.proxy.commands import CloseConnection
 from mitmproxy.proxy.commands import SendData
+from mitmproxy.proxy.events import ConnectionClosed
 from mitmproxy.proxy.events import DataReceived
 from mitmproxy.proxy.layers.http import Http1Client
 from mitmproxy.proxy.layers.http import Http1Server
@@ -110,6 +112,24 @@ class TestServer:
             << ReceiveHttp(Placeholder(RequestHeaders))
             << ReceiveHttp(RequestEndOfMessage(3))
         )
+
+    def test_connection_close_clears_messages(self, tctx):
+        layer = Http1Server(tctx)
+        assert (
+            Playbook(layer)
+            >> DataReceived(
+                tctx.client,
+                b"GET http://example.com/ HTTP/1.1\r\nConnection: close\r\n\r\n",
+            )
+            << ReceiveHttp(Placeholder(RequestHeaders))
+            << ReceiveHttp(RequestEndOfMessage(1))
+            >> ResponseHeaders(1, http.Response.make(200))
+            << SendData(tctx.client, b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n")
+            >> ResponseEndOfMessage(1)
+            << CloseConnection(tctx.client)
+        )
+        assert layer.request is None
+        assert layer.response is None
 
 
 class TestClient:
@@ -230,3 +250,21 @@ class TestClient:
             >> RequestHeaders(3, req, True)
             << SendData(tctx.server, Placeholder(bytes))
         )
+
+    def test_connection_close_clears_messages(self, tctx):
+        req = http.Request.make("GET", "http://example.com/")
+        layer = Http1Client(tctx)
+        assert (
+            Playbook(layer)
+            >> RequestHeaders(1, req, True)
+            << SendData(tctx.server, b"GET / HTTP/1.1\r\ncontent-length: 0\r\n\r\n")
+            >> RequestEndOfMessage(1)
+            >> DataReceived(tctx.server, b"HTTP/1.0 200 OK\r\n\r\nbody")
+            << ReceiveHttp(Placeholder(ResponseHeaders))
+            << ReceiveHttp(ResponseData(1, b"body"))
+            >> ConnectionClosed(tctx.server)
+            << ReceiveHttp(ResponseEndOfMessage(1))
+            << CloseConnection(tctx.server)
+        )
+        assert layer.request is None
+        assert layer.response is None
