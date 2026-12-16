@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Limit how much data is buffered while waiting for a fragmented QUIC ClientHello.
+  Previously, a client sending an endless stream of incomplete Initial packets could
+  keep mitmproxy busy re-parsing an ever-growing buffer.
+  ([#8640](https://github.com/mitmproxy/mitmproxy/pull/8640), @orshih6)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
