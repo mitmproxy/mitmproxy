@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `Client.mitmcert` always being `None`. It now holds the certificate mitmproxy presented to the client.
+  ([#8539](https://github.com/mitmproxy/mitmproxy/pull/8539), @junkerderprovinz)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
