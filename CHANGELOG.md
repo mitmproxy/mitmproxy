@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Multipart decoding keeps the line breaks inside a field's value: `request.multipart_form`
+  now returns `a\nb` as sent instead of collapsing it to `ab`.
+  ([#4466](https://github.com/mitmproxy/mitmproxy/issues/4466), @FranprzDev)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

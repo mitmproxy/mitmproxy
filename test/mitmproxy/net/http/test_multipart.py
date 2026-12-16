@@ -52,3 +52,21 @@ def test_encode():
     assert result == b""
 
     assert multipart.encode_multipart("", data) == b""
+
+
+def test_decode_preserves_newlines_in_value():
+    boundary = "somefancyboundary"
+    content = (
+        (
+            "--{0}\r\n"
+            'Content-Disposition: form-data; name="data"\r\n'
+            "\r\n"
+            "a\nb\r\n"
+            "--{0}--\r\n"
+        )
+        .format(boundary)
+        .encode()
+    )
+    form = multipart.decode_multipart(f"multipart/form-data; {boundary=!s}", content)
+
+    assert form == [(b"data", b"a\nb")]

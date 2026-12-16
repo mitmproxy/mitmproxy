@@ -64,13 +64,15 @@ def decode_multipart(
         r = []
         if content is not None:
             for i in content.split(b"--" + boundary):
-                parts = i.splitlines()
-                if len(parts) > 1 and parts[0][0:2] != b"--":
-                    match = rx.search(parts[1])
-                    if match:
-                        key = match.group(1)
-                        value = b"".join(parts[3 + parts[2:].index(b"") :])
-                        r.append((key, value))
+                if i.startswith(b"--"):
+                    continue
+                separator = re.search(rb"\r?\n\r?\n", i)
+                if separator is None:
+                    continue
+                match = rx.search(i[: separator.start()])
+                if match:
+                    value = re.sub(rb"(?:\r?\n)+$", b"", i[separator.end() :])
+                    r.append((match.group(1), value))
         return r
     return []
 
