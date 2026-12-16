@@ -1833,47 +1833,55 @@ def flows_tracked() -> int:
 
 
 def test_memory_usage_completed_flows(tctx):
-    """Make sure that flows are not kept in memory after they are completed."""
+    """Make sure completed flows are freed immediately without running GC."""
     gc.collect()
-    flow_count = flows_tracked()
+    gc.disable()
+    try:
+        flow_count = flows_tracked()
 
-    server = Placeholder(Server)
-    assert (
-        Playbook(http.HttpLayer(tctx, HTTPMode.regular), hooks=False)
-        >> DataReceived(
-            tctx.client,
-            b"GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n",
+        server = Placeholder(Server)
+        assert (
+            Playbook(http.HttpLayer(tctx, HTTPMode.regular), hooks=False)
+            >> DataReceived(
+                tctx.client,
+                b"GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n",
+            )
+            << OpenConnection(server)
+            >> reply(None)
+            << SendData(server, b"GET / HTTP/1.1\r\nHost: example.com\r\n\r\n")
+            >> DataReceived(server, b"HTTP/1.1 204 No Content\r\n\r\n")
+            << SendData(tctx.client, b"HTTP/1.1 204 No Content\r\n\r\n")
         )
-        << OpenConnection(server)
-        >> reply(None)
-        << SendData(server, b"GET / HTTP/1.1\r\nHost: example.com\r\n\r\n")
-        >> DataReceived(server, b"HTTP/1.1 204 No Content\r\n\r\n")
-        << SendData(tctx.client, b"HTTP/1.1 204 No Content\r\n\r\n")
-    )
 
-    gc.collect()
-    assert flows_tracked() == flow_count
+        assert flows_tracked() == flow_count
+    finally:
+        gc.enable()
 
 
 def test_memory_usage_errored_flows(tctx):
-    """Make sure that flows are not kept in memory after they errored."""
+    """Make sure errored flows are freed immediately without running GC."""
     gc.collect()
-    flow_count = flows_tracked()
+    gc.disable()
+    try:
+        flow_count = flows_tracked()
 
-    assert (
-        Playbook(http.HttpLayer(tctx, HTTPMode.regular), hooks=False)
-        >> DataReceived(
-            tctx.client,
-            b"GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n",
+        assert (
+            Playbook(http.HttpLayer(tctx, HTTPMode.regular), hooks=False)
+            >> DataReceived(
+                tctx.client,
+                b"GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n",
+            )
+            << OpenConnection(Placeholder(Server))
+            >> reply("connection failed")
+            << SendData(
+                tctx.client, BytesMatching(b"502 Bad Gateway.+connection failed")
+            )
+            << CloseConnection(tctx.client)
         )
-        << OpenConnection(Placeholder(Server))
-        >> reply("connection failed")
-        << SendData(tctx.client, BytesMatching(b"502 Bad Gateway.+connection failed"))
-        << CloseConnection(tctx.client)
-    )
 
-    gc.collect()
-    assert flows_tracked() == flow_count
+        assert flows_tracked() == flow_count
+    finally:
+        gc.enable()
 
 
 def test_drop_stream_with_paused_events(tctx):
