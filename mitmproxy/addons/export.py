@@ -43,21 +43,21 @@ def cleanup_response(f: flow.Flow) -> http.Response:
     return response
 
 
-def request_content_for_console(request: http.Request) -> str:
-    try:
-        text = request.get_text(strict=True)
-        assert text
-    except ValueError:
-        # shlex.quote doesn't support a bytes object
-        # see https://github.com/python/cpython/pull/10871
-        raise exceptions.CommandError("Request content must be valid unicode")
-    escape_control_chars = {chr(i): f"\\x{i:02x}" for i in range(32)}
-    escaped_text = "".join(escape_control_chars.get(x, x) for x in text)
-    if any(char in escape_control_chars for char in text):
-        # Escaped chars need to be unescaped by the shell to be properly inperpreted by curl and httpie
-        return f'"$(printf {shlex.quote(escaped_text)})"'
+def request_content_for_console(request: http.Request) -> tuple[str, bool]:
+    content = request.content
+    assert content is not None
+    if all(0x20 <= b <= 0x7E for b in content):
+        return shlex.quote(content.decode("ascii")), False
 
-    return shlex.quote(escaped_text)
+    escaped_parts = []
+    for b in content:
+        if b == 0x5C:  # backslash
+            escaped_parts.append("\\\\")
+        elif 0x20 <= b <= 0x7E:
+            escaped_parts.append(chr(b))
+        else:
+            escaped_parts.append(f"\\x{b:02x}")
+    return shlex.quote("".join(escaped_parts)), True
 
 
 def curl_command(f: flow.Flow) -> str:
@@ -96,7 +96,11 @@ def curl_command(f: flow.Flow) -> str:
 
     command = " ".join(shlex.quote(arg) for arg in args)
     if request.content:
-        command += f" -d {request_content_for_console(request)}"
+        body, needs_pipe = request_content_for_console(request)
+        if needs_pipe:
+            command = f"printf %b {body} | {command} --data-binary @-"
+        else:
+            command += f" -d {body}"
     return command
 
 
@@ -114,7 +118,11 @@ def httpie_command(f: flow.Flow) -> str:
         args.append(f"{k}: {v}")
     cmd = " ".join(shlex.quote(arg) for arg in args)
     if request.content:
-        cmd += " <<< " + request_content_for_console(request)
+        body, needs_pipe = request_content_for_console(request)
+        if needs_pipe:
+            cmd = f"printf %b {body} | {cmd}"
+        else:
+            cmd += f" <<< {body}"
     return cmd
 
 
