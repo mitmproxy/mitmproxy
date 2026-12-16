@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- mitmweb: Only call `preventDefault()` on handled keyboard shortcuts so browser hotkeys like `F5`, `F11`, and `Alt` navigation continue to work.
+  ([#8702](https://github.com/mitmproxy/mitmproxy/pull/8702), @Anurag-tiwaricodes)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
