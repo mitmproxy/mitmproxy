@@ -311,7 +311,7 @@ class HttpStream(layer.Layer):
 
     @expect(RequestData, RequestTrailers, RequestEndOfMessage)
     def state_stream_request_body(
-        self, event: RequestData | RequestEndOfMessage
+        self, event: RequestData | RequestTrailers | RequestEndOfMessage
     ) -> layer.CommandGenerator[None]:
         if isinstance(event, RequestData):
             if callable(self.flow.request.stream):
@@ -556,7 +556,7 @@ class HttpStream(layer.Layer):
                 yield commands.Log(
                     f"{self.debug}[http] upgrading to {self.child_layer}", DEBUG
                 )
-            self._handle_event = self.passthrough
+            self._handle_event = self.passthrough  # type: ignore[method-assign]
             yield from self.child_layer.handle_event(events.Start())
         else:
             yield DropStream(self.stream_id)
@@ -821,7 +821,7 @@ class HttpStream(layer.Layer):
         if 200 <= self.flow.response.status_code < 300:
             yield HttpConnectedHook(self.flow)
             self.child_layer = self.child_layer or layer.NextLayer(self.context)
-            self._handle_event = self.passthrough
+            self._handle_event = self.passthrough  # type: ignore[method-assign]
             yield from self.child_layer.handle_event(events.Start())
         else:
             yield HttpConnectErrorHook(self.flow)
@@ -844,7 +844,6 @@ class HttpStream(layer.Layer):
             )
         yield SendHttp(ResponseEndOfMessage(self.stream_id), self.context.client)
 
-    @expect(RequestData, RequestEndOfMessage, events.Event)
     def passthrough(self, event: events.Event) -> layer.CommandGenerator[None]:
         assert self.flow.response
         assert self.child_layer
@@ -1205,6 +1204,6 @@ class HttpClient(layer.Layer):
                 self.child_layer = Http2Client(self.context)
             else:
                 self.child_layer = Http1Client(self.context)
-            self._handle_event = self.child_layer.handle_event
+            self._handle_event = self.child_layer.handle_event  # type: ignore[method-assign]
             yield from self._handle_event(event)
         yield RegisterHttpConnection(self.context.server, err)

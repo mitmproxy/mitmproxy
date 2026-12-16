@@ -25,7 +25,7 @@ class HttpProxy(layer.Layer):
     @expect(events.Start)
     def _handle_event(self, event: events.Event) -> layer.CommandGenerator[None]:
         child_layer = layer.NextLayer(self.context)
-        self._handle_event = child_layer.handle_event
+        self._handle_event = child_layer.handle_event  # type: ignore[method-assign]
         yield from child_layer.handle_event(event)
 
 
@@ -33,7 +33,7 @@ class HttpUpstreamProxy(layer.Layer):
     @expect(events.Start)
     def _handle_event(self, event: events.Event) -> layer.CommandGenerator[None]:
         child_layer = layer.NextLayer(self.context)
-        self._handle_event = child_layer.handle_event
+        self._handle_event = child_layer.handle_event  # type: ignore[method-assign]
         yield from child_layer.handle_event(event)
 
 
@@ -146,7 +146,7 @@ class Socks5Proxy(DestinationKnown):
             )
         yield commands.CloseConnection(self.context.client)
         yield commands.Log(message)
-        self._handle_event = self.done
+        self._handle_event = self.done  # type: ignore[method-assign]
 
     @expect(events.Start, events.DataReceived, events.ConnectionClosed)
     def _handle_event(self, event: events.Event) -> layer.CommandGenerator[None]:
