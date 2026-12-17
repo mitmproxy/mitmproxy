@@ -11,7 +11,6 @@
   now logged and dropped, as HTTP/1.x cannot convey them.
   ([#8627](https://github.com/mitmproxy/mitmproxy/pull/8627), @laasyapriya2007)
 
-
 ## 15 December 2026: mitmproxy 12.3.2
 
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
