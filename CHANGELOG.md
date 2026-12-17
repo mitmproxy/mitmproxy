@@ -25,6 +25,10 @@
   65,535 bytes, which QPACK cannot encode. The client now receives a 502 error instead, or a stream
   reset if the response was already partly sent.
   ([#8596](https://github.com/mitmproxy/mitmproxy/pull/8596), @jlaine)
+- Fix the GraphQL content view logging an error for JSON bodies with a non-string `query` value,
+  such as `{"query": null}`, and taking precedence over the JSON view for lists
+  that merely start with a GraphQL operation.
+  ([#8624](https://github.com/mitmproxy/mitmproxy/pull/8624), @MrCyberDuck)
 - Fix a crash in raw QUIC mode when a peer stops reading a stream.
   ([#8594](https://github.com/mitmproxy/mitmproxy/pull/8594), @jlaine)
 - mitmweb: Validate flow filters on the backend and remove the duplicate frontend flow-filter parser.
