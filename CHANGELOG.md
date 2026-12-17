@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix a crash when HTTP/2 or HTTP/3 trailers are forwarded to an HTTP/1 peer.
+  Trailers are optional metadata, so they are now dropped instead of raising
+  an `AssertionError` that left the upstream connection unusable.
+  ([#8628](https://github.com/mitmproxy/mitmproxy/pull/8628), @ToniAdreal)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
