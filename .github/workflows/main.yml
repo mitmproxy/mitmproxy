@@ -72,8 +72,6 @@ jobs:
         include:
           - image: macos-15
             platform: macos-arm64
-          - image: macos-15-intel
-            platform: macos-x86_64
           - image: windows-2025
             platform: windows
           - image: ubuntu-latest
