@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
+  a comma, such as `request.method, request.url`.
+  ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
 - Fix `cert_passphrase` from a confdir's `config.yaml` being ignored when the confdir is set
   with `--set confdir=...`. The encrypted CA in that directory was loaded before the passphrase,
   and mitmproxy exited at startup.
