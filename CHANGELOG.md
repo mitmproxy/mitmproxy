@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `flow.set` not backing up flows, so `flow.revert` could not undo its changes. It also
+  no longer counts flows it did not change, such as setting `reason` on a flow without a response.
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
