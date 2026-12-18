@@ -506,6 +506,52 @@ class TestServerTLS:
         if sys.version_info >= (3, 13):
             assert tssl.obj.get_verified_chain()
 
+    def test_disable_tls_in_server_connect(self, tctx: context.Context):
+        """Test disabling TLS on the server connection during OpenConnection (lazy strategy)."""
+        server_layer = tls.ServerTLSLayer(tctx)
+        server_layer.child_layer = TlsEchoLayer(tctx)
+        tctx.server.address = ("example.mitmproxy.org", 443)
+        tctx.server.sni = "example.mitmproxy.org"
+
+        def disable_tls(cmd: commands.OpenConnection) -> None:
+            cmd.connection.address = ("127.0.0.1", 3000)
+            cmd.connection.tls = False
+
+        playbook = tutils.Playbook(server_layer)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, b"open-connection")
+            << commands.OpenConnection(tctx.server)
+            >> tutils.reply(None, side_effect=disable_tls)
+            >> events.DataReceived(tctx.server, b"Hello World")
+            << commands.SendData(tctx.server, b"hello world")
+            >> events.ConnectionClosed(tctx.server)
+            << commands.CloseConnection(tctx.server)
+        )
+        assert tctx.server.address == ("127.0.0.1", 3000)
+        assert not tctx.server.tls
+        assert not tctx.server.tls_established
+
+    def test_disable_tls_before_layer_start(self, tctx: context.Context):
+        """Test disabling TLS on the server connection before ServerTLSLayer is created (eager strategy)."""
+        tctx.server.address = ("127.0.0.1", 3000)
+        tctx.server.tls = False
+        tctx.server.state = ConnectionState.OPEN
+
+        server_layer = tls.ServerTLSLayer(tctx)
+        server_layer.child_layer = TlsEchoLayer(tctx)
+
+        playbook = tutils.Playbook(server_layer)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.server, b"Hello World")
+            << commands.SendData(tctx.server, b"hello world")
+            >> events.ConnectionClosed(tctx.server)
+            << commands.CloseConnection(tctx.server)
+        )
+        assert not tctx.server.tls
+        assert not tctx.server.tls_established
+
 
 def make_client_tls_layer(
     tctx: context.Context, **kwargs
@@ -830,6 +876,63 @@ class TestClientTLS:
             << commands.CloseConnection(tctx.client)
         )
         assert tls_hook_data().conn.error
+
+    @pytest.mark.parametrize("server_state", ["open", "closed"])
+    def test_disable_server_tls(self, tctx: context.Context, server_state):
+        """Test disabling server TLS while keeping client TLS active."""
+        if server_state == "open":
+            tctx.server.address = ("127.0.0.1", 3000)
+            tctx.server.tls = False
+            tctx.server.state = ConnectionState.OPEN
+            server_layer = tls.ServerTLSLayer(tctx)
+            client_layer = tls.ClientTLSLayer(tctx)
+            server_layer.child_layer = client_layer
+            client_layer.child_layer = TlsEchoLayer(tctx)
+            playbook = tutils.Playbook(server_layer)
+            tssl_client = SSLTest()
+            with pytest.raises(ssl.SSLWantReadError):
+                tssl_client.do_handshake()
+            assert not client_layer.server_tls_available
+        else:
+            playbook, client_layer, tssl_client = make_client_tls_layer(tctx)
+
+        def on_clienthello(client_hello: ClientHelloData) -> None:
+            client_hello.establish_server_tls_first = server_state == "closed"
+
+        def disable_tls(cmd: commands.OpenConnection) -> None:
+            cmd.connection.address = ("127.0.0.1", 3000)
+            cmd.connection.tls = False
+
+        data = tutils.Placeholder(bytes)
+        (
+            playbook
+            >> events.DataReceived(tctx.client, tssl_client.bio_read())
+            << tls.TlsClienthelloHook(tutils.Placeholder())
+            >> tutils.reply(side_effect=on_clienthello)
+        )
+        if server_state == "closed":
+            playbook << commands.OpenConnection(tctx.server)
+            playbook >> tutils.reply(None, side_effect=disable_tls)
+        assert (
+            playbook
+            << tls.TlsStartClientHook(tutils.Placeholder())
+            >> reply_tls_start_client()
+            << commands.SendData(tctx.client, data)
+        )
+        tssl_client.bio_write(data())
+        tssl_client.do_handshake()
+        finish_handshake(playbook, tctx.client, tssl_client)
+
+        assert tctx.client.tls_established
+        assert not tctx.server.tls
+        assert not tctx.server.tls_established
+
+        _test_echo(playbook, tssl_client, tctx.client)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.server, b"Plaintext")
+            << commands.SendData(tctx.server, b"plaintext")
+        )
 
 
 def test_dtls_record_contents():
