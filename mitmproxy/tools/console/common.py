@@ -45,6 +45,39 @@ def highlight_key(text, key, textattr="text", keyattr="key"):
 KEY_MAX = 30
 
 
+class AdaptiveKeyValueColumns(urwid.Columns):
+    """Expand the key column when additional space is available."""
+
+    def __init__(self, widgets, longest_key, longest_value):
+        super().__init__(widgets, dividechars=2)
+        self.longest_key = longest_key
+        self.longest_value = longest_value
+
+    def column_widths(self, size, focus=False):
+        widths = list(super().column_widths(size, focus))
+
+        if (
+            len(widths) != 3
+            or widths[1] == 0
+            or widths[2] == 0
+            or self.longest_value is None
+        ):
+            return widths
+
+        extra = max(
+            0,
+            min(
+                self.longest_key - widths[1],
+                widths[2] - max(1, self.longest_value),
+            ),
+        )
+
+        widths[1] += extra
+        widths[2] -= extra
+
+        return widths
+
+
 def format_keyvals(
     entries: Iterable[tuple[str, None | str | urwid.Widget]],
     key_format: str = "key",
@@ -55,17 +88,30 @@ def format_keyvals(
     Format a list of (key, value) tuples.
 
     Args:
-        entries: The list to format. keys must be strings, values can also be None or urwid widgets.
-            The latter makes it possible to use the result of format_keyvals() as a value.
+        entries: The list to format. Values may also be widgets.
         key_format: The display attribute for the key.
         value_format: The display attribute for the value.
         indent: Additional indent to apply.
     """
-    max_key_len = max((len(k) for k, v in entries if k is not None), default=0)
-    max_key_len = min(max_key_len, KEY_MAX)
+    entries = list(entries)
+
+    longest_key = max(
+        (len(k) for k, v in entries if k is not None),
+        default=0,
+    )
+
+    max_key_len = min(longest_key, KEY_MAX)
+
+    if any(isinstance(v, urwid.Widget) for k, v in entries):
+        longest_value = None
+    else:
+        longest_value = max(
+            (urwid.Text(v).pack(())[0] for k, v in entries if isinstance(v, str)),
+            default=0,
+        )
 
     if indent > 2:
-        indent -= 2  # We use dividechars=2 below, which already adds two empty spaces
+        indent -= 2
 
     ret = []
     for k, v in entries:
@@ -73,16 +119,19 @@ def format_keyvals(
             v = urwid.Text("")
         elif not isinstance(v, urwid.Widget):
             v = urwid.Text([(value_format, v)])
+
         ret.append(
-            urwid.Columns(
+            AdaptiveKeyValueColumns(
                 [
                     ("fixed", indent, urwid.Text("")),
                     ("fixed", max_key_len, urwid.Text([(key_format, k)])),
                     v,
                 ],
-                dividechars=2,
+                longest_key,
+                longest_value,
             )
         )
+
     return ret
 
 

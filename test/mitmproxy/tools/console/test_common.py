@@ -42,3 +42,62 @@ def test_truncated_text():
     full_width_text = common.TruncatedText("ＦＵＬＬ－ＷＩＤＴＨ", [])
     assert half_width_text.render((10,))
     assert full_width_text.render((10,))
+
+
+def test_format_keyvals_long_header():
+    header = "X-Account-Storage-Policy-Policy-0-Bytes-Used"
+
+    widget = common.format_keyvals([(header, "1234")])[0]
+
+    canvas = widget.render((100,))
+
+    assert header.encode() in canvas.text[0]
+    assert b"1234" in canvas.text[0]
+
+
+def test_format_keyvals_resize():
+    header = "X-Account-Storage-Policy-Policy-0-Bytes-Used"
+    widget = common.format_keyvals([(header, "1234")])[0]
+
+    assert header.encode() in widget.render((100,)).text[0]
+
+    narrow = widget.render((40,))
+    assert narrow.rows() > 1
+    assert b"1234" in narrow.text[0]
+
+    assert header.encode() in widget.render((100,)).text[0]
+
+
+def test_format_keyvals_split_layout():
+    header = "X-Account-Storage-Policy-Policy-0-Bytes-Used"
+    widget = common.format_keyvals([(header, "1234")])[0]
+
+    layout = urwid.Columns(
+        [
+            (60, urwid.Text("Sidebar")),
+            widget,
+        ]
+    )
+
+    narrow = layout.render((100,))
+    assert narrow.rows() > 1
+    assert b"1234" in narrow.text[0]
+
+    wide = layout.render((160,))
+    assert header.encode() in wide.text[0]
+
+
+def test_format_keyvals_column_alignment():
+    header = "X-Account-Storage-Policy-Policy-0-Bytes-Used"
+
+    widgets = common.format_keyvals(
+        [
+            (header, "1234"),
+            ("Content-Type", "5678"),
+        ]
+    )
+
+    first = widgets[0].render((100,)).text[0]
+    second = widgets[1].render((100,)).text[0]
+
+    assert first.index(b"1234") == second.index(b"5678")
