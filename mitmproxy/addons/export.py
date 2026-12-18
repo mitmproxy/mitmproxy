@@ -52,12 +52,13 @@ def request_content_for_console(request: http.Request) -> str:
         # see https://github.com/python/cpython/pull/10871
         raise exceptions.CommandError("Request content must be valid unicode")
     escape_control_chars = {chr(i): f"\\x{i:02x}" for i in range(32)}
-    escaped_text = "".join(escape_control_chars.get(x, x) for x in text)
     if any(char in escape_control_chars for char in text):
-        # Escaped chars need to be unescaped by the shell to be properly inperpreted by curl and httpie
-        return f'"$(printf {shlex.quote(escaped_text)})"'
+        # ANSI-C quoting preserves trailing newlines without command substitution.
+        escapes = {**escape_control_chars, "\\": "\\\\", "'": "\\'"}
+        escaped_text = "".join(escapes.get(x, x) for x in text)
+        return f"$'{escaped_text}'"
 
-    return shlex.quote(escaped_text)
+    return shlex.quote(text)
 
 
 def curl_command(f: flow.Flow) -> str:
@@ -114,7 +115,7 @@ def httpie_command(f: flow.Flow) -> str:
         args.append(f"{k}: {v}")
     cmd = " ".join(shlex.quote(arg) for arg in args)
     if request.content:
-        cmd += " <<< " + request_content_for_console(request)
+        cmd = f"printf %s {request_content_for_console(request)} | {cmd}"
     return cmd
 
 
