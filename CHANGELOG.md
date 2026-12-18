@@ -46,6 +46,9 @@
   ([#8614](https://github.com/mitmproxy/mitmproxy/pull/8614), @Giardi77)
 - mitmweb: Add a quiet zone around the WireGuard QR code so that it can be scanned in dark mode.
   ([#8585](https://github.com/mitmproxy/mitmproxy/pull/8585), @yldrmzffr)
+- Fix editing multipart forms whose boundary contains characters like `=`. The boundary was
+  percent-encoded in the body, so it no longer matched the `Content-Type` header and the form was lost.
+  ([#8570](https://github.com/mitmproxy/mitmproxy/pull/8570), @qodelicious)
 - Expand `~` in the `hardump` option, like other file path options. Previously, the HAR file
   could not be written on exit and the collected flows were lost.
   ([#8541](https://github.com/mitmproxy/mitmproxy/pull/8541), @memx13)
