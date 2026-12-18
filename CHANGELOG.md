@@ -10,6 +10,11 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix a crash when an addon sets a response in the `requestheaders` hook for a request whose body
+  exceeds `stream_large_bodies`. The request is no longer streamed to the server, the client
+  receives the addon's response, and the remaining request body is consumed instead of
+  producing a traceback for every chunk.
+  ([#8714](https://github.com/mitmproxy/mitmproxy/issues/8714))
 
 ## 15 December 2026: mitmproxy 12.3.2
 
