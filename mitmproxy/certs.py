@@ -507,7 +507,7 @@ def dummy_crl(
     Returns a CRL DER encoded
     """
     builder = x509.CertificateRevocationListBuilder()
-    builder = builder.issuer_name(cacert.issuer)
+    builder = builder.issuer_name(cacert.subject)
 
     now = datetime.datetime.now()
     builder = builder.last_update(now + CERT_VALIDITY_OFFSET)

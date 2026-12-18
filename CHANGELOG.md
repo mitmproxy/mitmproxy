@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the CRL issuer name when mitmproxy uses an intermediate CA.
 
 ## 15 December 2026: mitmproxy 12.3.2
 

@@ -273,6 +273,28 @@ class TestDummyCert:
         assert leaf_aki.key_identifier == expected
 
 
+def test_dummy_crl_with_intermediate_ca():
+    root_key, root = certs.create_ca("Test", "Root CA", 2048)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Intermediate CA")])
+    now = datetime.now(timezone.utc)
+    intermediate = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(root.subject)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(days=1))
+        .not_valid_after(now + timedelta(days=1))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .sign(root_key, hashes.SHA256())
+    )
+
+    crl = x509.load_der_x509_crl(certs.dummy_crl(key, intermediate))
+    assert crl.issuer == intermediate.subject
+    assert crl.is_signature_valid(key.public_key())
+
+
 class TestCert:
     def test_simple(self, tdata):
         with open(tdata.path("mitmproxy/net/data/text_cert"), "rb") as f:
