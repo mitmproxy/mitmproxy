@@ -287,7 +287,9 @@ class HttpStream(layer.Layer):
             )
             self.flow.request.headers.pop("expect")
 
-        if self.flow.request.stream and not event.end_stream:
+        if self.flow.request.stream and not event.end_stream and not self.flow.response:
+            # If an addon already set a response, we cannot stream the request to the server.
+            # We consume the rest of the request body instead, and send the response afterwards.
             yield from self.start_request_stream()
         else:
             self.client_state = self.state_consume_request_body
@@ -633,7 +635,7 @@ class HttpStream(layer.Layer):
         if max_stream_size is not None and expected_size > max_stream_size:
             if request:
                 self.flow.request.stream = True
-                if self.request_body_buf:
+                if self.request_body_buf and not self.flow.response:
                     # clear buffer and then fake a DataReceived event with everything we had in the buffer so far.
                     body_buf = bytes(self.request_body_buf)
                     self.request_body_buf.clear()

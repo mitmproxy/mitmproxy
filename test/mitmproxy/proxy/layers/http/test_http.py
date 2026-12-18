@@ -1896,3 +1896,26 @@ def test_drop_stream_with_paused_events(tctx):
         << SendData(tctx.client, BytesMatching(b"502 Bad Gateway.+Connection killed"))
         << CloseConnection(tctx.client)
     )
+
+
+def test_answer_with_streamed_request_body(tctx):
+    """Answering a request in the requestheaders hook must not crash when the request body
+    would otherwise be streamed. https://github.com/mitmproxy/mitmproxy/issues/8714"""
+    tctx.options.stream_large_bodies = "1"
+    flow = Placeholder(HTTPFlow)
+    assert (
+        Playbook(http.HttpLayer(tctx, HTTPMode.regular))
+        >> DataReceived(
+            tctx.client,
+            b"POST http://example.com/ HTTP/1.1\r\nHost: example.com\r\nContent-Length: 4\r\n\r\ndata",
+        )
+        << http.HttpRequestHeadersHook(flow)
+        >> reply(side_effect=lambda f: setattr(f, "response", Response.make(403)))
+        << http.HttpRequestHook(flow)
+        >> reply()
+        << http.HttpResponseHeadersHook(flow)
+        >> reply()
+        << http.HttpResponseHook(flow)
+        >> reply()
+        << SendData(tctx.client, BytesMatching(b"403"))
+    )
