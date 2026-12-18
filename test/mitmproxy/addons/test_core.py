@@ -101,6 +101,35 @@ def test_flow_set():
         assert f.response.reason == "foo"
 
 
+def test_flow_set_revert():
+    sa = core.Core()
+    with taddons.context(loadcore=False):
+        f = tflow.tflow(resp=True)
+        sa.flow_set([f], "method", "post")
+        sa.flow_set([f], "status_code", "404")
+        assert f.modified()
+        sa.revert([f])
+        assert f.request.method == "GET"
+        assert f.response.status_code == 200
+
+
+def test_flow_set_counts_updated_flows(caplog):
+    caplog.set_level("ALERT")
+    sa = core.Core()
+    with taddons.context(loadcore=False):
+        with_resp = tflow.tflow(resp=True)
+        without_resp = tflow.tflow()
+        tcp_flow = tflow.ttcpflow()
+
+        sa.flow_set([with_resp, without_resp, tcp_flow], "reason", "foo")
+        assert "Set reason on  1 flows." in caplog.text
+        assert with_resp.modified()
+        assert not without_resp.modified()
+
+        sa.flow_set([with_resp, without_resp, tcp_flow], "method", "put")
+        assert "Set method on  2 flows." in caplog.text
+
+
 def test_encoding():
     sa = core.Core()
     with taddons.context(loadcore=False):

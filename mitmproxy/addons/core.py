@@ -145,8 +145,9 @@ class Core:
         updated = []
         for f in flows:
             req = getattr(f, "request", None)
-            rupdate = True
-            if req:
+            resp = getattr(f, "response", None)
+            if req and attr in ("method", "host", "path", "url"):
+                f.backup()
                 if attr == "method":
                     req.method = val
                 elif attr == "host":
@@ -160,23 +161,17 @@ class Core:
                         raise exceptions.CommandError(
                             f"URL {val!r} is invalid: {e}"
                         ) from e
-                else:
-                    self.rupdate = False
-
-            resp = getattr(f, "response", None)
-            supdate = True
-            if resp:
+            elif resp and attr in ("status_code", "reason"):
+                f.backup()
                 if attr == "status_code":
                     resp.status_code = val
                     if val in status_codes.RESPONSES:
                         resp.reason = status_codes.RESPONSES[val]  # type: ignore
                 elif attr == "reason":
                     resp.reason = val
-                else:
-                    supdate = False
-
-            if rupdate or supdate:
-                updated.append(f)
+            else:
+                continue
+            updated.append(f)
 
         ctx.master.addons.trigger(hooks.UpdateHook(updated))
         logger.log(ALERT, f"Set {attr} on  {len(updated)} flows.")
