@@ -10,6 +10,9 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix the Host header of flows created with `view.flows.create` (the `n` key in the console UI)
+  dropping a non-default port, which made the flow show the wrong URL and replay with the wrong Host.
+  ([#8716](https://github.com/mitmproxy/mitmproxy/pull/8716), @amdadulbari)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

@@ -33,6 +33,7 @@ from mitmproxy import io
 from mitmproxy import tcp
 from mitmproxy import udp
 from mitmproxy.log import ALERT
+from mitmproxy.net.http import url as url_utils
 from mitmproxy.utils import human
 from mitmproxy.utils import signals
 
@@ -488,7 +489,7 @@ class View(collections.abc.Sequence):
 
         f = http.HTTPFlow(c, s)
         f.request = req
-        f.request.headers["Host"] = req.host
+        f.request.headers["Host"] = url_utils.hostport(req.scheme, req.host, req.port)
         self.add([f])
 
     @command.command("view.flows.load")
