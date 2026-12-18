@@ -243,6 +243,17 @@ def test_create():
             v.create("get", "http://")
 
 
+def test_create_host_header_port():
+    v = view.View()
+    with taddons.context():
+        v.create("get", "http://foo.com:8080/path")
+        assert v[0].request.headers["Host"] == "foo.com:8080"
+        assert v[0].request.pretty_url == "http://foo.com:8080/path"
+        v.create("get", "https://foo.com/path")
+        assert v[1].request.headers["Host"] == "foo.com"
+        assert v[1].request.pretty_url == "https://foo.com/path"
+
+
 def test_orders():
     v = view.View()
     with taddons.context(v):
