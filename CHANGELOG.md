@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Stop evaluating `block_list` rules after the first matching rule, fixing a crash when multiple `444` rules match the same flow.
+  ([#8673](https://github.com/mitmproxy/mitmproxy/pull/8673), @hkwongax)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)

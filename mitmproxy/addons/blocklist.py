@@ -79,3 +79,4 @@ class BlockList:
                     flow.response = http.Response.make(
                         spec.status_code, headers={"Server": version.MITMPROXY}
                     )
+                return
