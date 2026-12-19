@@ -351,8 +351,10 @@ jobs:
         with:
           subject-path: 'release/dist/*'
       - run: |
-          REF=${{ github.ref_name }}
-          mv ${{ steps.provenance.outputs.bundle-path }} release/dist/mitmproxy-${REF#v}.sigstore
+          REF="$GITHUB_REF_NAME"
+          mv "$PROVENANCE_BUNDLE_PATH" "release/dist/mitmproxy-${REF#v}.sigstore"
+        env:
+          PROVENANCE_BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
       - run: ls docs/public
       - run: ls release/dist
 

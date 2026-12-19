@@ -10,6 +10,9 @@
 - Fix server replay failing to refresh responses with far future dates, such as cookies that expire
   in the year 9999. The original value is now kept.
   ([#8611](https://github.com/mitmproxy/mitmproxy/pull/8611), @Dio77799)
+- Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
+  a comma, such as `request.method, request.url`.
+  ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
