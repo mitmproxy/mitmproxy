@@ -83,9 +83,9 @@ class UDPLayer(layer.Layer):
                     self.flow.error = flow.Error(str(err))
                     yield UdpErrorHook(self.flow)
                 yield commands.CloseConnection(self.context.client)
-                self._handle_event = self.done
+                self._handle_event = self.done  # type: ignore[method-assign]
                 return
-        self._handle_event = self.relay_messages
+        self._handle_event = self.relay_messages  # type: ignore[method-assign]
 
     _handle_event = start
 
@@ -119,7 +119,7 @@ class UDPLayer(layer.Layer):
                 yield commands.SendData(send_to, event.data)
 
         elif isinstance(event, events.ConnectionClosed):
-            self._handle_event = self.done
+            self._handle_event = self.done  # type: ignore[method-assign]
             yield commands.CloseConnection(send_to)
             if self.flow:
                 yield UdpEndHook(self.flow)

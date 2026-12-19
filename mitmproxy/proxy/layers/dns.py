@@ -142,7 +142,7 @@ class DNSLayer(layer.Layer):
 
     @expect(events.Start)
     def state_start(self, _) -> layer.CommandGenerator[None]:
-        self._handle_event = self.state_query
+        self._handle_event = self.state_query  # type: ignore[method-assign]
         yield from ()
 
     @expect(events.DataReceived, events.ConnectionClosed)
@@ -157,7 +157,7 @@ class DNSLayer(layer.Layer):
             except struct.error as e:
                 yield commands.Log(f"{event.connection} sent an invalid message: {e}")
                 yield commands.CloseConnection(event.connection)
-                self._handle_event = self.state_done
+                self._handle_event = self.state_done  # type: ignore[method-assign]
             else:
                 for msg in msgs:
                     try:
@@ -176,7 +176,7 @@ class DNSLayer(layer.Layer):
             other_conn = self.context.server if from_client else self.context.client
             if other_conn.connected:
                 yield commands.CloseConnection(other_conn)
-            self._handle_event = self.state_done
+            self._handle_event = self.state_done  # type: ignore[method-assign]
             for flow in self.flows.values():
                 flow.live = False
 

@@ -129,7 +129,7 @@ class WebsocketLayer(layer.Layer):
 
         yield WebsocketStartHook(self.flow)
 
-        self._handle_event = self.relay_messages
+        self._handle_event = self.relay_messages  # type: ignore[method-assign]
 
     _handle_event = start
 
@@ -215,7 +215,7 @@ class WebsocketLayer(layer.Layer):
                     yield commands.CloseConnection(ws.conn)
                 yield WebsocketEndHook(self.flow)
                 self.flow.live = False
-                self._handle_event = self.done
+                self._handle_event = self.done  # type: ignore[method-assign]
             else:  # pragma: no cover
                 raise AssertionError(f"Unexpected WebSocket event: {ws_event}")
 
