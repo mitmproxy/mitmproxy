@@ -409,11 +409,11 @@ class TLSLayer(tunnel.TunnelLayer):
         if data:
             self.tls.bio_write(data)
 
-        plaintext = bytearray()
+        chunks: list[bytes] = []
         close = False
         while True:
             try:
-                plaintext.extend(self.tls.recv(65535))
+                chunks.append(self.tls.recv(65535))
             except SSL.WantReadError:
                 break
             except SSL.ZeroReturnError:
@@ -433,10 +433,10 @@ class TLSLayer(tunnel.TunnelLayer):
         # https://github.com/mitmproxy/mitmproxy/discussions/7550
         yield from self.tls_interact()
 
-        if plaintext:
-            yield from self.event_to_child(
-                events.DataReceived(self.conn, bytes(plaintext))
-            )
+        if chunks:
+            plaintext = chunks[0] if len(chunks) == 1 else b"".join(chunks)
+            del chunks  # Release the individual records before dispatching the event.
+            yield from self.event_to_child(events.DataReceived(self.conn, plaintext))
         if close:
             self.conn.state &= ~connection.ConnectionState.CAN_READ
             if self.debug:

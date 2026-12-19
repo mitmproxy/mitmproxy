@@ -3,6 +3,7 @@ import sys
 import time
 from logging import DEBUG
 from logging import WARNING
+from unittest.mock import Mock
 
 import pytest
 from OpenSSL import SSL
@@ -269,6 +270,32 @@ def reply_tls_start_server(
         )
 
     return tutils.reply(*args, side_effect=make_server_conn, **kwargs)
+
+
+@pytest.mark.parametrize("side", ["client", "server"])
+@pytest.mark.parametrize("chunks", [[b"hello"], [b"hello", b" ", b"world"]])
+def test_receive_data(tctx, side, chunks):
+    tls_layer = tls.TLSLayer(tctx, getattr(tctx, side))
+    tls_layer.conn.state = ConnectionState.OPEN
+    tls_layer.tls = Mock()
+    tls_layer.tls.recv.side_effect = [*chunks, SSL.ZeroReturnError()]
+    tls_layer.tls.bio_read.side_effect = [b"pending", SSL.WantReadError()]
+    tls_layer.child_layer = Mock()
+    handle = tls_layer.child_layer.handle_event
+    handle.return_value = ()
+
+    commands_out = tls_layer.receive_data(b"encrypted")
+    pending = next(commands_out)
+    assert isinstance(pending, commands.SendData)
+    assert pending.data == b"pending"
+    handle.assert_not_called()
+    assert list(commands_out) == []
+
+    data, closed = handle.call_args_list
+    assert data.args == (events.DataReceived(tls_layer.conn, b"".join(chunks)),)
+    if len(chunks) == 1:
+        assert data.args[0].data is chunks[0]
+    assert closed.args == (events.ConnectionClosed(tls_layer.conn),)
 
 
 class TestServerTLS:
