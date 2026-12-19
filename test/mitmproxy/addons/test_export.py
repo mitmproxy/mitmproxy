@@ -95,12 +95,28 @@ class TestExportCurlCommand:
         result = "curl -H 'content-length: 0' -X POST http://address:22/path"
         assert export_curl(post_request) == result
 
-    def test_fails_with_binary_data(self, export_curl, post_request):
-        # shlex.quote doesn't support a bytes object
-        # see https://github.com/python/cpython/pull/10871
+    def test_binary_data(self, export_curl, post_request):
         post_request.request.headers["Content-Type"] = "application/json; charset=utf-8"
-        with pytest.raises(exceptions.CommandError):
-            export_curl(post_request)
+        command = export_curl(post_request)
+        assert command.startswith("printf %b ")
+        assert command.endswith(
+            " | curl -H 'Content-Type: application/json; charset=utf-8' -X POST http://address:22/path --data-binary @-"
+        )
+        # Decode the printf %b payload and verify exact byte-for-byte round-trip
+        payload = shlex.split(command)[2]
+        decoded = bytearray()
+        i = 0
+        while i < len(payload):
+            if payload[i : i + 2] == "\\\\":
+                decoded.append(0x5C)
+                i += 2
+            elif payload[i : i + 2] == "\\x":
+                decoded.append(int(payload[i + 2 : i + 4], 16))
+                i += 4
+            else:
+                decoded.append(ord(payload[i]))
+                i += 1
+        assert bytes(decoded) == bytes(range(256))
 
     def test_patch(self, export_curl, patch_request):
         result = """curl -H 'header: qvalue' -X PATCH 'http://address:22/path?query=param' -d content"""
@@ -123,9 +139,11 @@ class TestExportCurlCommand:
         assert shlex.split(command)[-1] == "'&#"
 
     def test_expand_escaped(self, export_curl, post_request):
-        post_request.request.content = b"foo\nbar"
-        result = "curl -X POST http://address:22/path -d \"$(printf 'foo\\x0abar')\""
-        assert export_curl(post_request) == result
+        post_request.request.content = b"foo\nbar\\%s\n"
+        assert (
+            export_curl(post_request)
+            == "printf %b 'foo\\x0abar\\\\%s\\x0a' | curl -X POST http://address:22/path --data-binary @-"
+        )
 
     def test_no_expand_when_no_escaped(self, export_curl, post_request):
         post_request.request.content = b"foobar"
@@ -174,12 +192,13 @@ class TestExportHttpieCommand:
         result = "http POST http://address:22/path <<< nobinarysupport"
         assert export.httpie_command(post_request) == result
 
-    def test_fails_with_binary_data(self, post_request):
-        # shlex.quote doesn't support a bytes object
-        # see https://github.com/python/cpython/pull/10871
+    def test_binary_data(self, post_request):
         post_request.request.headers["Content-Type"] = "application/json; charset=utf-8"
-        with pytest.raises(exceptions.CommandError):
-            export.httpie_command(post_request)
+        command = export.httpie_command(post_request)
+        assert command.startswith("printf %b ")
+        assert command.endswith(
+            " | http POST http://address:22/path 'Content-Type: application/json; charset=utf-8'"
+        )
 
     def test_patch(self, patch_request):
         result = """http PATCH 'http://address:22/path?query=param' 'header: qvalue' <<< content"""
