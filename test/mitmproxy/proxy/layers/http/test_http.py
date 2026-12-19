@@ -1,4 +1,5 @@
 import gc
+import ssl
 from logging import WARNING
 
 import pytest
@@ -24,6 +25,10 @@ from mitmproxy.proxy.layers.websocket import WebsocketStartHook
 from mitmproxy.proxy.mode_specs import ProxyMode
 from mitmproxy.tcp import TCPFlow
 from mitmproxy.tcp import TCPMessage
+from mitmproxy.tls import ClientHelloData
+from test.mitmproxy.proxy.layers.test_tls import finish_handshake
+from test.mitmproxy.proxy.layers.test_tls import reply_tls_start_client
+from test.mitmproxy.proxy.layers.test_tls import SSLTest
 from test.mitmproxy.proxy.tutils import BytesMatching
 from test.mitmproxy.proxy.tutils import Placeholder
 from test.mitmproxy.proxy.tutils import Playbook
@@ -1896,3 +1901,101 @@ def test_drop_stream_with_paused_events(tctx):
         << SendData(tctx.client, BytesMatching(b"502 Bad Gateway.+Connection killed"))
         << CloseConnection(tctx.client)
     )
+
+
+@pytest.mark.parametrize("strategy", ["lazy", "eager"])
+def test_connect_disable_server_tls(strategy, tctx):
+    """Test disabling server TLS in server_connect for an HTTPS CONNECT tunnel (#5442)."""
+    server = Placeholder(Server)
+    tctx.options.connection_strategy = strategy
+    playbook = Playbook(http.HttpLayer(tctx, HTTPMode.regular))
+
+    def disable_tls(cmd: OpenConnection) -> None:
+        cmd.connection.address = ("127.0.0.1", 3000)
+        cmd.connection.tls = False
+
+    def make_tls_layers(ctx):
+        server_tls = tls.ServerTLSLayer(ctx)
+        server_tls.child_layer = tls.ClientTLSLayer(ctx)
+        return server_tls
+
+    def on_clienthello(ch: ClientHelloData) -> None:
+        ch.establish_server_tls_first = ch.context.server.tls and strategy == "eager"
+
+    (
+        playbook
+        >> DataReceived(
+            tctx.client,
+            b"CONNECT example.mitmproxy.org:443 HTTP/1.1\r\nHost: example.mitmproxy.org:443\r\n\r\n",
+        )
+        << http.HttpConnectHook(Placeholder())
+        >> reply()
+    )
+    if strategy == "eager":
+        playbook << OpenConnection(server)
+        playbook >> reply(None, side_effect=disable_tls)
+    (
+        playbook
+        << http.HttpConnectedHook(Placeholder())
+        >> reply()
+        << SendData(tctx.client, b"HTTP/1.1 200 Connection established\r\n\r\n")
+    )
+
+    tssl_client = SSLTest()
+    with pytest.raises(ssl.SSLWantReadError):
+        tssl_client.do_handshake()
+
+    server_hello = Placeholder(bytes)
+    assert (
+        playbook
+        >> DataReceived(tctx.client, tssl_client.bio_read())
+        << layer.NextLayerHook(Placeholder())
+        >> reply_next_layer(make_tls_layers)
+        << tls.TlsClienthelloHook(Placeholder())
+        >> reply(side_effect=on_clienthello)
+        << tls.TlsStartClientHook(Placeholder())
+        >> reply_tls_start_client()
+        << SendData(tctx.client, server_hello)
+    )
+    tssl_client.bio_write(server_hello())
+    tssl_client.do_handshake()
+    finish_handshake(playbook, tctx.client, tssl_client)
+
+    tssl_client.obj.write(b"GET / HTTP/1.1\r\nHost: example.mitmproxy.org\r\n\r\n")
+    flow = Placeholder(HTTPFlow)
+    (
+        playbook
+        >> DataReceived(tctx.client, tssl_client.bio_read())
+        << layer.NextLayerHook(Placeholder())
+        >> reply_next_layer(lambda ctx: http.HttpLayer(ctx, HTTPMode.transparent))
+        << http.HttpRequestHeadersHook(flow)
+        >> reply()
+        << http.HttpRequestHook(flow)
+        >> reply()
+    )
+    if strategy == "lazy":
+        playbook << OpenConnection(server)
+        playbook >> reply(None, side_effect=disable_tls)
+
+    encrypted_response = Placeholder(bytes)
+    assert (
+        playbook
+        << SendData(server, b"GET / HTTP/1.1\r\nHost: example.mitmproxy.org\r\n\r\n")
+        >> DataReceived(server, b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+        << http.HttpResponseHeadersHook(flow)
+        >> reply()
+        << http.HttpResponseHook(flow)
+        >> reply()
+        << SendData(tctx.client, encrypted_response)
+    )
+    tssl_client.bio_write(encrypted_response())
+    received = b""
+    while True:
+        try:
+            received += tssl_client.obj.read()
+        except ssl.SSLWantReadError:
+            break
+    assert received == b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"
+    assert server().address == ("127.0.0.1", 3000)
+    assert not server().tls
+    assert not server().tls_established
