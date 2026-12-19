@@ -48,13 +48,37 @@ export default React.memo(function FlowRow({
         [flow],
     );
 
+    const onKeyDown = useCallback(
+        (e: React.KeyboardEvent<HTMLTableRowElement>) => {
+            if ((e.target as HTMLElement).closest(".quickaction")) return;
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (e.metaKey || e.ctrlKey) {
+                    dispatch(selectToggle(flow));
+                } else if (e.shiftKey) {
+                    dispatch(selectRange(flow));
+                } else {
+                    dispatch(select([flow]));
+                }
+            }
+        },
+        [dispatch, flow],
+    );
+
     const displayColumns = displayColumnNames
         .filter(isValidColumnName)
         .map((x) => columns[x])
         .concat(columns.quickactions);
 
     return (
-        <tr className={className} onClick={onClick} style={{ height }}>
+        <tr
+            className={className}
+            onClick={onClick}
+            onKeyDown={onKeyDown}
+            aria-selected={selected}
+            tabIndex={0}
+            style={{ height }}
+        >
             {displayColumns.map((Column) => (
                 <Column key={Column.name} flow={flow} rowNumber={rowNumber} />
             ))}
