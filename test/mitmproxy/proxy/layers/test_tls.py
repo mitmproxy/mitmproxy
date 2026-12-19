@@ -337,6 +337,91 @@ class TestServerTLS:
             << None
         )
 
+    @pytest.mark.parametrize(
+        "error,expect_log",
+        [
+            (SSL.SysCallError(-1, "Unexpected EOF"), False),
+            (SSL.Error([("SSL routines", "", "unexpected eof while reading")]), True),
+        ],
+        ids=["syscall-error", "ssl-error"],
+    )
+    def test_unclean_close_preserves_buffered_data(
+        self, tctx, monkeypatch, error, expect_log
+    ):
+        """
+        If the peer closes the connection without a close_notify (SysCallError)
+        or after a fatal alert (SSL.Error), we should still pass on any buffered
+        data, and then close the connection exactly once.
+        """
+        server_layer = tls.ServerTLSLayer(tctx)
+        playbook = tutils.Playbook(server_layer)
+        tctx.server.address = ("example.mitmproxy.org", 443)
+        tctx.server.state = ConnectionState.OPEN
+        tctx.server.sni = "example.mitmproxy.org"
+
+        tssl = SSLTest(server_side=True)
+
+        # Drive the handshake to completion.
+        data = tutils.Placeholder(bytes)
+        assert (
+            playbook
+            << tls.TlsStartServerHook(tutils.Placeholder())
+            >> reply_tls_start_server()
+            << commands.SendData(tctx.server, data)
+        )
+        tssl.bio_write(data())
+        with pytest.raises(ssl.SSLWantReadError):
+            tssl.do_handshake()
+
+        finish_handshake(playbook, tctx.server, tssl)
+
+        tssl.do_handshake()
+        playbook >> events.DataReceived(tctx.server, tssl.bio_read())
+        playbook << None
+        assert playbook
+        assert tctx.server.tls_established
+
+        # Establish a child layer that echoes received data back.
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, b"trigger")
+            << layer.NextLayerHook(tutils.Placeholder())
+            >> tutils.reply_next_layer(TlsEchoLayer)
+            << commands.SendData(tctx.client, b"trigger")
+        )
+
+        # Send one record of data, then make the next recv() call fail.
+        tssl.obj.write(b"PARTIAL RESPONSE BODY")
+        ciphertext = tssl.bio_read()
+
+        assert server_layer.tls is not None
+        original_recv = server_layer.tls.recv
+        calls = {"n": 0}
+
+        def fake_recv(bufsize):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return original_recv(bufsize)
+            raise error
+
+        monkeypatch.setattr(server_layer.tls, "recv", fake_recv)
+
+        # The echo layer sends the data back, which shows it wasn't dropped.
+        echoed_ciphertext = tutils.Placeholder(bytes)
+        playbook >> events.DataReceived(tctx.server, ciphertext)
+        if expect_log:
+            playbook << commands.Log(f"TLS Error: {error}", WARNING)
+        assert (
+            playbook
+            << commands.SendData(tctx.server, echoed_ciphertext)
+            << commands.CloseConnection(tctx.server)
+        )
+        tssl.bio_write(echoed_ciphertext())
+        assert tssl.obj.read(1024) == b"partial response body"
+
+        # The TCP connection closing afterwards must not cause a second close.
+        assert playbook >> events.ConnectionClosed(tctx.server) << None
+
     def test_untrusted_cert(self, tctx):
         """If the certificate is not trusted, we should fail."""
         playbook = tutils.Playbook(tls.ServerTLSLayer(tctx))
