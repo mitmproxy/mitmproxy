@@ -337,13 +337,21 @@ class TestServerTLS:
             << None
         )
 
-    def test_unclean_close_preserves_buffered_data(self, tctx, monkeypatch):
+    @pytest.mark.parametrize(
+        "error,expect_log",
+        [
+            (SSL.SysCallError(-1, "Unexpected EOF"), False),
+            (SSL.Error([("SSL routines", "", "unexpected eof while reading")]), True),
+        ],
+        ids=["syscall-error", "ssl-error"],
+    )
+    def test_unclean_close_preserves_buffered_data(
+        self, tctx, monkeypatch, error, expect_log
+    ):
         """
-        When a TLS peer closes the underlying transport without sending a
-        close_notify alert, OpenSSL raises SSL.SysCallError(-1, 'Unexpected
-        EOF') from recv(). Any plaintext already buffered must still be
-        delivered to the child layer before the connection close event
-        propagates.
+        If the peer closes the connection without a close_notify (SysCallError)
+        or after a fatal alert (SSL.Error), we should still pass on any buffered
+        data, and then close the connection exactly once.
         """
         server_layer = tls.ServerTLSLayer(tctx)
         playbook = tutils.Playbook(server_layer)
@@ -382,10 +390,7 @@ class TestServerTLS:
             << commands.SendData(tctx.client, b"trigger")
         )
 
-        # The server delivers one record of plaintext, then the peer aborts
-        # the connection without close_notify. We simulate this by patching
-        # recv() to return the plaintext on the first call and raise
-        # SysCallError on subsequent calls.
+        # Send one record of data, then make the next recv() call fail.
         tssl.obj.write(b"PARTIAL RESPONSE BODY")
         ciphertext = tssl.bio_read()
 
@@ -397,22 +402,25 @@ class TestServerTLS:
             calls["n"] += 1
             if calls["n"] == 1:
                 return original_recv(bufsize)
-            raise SSL.SysCallError(-1, "Unexpected EOF")
+            raise error
 
         monkeypatch.setattr(server_layer.tls, "recv", fake_recv)
 
-        # The buffered plaintext must be delivered to the child layer before
-        # the unclean close propagates. TlsEchoLayer echoes received data
-        # back, so SendData proves b"PARTIAL RESPONSE BODY" was not
-        # discarded. CloseConnection must then follow because the
-        # SysCallError is now treated like an EOF condition (close=True).
+        # The echo layer sends the data back, which shows it wasn't dropped.
         echoed_ciphertext = tutils.Placeholder(bytes)
+        playbook >> events.DataReceived(tctx.server, ciphertext)
+        if expect_log:
+            playbook << commands.Log(f"TLS Error: {error}", WARNING)
         assert (
             playbook
-            >> events.DataReceived(tctx.server, ciphertext)
             << commands.SendData(tctx.server, echoed_ciphertext)
             << commands.CloseConnection(tctx.server)
         )
+        tssl.bio_write(echoed_ciphertext())
+        assert tssl.obj.read(1024) == b"partial response body"
+
+        # The TCP connection closing afterwards must not cause a second close.
+        assert playbook >> events.ConnectionClosed(tctx.server) << None
 
     def test_untrusted_cert(self, tctx):
         """If the certificate is not trusted, we should fail."""

@@ -7,7 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
-- Fix HTTP response body being dropped when a TLS peer closes the connection without sending a `close_notify` alert.
+- Fix HTTP response bodies being dropped or never completing when a TLS peer closes the connection
+  without sending a `close_notify` alert or after a fatal TLS alert.
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)

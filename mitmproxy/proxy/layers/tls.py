@@ -242,6 +242,8 @@ class TlsFailedServerHook(StartHook):
 class TLSLayer(tunnel.TunnelLayer):
     tls: SSL.Connection = None  # type: ignore
     """The OpenSSL connection object"""
+    _close_dispatched: bool = False
+    """Whether we have already sent a ConnectionClosed to the child layer."""
 
     def __init__(self, context: context.Context, conn: connection.Connection):
         super().__init__(
@@ -417,6 +419,9 @@ class TLSLayer(tunnel.TunnelLayer):
             except SSL.WantReadError:
                 break
             except (SSL.ZeroReturnError, SSL.SysCallError):
+                # ZeroReturnError means we got a close_notify. SysCallError means the peer
+                # closed the connection without sending one, which is common in practice.
+                # In both cases, we still pass on any buffered data before closing.
                 close = True
                 break
             except SSL.Error as e:
@@ -425,7 +430,11 @@ class TLSLayer(tunnel.TunnelLayer):
                 # which upon mistrusting a certificate still completes the handshake
                 # and then sends an alert in the next packet. At this point we have unfortunately
                 # already fired out `tls_established_client` hook.
+                # The connection can't be used after a fatal alert (RFC 8446, Section 6.2),
+                # so we close it here. Otherwise the child layer may wait forever, for example
+                # for an HTTP/1 response that ends when the connection closes.
                 yield commands.Log(f"TLS Error: {e}", WARNING)
+                close = True
                 break
 
         # Can we send something?
@@ -441,10 +450,11 @@ class TLSLayer(tunnel.TunnelLayer):
             self.conn.state &= ~connection.ConnectionState.CAN_READ
             if self.debug:
                 yield commands.Log(f"{self.debug}[tls] close_notify {self.conn}", DEBUG)
+            self._close_dispatched = True
             yield from self.event_to_child(events.ConnectionClosed(self.conn))
 
     def receive_close(self) -> layer.CommandGenerator[None]:
-        if self.tls.get_shutdown() & SSL.RECEIVED_SHUTDOWN:
+        if self._close_dispatched:
             pass  # We have already dispatched a ConnectionClosed to the child layer.
         else:
             yield from super().receive_close()
