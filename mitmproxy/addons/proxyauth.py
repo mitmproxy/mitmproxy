@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import binascii
 import pathlib
+import secrets
 import weakref
 from abc import ABC
 from abc import abstractmethod
@@ -194,12 +195,16 @@ class AcceptAll(Validator):
 class SingleUser(Validator):
     def __init__(self, proxyauth: str):
         try:
-            self.username, self.password = proxyauth.split(":")
+            self.username, self.password = proxyauth.split(":", 1)
         except ValueError:
             raise exceptions.OptionsError("Invalid single-user auth specification.")
 
     def __call__(self, username: str, password: str) -> bool:
-        return self.username == username and self.password == password
+        return secrets.compare_digest(
+            self.username.encode("utf-8"), username.encode("utf-8")
+        ) and secrets.compare_digest(
+            self.password.encode("utf-8"), password.encode("utf-8")
+        )
 
 
 class Htpasswd(Validator):
