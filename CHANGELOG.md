@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the `--set` hints printed for the deprecated `--palette-transparent`,
+  `--server-replay-use-header` and `-Z` flags, which pointed to option names that don't exist.
+  ([#8588](https://github.com/mitmproxy/mitmproxy/pull/8588), @Dio77799)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
