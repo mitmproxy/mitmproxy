@@ -1,5 +1,8 @@
 import os
 import shlex
+import shutil
+import subprocess
+import sys
 from unittest import mock
 
 import pyperclip
@@ -124,7 +127,7 @@ class TestExportCurlCommand:
 
     def test_expand_escaped(self, export_curl, post_request):
         post_request.request.content = b"foo\nbar"
-        result = "curl -X POST http://address:22/path -d \"$(printf 'foo\\x0abar')\""
+        result = "curl -X POST http://address:22/path -d $'foo\\x0abar'"
         assert export_curl(post_request) == result
 
     def test_no_expand_when_no_escaped(self, export_curl, post_request):
@@ -171,7 +174,7 @@ class TestExportHttpieCommand:
 
     def test_post(self, post_request):
         post_request.request.content = b"nobinarysupport"
-        result = "http POST http://address:22/path <<< nobinarysupport"
+        result = "printf %s nobinarysupport | http POST http://address:22/path"
         assert export.httpie_command(post_request) == result
 
     def test_fails_with_binary_data(self, post_request):
@@ -182,7 +185,7 @@ class TestExportHttpieCommand:
             export.httpie_command(post_request)
 
     def test_patch(self, patch_request):
-        result = """http PATCH 'http://address:22/path?query=param' 'header: qvalue' <<< content"""
+        result = """printf %s content | http PATCH 'http://address:22/path?query=param' 'header: qvalue'"""
         assert export.httpie_command(patch_request) == result
 
     def test_tcp(self, tcp_flow):
@@ -198,8 +201,7 @@ class TestExportHttpieCommand:
             req=tutils.treq(method=b"POST", headers=(), content=b"'&#")
         )
         command = export.httpie_command(request)
-        assert shlex.split(command)[-2] == "<<<"
-        assert shlex.split(command)[-1] == "'&#"
+        assert shlex.split(command)[:3] == ["printf", "%s", "'&#"]
 
     # See comment in `TestExportCurlCommand.test_correct_host_used`. httpie
     # currently doesn't have a way of forcing connection to a particular IP, so
@@ -392,3 +394,38 @@ def test_clip(tmpdir, caplog):
             pc.side_effect = pyperclip.PyperclipException(log_message)
             e.clip("raw_request", tflow.tflow(resp=True))
             assert log_message in caplog.text
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="bash is not available")
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="bash on Windows may resolve to the WSL launcher, not a POSIX shell",
+)
+@pytest.mark.parametrize("format", ["curl", "httpie"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"a":1}\n',
+        b"a=100%\nb=2",
+        b"C:\\new\\temp\nx",
+        b"'\n\\x41 $(echo expanded) `echo expanded`",
+        b"plain body",
+        b"\n\n",
+    ],
+)
+def test_body_roundtrip(format, body):
+    f = tflow.tflow(req=tutils.treq(method=b"POST", headers=(), content=body))
+    e = export.Export()
+    with taddons.context(e):
+        command = e.export_str(format, f)
+    # Substitute the clients to capture the body passed through the shell.
+    script = (
+        """
+curl() { printf '%s' "${@: -1}"; }
+http() { cat; }
+"""
+        + command
+    )
+    result = subprocess.run(["bash", "-c", script], capture_output=True, check=True)
+    assert result.stdout == body
+    assert result.stderr == b""
