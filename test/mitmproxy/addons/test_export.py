@@ -2,6 +2,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 from unittest import mock
 
 import pyperclip
@@ -396,6 +397,10 @@ def test_clip(tmpdir, caplog):
 
 
 @pytest.mark.skipif(not shutil.which("bash"), reason="bash is not available")
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="bash on Windows may resolve to the WSL launcher, not a POSIX shell",
+)
 @pytest.mark.parametrize("format", ["curl", "httpie"])
 @pytest.mark.parametrize(
     "body",
