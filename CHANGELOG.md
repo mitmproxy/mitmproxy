@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix DTLS detection for clients that send their first ClientHello with the DTLS 1.0
+  record version. Such connections were handled as raw UDP, and in `reverse:dtls` mode
+  their handshake never completed.
+  ([#8536](https://github.com/mitmproxy/mitmproxy/pull/8536), @APX403)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
