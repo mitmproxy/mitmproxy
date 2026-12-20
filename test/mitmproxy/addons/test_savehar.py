@@ -144,6 +144,20 @@ def test_tls_setup():
     assert s.flow_entry(flow, servers_seen)["timings"]["ssl"] == -1.0
 
 
+@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH"])
+@pytest.mark.parametrize("body", [None, b"", b"hello"])
+def test_request_post_data(method, body):
+    flow = tflow.tflow()
+    flow.request.method = method
+    flow.request.raw_content = body
+    entry = SaveHar().make_har([flow])["log"]["entries"][0]
+
+    if body is None:
+        assert "postData" not in entry["request"]
+    else:
+        assert entry["request"]["postData"]["text"] == body.decode()
+
+
 def test_binary_content():
     resp_content = SaveHar().make_har(
         [tflow.tflow(resp=tutils.tresp(content=b"foo" + b"\xff" * 10))]
@@ -237,6 +251,19 @@ class TestHardumpOption:
             s.done()
 
             out = json.loads(zlib.decompress((tmp_path / "out.zhar").read_bytes()))
+            assert len(out["log"]["entries"]) == 1
+
+    def test_expanduser(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        s = SaveHar()
+        with taddons.context(s, Save()) as tctx:
+            tctx.configure(s, hardump="~/out.har")
+
+            s.response(tflow.tflow())
+            s.done()
+
+            out = json.loads((tmp_path / "out.har").read_bytes())
             assert len(out["log"]["entries"]) == 1
 
 

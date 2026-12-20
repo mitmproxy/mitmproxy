@@ -1,5 +1,7 @@
 from collections.abc import Callable
 from collections.abc import Iterable
+from logging import DEBUG
+from logging import WARNING
 
 import pylsqpack
 import pytest
@@ -13,7 +15,6 @@ from aioquic.h3.connection import Headers as H3Headers
 from aioquic.h3.connection import parse_settings
 from aioquic.h3.connection import Setting
 from aioquic.h3.connection import StreamType
-from aioquic.quic.packet import QuicErrorCode
 
 from mitmproxy import connection
 from mitmproxy import version
@@ -21,6 +22,7 @@ from mitmproxy.flow import Error
 from mitmproxy.http import Headers
 from mitmproxy.http import HTTPFlow
 from mitmproxy.http import Request
+from mitmproxy.http import Response
 from mitmproxy.proxy import commands
 from mitmproxy.proxy import context
 from mitmproxy.proxy import events
@@ -397,10 +399,35 @@ def test_fail_without_header(tctx: context.Context):
         << cff.send_encoder()
         >> cff.receive_encoder()
         >> http.ResponseProtocolError(0, "first message", http.ErrorCode.KILL)
-        << cff.send_reset(ErrorCode.H3_INTERNAL_ERROR)
-        << cff.send_stop(ErrorCode.H3_INTERNAL_ERROR)
+        # the client never opened the stream, so there is nothing to terminate
+        << None
     )
     assert cff.is_done
+
+
+def test_response_after_connection_closed(tctx: context.Context):
+    """Responses are only logged once H3Connection has closed the connection."""
+    playbook = tutils.Playbook(layers.http.Http3Server(tctx))
+    cff = FrameFactory(tctx.client, is_client=True)
+    log_msg = tutils.Placeholder(str)
+    assert (
+        playbook
+        << cff.send_init()
+        >> cff.receive_init()
+        << cff.send_encoder()
+        >> cff.receive_encoder()
+        # SETTINGS may only be sent once on the control stream
+        >> cff.receive_settings()
+        << quic.CloseQuicConnection(
+            tctx.client,
+            error_code=ErrorCode.H3_FRAME_UNEXPECTED.value,
+            frame_type=None,
+            reason_phrase="SETTINGS have already been received",
+        )
+        >> http.ResponseHeaders(0, Response.make(200), end_stream=True)
+        << commands.Log(log_msg)
+    )
+    assert log_msg().endswith("Cannot send once the connection is closing")
 
 
 def test_invalid_header(tctx: context.Context):
@@ -703,6 +730,7 @@ def test_http3_client_aborts(tctx: context.Context, stream: str, when: str, how:
             playbook << commands.CloseConnection(server)
         playbook << (error_hook := http.HttpErrorHook(flow))
         if "RST" in how:
+            playbook << cff.send_decoder()  # for receive_reset
             playbook << cff.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
         playbook >> tutils.reply(to=error_hook)
 
@@ -761,6 +789,7 @@ def test_http3_client_aborts(tctx: context.Context, stream: str, when: str, how:
     playbook << commands.CloseConnection(server)
     playbook << (error_hook := http.HttpErrorHook(flow))
     if "RST" in how:
+        playbook << cff.send_decoder()  # for receive_reset
         playbook << cff.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
     playbook >> tutils.reply(to=error_hook)
     assert playbook
@@ -789,7 +818,6 @@ def test_rst_then_close(tctx):
     playbook, cff = start_h3_proxy(tctx)
     flow = tutils.Placeholder(HTTPFlow)
     server = tutils.Placeholder(connection.Server)
-    err = tutils.Placeholder(str)
 
     assert (
         playbook
@@ -802,18 +830,19 @@ def test_rst_then_close(tctx):
         >> tutils.reply()
         # request server
         << (open := commands.OpenConnection(server))
-        >> cff.receive_data(b"unexpected data frame")
+        # SETTINGS may only be sent once on the control stream
+        >> cff.receive_settings()
         << quic.CloseQuicConnection(
             tctx.client,
-            error_code=QuicErrorCode.PROTOCOL_VIOLATION.value,
+            error_code=ErrorCode.H3_FRAME_UNEXPECTED.value,
             frame_type=None,
-            reason_phrase=err,
+            reason_phrase="SETTINGS have already been received",
         )
         >> quic.QuicConnectionClosed(
             tctx.client,
-            error_code=QuicErrorCode.PROTOCOL_VIOLATION.value,
+            error_code=ErrorCode.H3_FRAME_UNEXPECTED.value,
             frame_type=None,
-            reason_phrase=err,
+            reason_phrase="SETTINGS have already been received",
         )
         >> tutils.reply("connection cancelled", to=open)
         << http.HttpErrorHook(flow)
@@ -850,6 +879,7 @@ def test_cancel_then_server_disconnect(tctx: context.Context):
         >> cff.receive_reset(error_code=ErrorCode.H3_REQUEST_CANCELLED)
         << commands.CloseConnection(server)
         << (err_hook := http.HttpErrorHook(flow))
+        << cff.send_decoder()  # for receive_reset
         << cff.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
         >> tutils.reply(to=err_hook)
         >> events.ConnectionClosed(server)
@@ -891,6 +921,7 @@ def test_cancel_during_response_hook(tctx: context.Context):
         >> tutils.reply(to=reponse_headers)
         << (response := http.HttpResponseHook(flow))
         >> cff.receive_reset(error_code=ErrorCode.H3_REQUEST_CANCELLED)
+        << cff.send_decoder()  # for receive_reset
         << cff.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
         >> tutils.reply(to=response)
     )
@@ -989,8 +1020,8 @@ def test_kill_stream(tctx: context.Context):
         >> tutils.reply(to=request_header2, side_effect=kill)
         << http.HttpErrorHook(flow2)
         >> tutils.reply()
+        # the request has ended, so only the response is reset
         << cff.send_reset(ErrorCode.H3_INTERNAL_ERROR, stream_id=4)
-        << cff.send_stop(ErrorCode.H3_INTERNAL_ERROR, stream_id=4)
         >> tutils.reply(to=request_header1)
         << http.HttpRequestHook(flow1)
         >> tutils.reply()
@@ -1007,21 +1038,165 @@ def test_kill_stream(tctx: context.Context):
     assert cff.is_done and sff.is_done
 
 
-@pytest.mark.parametrize("close_type", ["RESET_STREAM", "STOP_SENDING"])
-def test_receive_stop_sending(tctx: context.Context, close_type: str):
+# ls-qpack refuses header names and values longer than 65,535 bytes.
+unencodable_value = "a" * 65536
+
+error_page_headers = [
+    (b":status", b"502"),
+    (b"server", version.MITMPROXY.encode()),
+    (b"content-type", b"text/html"),
+]
+
+
+def assert_unencodable(log_msg: str, error_page: bytes) -> None:
+    # Don't depend on pylsqpack's exact wording.
+    assert log_msg.startswith("Cannot encode HTTP/3 headers: ")
+    data = decode_frame(FrameType.DATA, error_page)
+    assert b"502 Bad Gateway" in data
+    assert b"Cannot encode HTTP/3 headers: " in data
+
+
+@pytest.mark.parametrize("where", ["headers", "trailers"])
+def test_unencodable_request_headers(tctx: context.Context, where: str):
+    """Headers that QPACK cannot encode fail the request with a 502."""
     playbook, cff = start_h3_proxy(tctx)
-    playbook.hooks = False
     flow = tutils.Placeholder(HTTPFlow)
     server = tutils.Placeholder(connection.Server)
     sff = FrameFactory(server, is_client=False)
-    assert (
+    log_msg = tutils.Placeholder(str)
+    err = tutils.Placeholder(bytes)
+
+    def add_huge_header(flow: HTTPFlow):
+        if where == "headers":
+            flow.request.headers["x-huge"] = unencodable_value
+        else:
+            flow.request.trailers = Headers(x_huge=unencodable_value)
+
+    (
         playbook
         >> cff.receive_headers(example_request_headers, end_stream=True)
-        << cff.send_decoder()
+        << (request := http.HttpRequestHeadersHook(flow))
+        << cff.send_decoder()  # for receive_headers
+        >> tutils.reply(to=request)
+        << http.HttpRequestHook(flow)
+        >> tutils.reply(side_effect=add_huge_header)
+        << commands.OpenConnection(server)
+        >> tutils.reply(None, side_effect=make_h3)
+        << sff.send_init()
+    )
+    if where == "trailers":
+        playbook << sff.send_headers(example_request_headers)
+    playbook << commands.Log(log_msg, WARNING)
+    if where == "trailers":
+        # nothing was sent for unencodable headers, so only trailers terminate
+        playbook << sff.send_reset(ErrorCode.H3_INTERNAL_ERROR)
+        playbook << sff.send_stop(ErrorCode.H3_INTERNAL_ERROR)
+    assert (
+        playbook
+        << http.HttpErrorHook(flow)
+        >> tutils.reply()
+        << cff.send_headers(error_page_headers)
+        << quic.SendQuicStreamData(tctx.client, stream_id=0, data=err, end_stream=True)
+        >> cff.receive_decoder()  # for send_headers
+    )
+    assert cff.is_done
+    assert_unencodable(log_msg(), err())
+    assert flow().error.msg == log_msg()
+
+
+@pytest.mark.parametrize("stream", ["stream", ""])
+def test_unencodable_response_headers(tctx: context.Context, stream: str):
+    """Headers that QPACK cannot encode are replaced with a 502 for the client."""
+    playbook, cff = start_h3_proxy(tctx)
+    flow = tutils.Placeholder(HTTPFlow)
+    server = tutils.Placeholder(connection.Server)
+    sff = FrameFactory(server, is_client=False)
+    log_msg = tutils.Placeholder(str)
+    err = tutils.Placeholder(bytes)
+
+    def add_huge_header(flow: HTTPFlow):
+        flow.response.stream = stream
+        flow.response.headers["x-huge"] = unencodable_value
+
+    (
+        playbook
+        >> cff.receive_headers(example_request_headers, end_stream=True)
+        << (request := http.HttpRequestHeadersHook(flow))
+        << cff.send_decoder()  # for receive_headers
+        >> tutils.reply(to=request)
+        << http.HttpRequestHook(flow)
+        >> tutils.reply()
         << commands.OpenConnection(server)
         >> tutils.reply(None, side_effect=make_h3)
         << sff.send_init()
         << sff.send_headers(example_request_headers, end_stream=True)
+        >> sff.receive_init()
+        << sff.send_encoder()
+        >> sff.receive_encoder()
+        >> sff.receive_decoder()  # for send_headers
+        >> sff.receive_headers(example_response_headers)
+        << (response := http.HttpResponseHeadersHook(flow))
+        << sff.send_decoder()  # for receive_headers
+    )
+    if stream:
+        playbook >> tutils.reply(to=response, side_effect=add_huge_header)
+    else:
+        (
+            playbook
+            >> tutils.reply(to=response)
+            >> sff.receive_data(b"Hello, World!", end_stream=True)
+            << http.HttpResponseHook(flow)
+            >> tutils.reply(side_effect=add_huge_header)
+        )
+    (
+        playbook
+        << commands.Log(log_msg, WARNING)
+        << cff.send_headers(error_page_headers)
+        << quic.SendQuicStreamData(tctx.client, stream_id=0, data=err, end_stream=True)
+    )
+    if stream:
+        (
+            playbook
+            # The server is still sending, so we stop it.
+            << sff.send_stop(ErrorCode.H3_INTERNAL_ERROR)
+            << (error := http.HttpErrorHook(flow))
+            >> tutils.reply(to=error)
+            # Data that was already on its way is discarded.
+            >> sff.receive_data(b"Hello, World!", end_stream=True)
+            << None
+        )
+    assert playbook >> cff.receive_decoder()  # for send_headers
+    assert cff.is_done and sff.is_done
+    assert_unencodable(log_msg(), err())
+    if stream:
+        assert flow().error.msg == log_msg()
+    else:
+        # The response is complete, so like for a client disconnecting after the
+        # response hook, there is no error hook. The warning tells what happened.
+        assert flow().error is None
+
+
+@pytest.mark.parametrize("close_type", ["RESET_STREAM", "STOP_SENDING"])
+def test_receive_stop_sending(tctx: context.Context, close_type: str):
+    """A client which abandons a streamed request has it terminated upstream too."""
+    playbook, cff = start_h3_proxy(tctx)
+    flow = tutils.Placeholder(HTTPFlow)
+    server = tutils.Placeholder(connection.Server)
+    sff = FrameFactory(server, is_client=False)
+
+    def enable_request_streaming(flow: HTTPFlow):
+        flow.request.stream = True
+
+    assert (
+        playbook
+        >> cff.receive_headers(example_request_headers)
+        << (request_headers := http.HttpRequestHeadersHook(flow))
+        << cff.send_decoder()  # for receive_headers
+        >> tutils.reply(to=request_headers, side_effect=enable_request_streaming)
+        << commands.OpenConnection(server)
+        >> tutils.reply(None, side_effect=make_h3)
+        << sff.send_init()
+        << sff.send_headers(example_request_headers)
         >> sff.receive_init()
         << sff.send_encoder()
     )
@@ -1031,7 +1206,7 @@ def test_receive_stop_sending(tctx: context.Context, close_type: str):
     if close_type == "STOP_SENDING":
         close1, close2 = close2, close1
 
-    assert (
+    (
         playbook
         # Client now closes the stream.
         >> close1
@@ -1039,23 +1214,54 @@ def test_receive_stop_sending(tctx: context.Context, close_type: str):
         << sff.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
         << sff.send_stop(ErrorCode.H3_REQUEST_CANCELLED)
         << (err_hook := http.HttpErrorHook(flow))
-        # ...and the client stream.
-        << cff.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
-        << (
-            cff.send_stop(ErrorCode.H3_REQUEST_CANCELLED)
-            if close_type == "STOP_SENDING"
-            else None
-        )
+    )
+    if close_type == "RESET_STREAM":
+        # ...and reset our response, as the client ended its request.
+        playbook << cff.send_decoder()  # for receive_reset
+        playbook << cff.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
+    else:
+        # ...and stop the request, as the QUIC layer resets our response itself.
+        playbook << cff.send_stop(ErrorCode.H3_REQUEST_CANCELLED)
+    assert (
+        playbook
         >> tutils.reply(to=err_hook)
-        # These don't do anything anymore.
+        # These don't do anything anymore, apart from QPACK's stream cancellation.
         >> close2
-        << None
+        << (cff.send_decoder() if close_type == "STOP_SENDING" else None)
         >> sff.receive_reset(ErrorCode.H3_REQUEST_CANCELLED)
-        << None
-        >> sff.receive_stop(ErrorCode.H3_REQUEST_CANCELLED)
-        << None
+        << sff.send_decoder()  # for receive_reset
     )
     assert flow().error.msg == "stream closed by client (H3_REQUEST_CANCELLED)"
+
+
+@pytest.mark.parametrize("stream", ["control", "unknown"])
+def test_receive_reset_on_unidirectional_stream(tctx: context.Context, stream: str):
+    """A reset on a unidirectional stream closes no request, and the connection if critical."""
+    playbook, cff = start_h3_proxy(tctx)
+    if stream == "control":
+        assert (
+            playbook
+            >> cff.receive_reset(
+                ErrorCode.H3_NO_ERROR, stream_id=cff.local_stream_id[StreamType.CONTROL]
+            )
+            << quic.CloseQuicConnection(
+                tctx.client,
+                error_code=ErrorCode.H3_CLOSED_CRITICAL_STREAM.value,
+                frame_type=None,
+                reason_phrase="Resetting a critical stream is not allowed",
+            )
+        )
+    else:
+        assert (
+            playbook
+            # a stream of an unknown type, which is ignored
+            >> quic.QuicStreamDataReceived(
+                tctx.client, stream_id=14, data=encode_uint_var(0x21), end_stream=False
+            )
+            << None
+            >> cff.receive_reset(ErrorCode.H3_NO_ERROR, stream_id=14)
+            << None
+        )
 
 
 class TestClient:
@@ -1088,7 +1294,7 @@ class TestClient:
             >> http.RequestProtocolError(
                 1, "cancelled", code=http.ErrorCode.CLIENT_DISCONNECTED
             )
-            << frame_factory.send_reset(ErrorCode.H3_REQUEST_CANCELLED)
+            # the request has ended, so only the response is stopped
             << frame_factory.send_stop(ErrorCode.H3_REQUEST_CANCELLED)
             >> frame_factory.receive_data(b"foo")
             << None
@@ -1114,12 +1320,12 @@ class TestClient:
             >> http.RequestEndOfMessage(1)
             << commands.Log(
                 "Received RequestEndOfMessage(stream_id=0) unexpectedly: "
-                "DATA frame is not allowed in this state"
+                "Cannot send data before the headers"
             )
             >> http.RequestData(1, b"123")
             << commands.Log(
                 "Received RequestData(stream_id=0, data=b'123') unexpectedly: "
-                "DATA frame is not allowed in this state"
+                "Cannot send data before the headers"
             )
             >> http.RequestHeaders(1, req, end_stream=False)
             << frame_factory.send_headers(
@@ -1139,6 +1345,204 @@ class TestClient:
                 "initial HEADERS frame is not allowed in this state"
             )
         )
+
+    def test_informational_response(self, tctx: context.Context):
+        frame_factory = FrameFactory(tctx.server, is_client=False)
+        playbook = tutils.Playbook(Http3Client(tctx))
+        req = Request.make("GET", "http://example.com/")
+        resp = tutils.Placeholder(http.ResponseHeaders)
+        assert (
+            playbook
+            << frame_factory.send_init()
+            >> frame_factory.receive_init()
+            << frame_factory.send_encoder()
+            >> frame_factory.receive_encoder()
+            >> http.RequestHeaders(1, req, end_stream=True)
+            << frame_factory.send_headers(
+                [
+                    (b":method", b"GET"),
+                    (b":scheme", b"http"),
+                    (b":path", b"/"),
+                    (b"content-length", b"0"),
+                ],
+                end_stream=True,
+            )
+            >> frame_factory.receive_decoder()  # for send_headers
+            >> frame_factory.receive_headers(
+                [(b":status", b"103"), (b"link", b"</style.css>; rel=preload")]
+            )
+            << commands.Log("Swallowing HTTP/3 informational response: 103 Early Hints")
+            << frame_factory.send_decoder()  # for receive_headers
+            >> frame_factory.receive_headers([(b":status", b"200")], end_stream=True)
+            << http.ReceiveHttp(resp)
+            << http.ReceiveHttp(http.ResponseEndOfMessage(1))
+            << frame_factory.send_decoder()  # for receive_headers
+        )
+        assert resp().response.status_code == 200
+        assert frame_factory.is_done
+
+    def test_goaway(self, tctx: context.Context):
+        """Requests the server has started to process still complete after GOAWAY."""
+        frame_factory = FrameFactory(tctx.server, is_client=False)
+        playbook = tutils.Playbook(Http3Client(tctx))
+        req = Request.make("GET", "http://example.com/")
+        resp = tutils.Placeholder(http.ResponseHeaders)
+        assert (
+            playbook
+            << frame_factory.send_init()
+            >> frame_factory.receive_init()
+            << frame_factory.send_encoder()
+            >> frame_factory.receive_encoder()
+            >> http.RequestHeaders(1, req, end_stream=True)
+            << frame_factory.send_headers(
+                [
+                    (b":method", b"GET"),
+                    (b":scheme", b"http"),
+                    (b":path", b"/"),
+                    (b"content-length", b"0"),
+                ],
+                end_stream=True,
+            )
+            >> frame_factory.receive_decoder()  # for send_headers
+            >> quic.QuicStreamDataReceived(
+                tctx.server,
+                frame_factory.local_stream_id[StreamType.CONTROL],
+                encode_frame(FrameType.GOAWAY, encode_uint_var(4)),
+                False,
+            )
+            << commands.Log(
+                "HTTP/3 server is shutting down, it will not process stream 4 and above.",
+                DEBUG,
+            )
+            >> frame_factory.receive_headers([(b":status", b"200")], end_stream=True)
+            << http.ReceiveHttp(resp)
+            << http.ReceiveHttp(http.ResponseEndOfMessage(1))
+            << frame_factory.send_decoder()  # for receive_headers
+        )
+        assert resp().response.status_code == 200
+        assert frame_factory.is_done
+
+    def test_request_after_goaway(self, tctx: context.Context):
+        """Requests fail without being sent once the server sent GOAWAY."""
+        frame_factory = FrameFactory(tctx.server, is_client=False)
+        playbook = tutils.Playbook(Http3Client(tctx))
+        req = Request.make("GET", "http://example.com/")
+        assert (
+            playbook
+            << frame_factory.send_init()
+            >> frame_factory.receive_init()
+            << frame_factory.send_encoder()
+            >> frame_factory.receive_encoder()
+            >> quic.QuicStreamDataReceived(
+                tctx.server,
+                frame_factory.local_stream_id[StreamType.CONTROL],
+                encode_frame(FrameType.GOAWAY, encode_uint_var(0)),
+                False,
+            )
+            << commands.Log(
+                "HTTP/3 server is shutting down, it will not process stream 0 and above.",
+                DEBUG,
+            )
+            >> http.RequestHeaders(1, req, end_stream=True)
+            << http.ReceiveHttp(
+                http.ResponseProtocolError(
+                    1,
+                    "Cannot start a request after receiving GOAWAY",
+                    http.ResponseProtocolError.code,
+                )
+            )
+            # the request does not fail again when the connection closes
+            >> quic.QuicConnectionClosed(
+                tctx.server,
+                error_code=ErrorCode.H3_NO_ERROR.value,
+                frame_type=None,
+                reason_phrase="peer closed connection",
+            )
+        )
+        assert frame_factory.is_done
+
+    def test_ignore_after_connection_closed(self, tctx: context.Context):
+        """Requests fail without being sent once H3Connection has closed the connection."""
+        frame_factory = FrameFactory(tctx.server, is_client=False)
+        playbook = tutils.Playbook(Http3Client(tctx))
+        req = Request.make("GET", "http://example.com/")
+        assert (
+            playbook
+            << frame_factory.send_init()
+            >> frame_factory.receive_init()
+            << frame_factory.send_encoder()
+            >> frame_factory.receive_encoder()
+            # SETTINGS may only be sent once on the control stream
+            >> frame_factory.receive_settings()
+            << quic.CloseQuicConnection(
+                tctx.server,
+                error_code=ErrorCode.H3_FRAME_UNEXPECTED.value,
+                frame_type=None,
+                reason_phrase="SETTINGS have already been received",
+            )
+            >> http.RequestHeaders(1, req, end_stream=True)
+            << http.ReceiveHttp(
+                http.ResponseProtocolError(
+                    1,
+                    "Cannot send once the connection is closing",
+                    http.ResponseProtocolError.code,
+                )
+            )
+            # the request does not fail again when the connection closes
+            >> quic.QuicConnectionClosed(
+                tctx.server,
+                error_code=ErrorCode.H3_NO_ERROR.value,
+                frame_type=None,
+                reason_phrase="peer closed connection",
+            )
+        )
+
+    def test_ignore_after_stream_ended(self, tctx: context.Context):
+        """aioquic forgets about streams once they have ended, we must not."""
+        frame_factory = FrameFactory(tctx.server, is_client=False)
+        playbook = tutils.Playbook(Http3Client(tctx))
+        req = Request.make("GET", "http://example.com/")
+        assert (
+            playbook
+            << frame_factory.send_init()
+            >> frame_factory.receive_init()
+            << frame_factory.send_encoder()
+            >> frame_factory.receive_encoder()
+            >> http.RequestHeaders(1, req, end_stream=True)
+            << frame_factory.send_headers(
+                [
+                    (b":method", b"GET"),
+                    (b":scheme", b"http"),
+                    (b":path", b"/"),
+                    (b"content-length", b"0"),
+                ],
+                end_stream=True,
+            )
+            >> frame_factory.receive_decoder()  # for send_headers
+            >> frame_factory.receive_headers([(b":status", b"200")], end_stream=True)
+            << http.ReceiveHttp(tutils.Placeholder(http.ResponseHeaders))
+            << http.ReceiveHttp(http.ResponseEndOfMessage(1))
+            << frame_factory.send_decoder()  # for receive_headers
+            >> http.RequestEndOfMessage(1)
+            << None
+            >> http.RequestHeaders(1, req, end_stream=True)
+            << commands.Log(
+                "Received RequestHeaders(stream_id=0, request=Request(GET example.com:80/),"
+                " end_stream=True, replay_flow=None) unexpectedly: "
+                "initial HEADERS frame is not allowed in this state"
+            )
+            >> http.RequestData(1, b"123")
+            << commands.Log(
+                "Received RequestData(stream_id=0, data=b'123') unexpectedly: "
+                "DATA frame is not allowed in this state"
+            )
+            >> http.RequestTrailers(1, Headers([(b"x-trailer", b"")]))
+            << commands.Log(
+                "Received RequestTrailers(stream_id=0, trailers=Headers[(b'x-trailer', b'')]) unexpectedly: "
+                "trailing HEADERS frame is not allowed in this state"
+            )
+        )
+        assert frame_factory.is_done
 
 
 def test_early_server_data(tctx: context.Context):

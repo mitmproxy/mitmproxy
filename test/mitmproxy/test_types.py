@@ -129,10 +129,13 @@ def test_cmd():
 def test_cutspec():
     with taddons.context() as tctx:
         b = mitmproxy.types._CutSpecType()
-        b.parse(tctx.master.commands, mitmproxy.types.CutSpec, "foo,bar") == [
+        assert b.parse(tctx.master.commands, mitmproxy.types.CutSpec, "foo,bar") == [
             "foo",
             "bar",
         ]
+        assert b.parse(
+            tctx.master.commands, mitmproxy.types.CutSpec, "request.method, request.url"
+        ) == ["request.method", "request.url"]
         assert b.is_valid(tctx.master.commands, mitmproxy.types.CutSpec, 1) is False
         assert b.is_valid(tctx.master.commands, mitmproxy.types.CutSpec, "foo") is False
         assert (
