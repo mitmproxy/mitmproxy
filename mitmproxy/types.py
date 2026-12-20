@@ -313,7 +313,7 @@ class _CutSpecType(_BaseType):
         return opts
 
     def parse(self, manager: "CommandManager", t: type, s: str) -> CutSpec:
-        parts: Any = s.split(",")
+        parts: Any = [x.strip() for x in s.split(",")]
         return parts
 
     def is_valid(self, manager: "CommandManager", typ: Any, val: Any) -> bool:
