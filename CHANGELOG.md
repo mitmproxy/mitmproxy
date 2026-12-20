@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix requests hanging when an HTTP/1 server sends an informational response
+  such as `103 Early Hints` before the final response.
+  ([#8482](https://github.com/mitmproxy/mitmproxy/pull/8482), @APX403)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
