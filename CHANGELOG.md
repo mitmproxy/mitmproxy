@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix gzip-encoded bodies that consist of several gzip members being truncated
+  after the first member.
+  ([#8485](https://github.com/mitmproxy/mitmproxy/pull/8485), @APX403)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
