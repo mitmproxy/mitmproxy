@@ -30,7 +30,6 @@ def encode_multipart(content_type: str, parts: list[tuple[bytes, bytes]]) -> byt
                     hdrs.append(b"Content-Type: %b" % file_type.encode("utf-8"))
                     hdrs.append(b"")
                     hdrs.append(value)
-                hdrs.append(b"")
 
                 if value is not None:
                     # If boundary is found in value then raise ValueError
@@ -51,28 +50,43 @@ def decode_multipart(
     """
     Takes a multipart boundary encoded string and returns list of (key, value) tuples.
     """
-    if content_type:
-        ct = headers.parse_content_type(content_type)
-        if not ct:
-            return []
-        try:
-            boundary = ct[2]["boundary"].encode("ascii")
-        except (KeyError, UnicodeError):
-            return []
+    if not content_type or content is None:
+        return []
 
-        rx = re.compile(rb'\bname="([^"]+)"')
-        r = []
-        if content is not None:
-            for i in content.split(b"--" + boundary):
-                parts = i.splitlines()
-                if len(parts) > 1 and parts[0][0:2] != b"--":
-                    match = rx.search(parts[1])
-                    if match:
-                        key = match.group(1)
-                        value = b"".join(parts[3 + parts[2:].index(b"") :])
-                        r.append((key, value))
-        return r
-    return []
+    ct = headers.parse_content_type(content_type)
+    if not ct:
+        return []
+    try:
+        boundary = ct[2]["boundary"].encode("ascii")
+    except (KeyError, UnicodeError):
+        return []
+
+    rx = re.compile(rb'\bname="([^"]+)"')
+    r = []
+    for chunk in content.split(b"--" + boundary):
+        if not chunk or chunk.startswith(b"--"):
+            continue
+        if chunk.startswith(b"\r\n"):
+            chunk = chunk[2:]
+            sep, eol = b"\r\n\r\n", b"\r\n"
+        elif chunk.startswith(b"\n"):
+            chunk = chunk[1:]
+            sep, eol = b"\n\n", b"\n"
+        else:
+            continue
+
+        if sep not in chunk:
+            continue
+        raw_headers, value = chunk.split(sep, 1)
+        if value.endswith(eol):
+            value = value[: -len(eol)]
+
+        for line in raw_headers.splitlines():
+            if line.lower().startswith(b"content-disposition:"):
+                if match := rx.search(line):
+                    r.append((match.group(1), value))
+                break
+    return r
 
 
 def encode(ct, parts):  # pragma: no cover
@@ -92,4 +106,4 @@ def decode(ct, content):  # pragma: no cover
         DeprecationWarning,
         stacklevel=2,
     )
-    return encode_multipart(ct, content)
+    return decode_multipart(ct, content)

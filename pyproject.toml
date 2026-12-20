@@ -169,7 +169,6 @@ exclude = [
   "mitmproxy/master.py",
   "mitmproxy/net/check.py",
   "mitmproxy/net/http/cookies.py",
-  "mitmproxy/net/http/multipart.py",
   "mitmproxy/net/tls.py",
   "mitmproxy/platform/__init__.py",
   "mitmproxy/platform/linux.py",
