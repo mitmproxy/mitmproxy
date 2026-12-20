@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - Reduce memory copying when receiving TLS data.
+  ([#8724](https://github.com/mitmproxy/mitmproxy/pull/8724), @ykakade)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
