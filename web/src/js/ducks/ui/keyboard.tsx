@@ -7,11 +7,10 @@ import type { AppDispatch, RootState } from "../store";
 
 export function onKeyDown(e: KeyboardEvent) {
     //console.debug("onKeyDown", e)
-    if (e.ctrlKey || e.metaKey) {
+    if (e.ctrlKey || e.metaKey || e.altKey) {
         return () => {};
     }
     const key = e.key;
-    e.preventDefault();
     return (dispatch: AppDispatch, getState: () => RootState) => {
         const { flows } = getState();
         const selectedFlows = flows.selected;
@@ -48,13 +47,15 @@ export function onKeyDown(e: KeyboardEvent) {
             case "Escape":
                 if (getState().ui.modal.activeModal) {
                     dispatch(modalActions.hideModal());
-                } else {
+                } else if (selectedFlows.length > 0) {
                     dispatch(flowsActions.select([]));
+                } else {
+                    return;
                 }
                 break;
 
             case "ArrowLeft": {
-                if (!flow) break;
+                if (!flow) return;
                 const tabs = tabsForFlow(flow);
                 const currentTab = getState().ui.flow.tab;
                 const currentTabIndex = tabs.findIndex(
@@ -71,7 +72,7 @@ export function onKeyDown(e: KeyboardEvent) {
 
             case "Tab":
             case "ArrowRight": {
-                if (!flow) break;
+                if (!flow) return;
                 const tabs = tabsForFlow(flow);
                 const currentTab = getState().ui.flow.tab;
                 const currentTabIndex = tabs.findIndex(
@@ -85,6 +86,7 @@ export function onKeyDown(e: KeyboardEvent) {
 
             case "Delete":
             case "d": {
+                if (selectedFlows.length === 0) return;
                 dispatch(flowsActions.remove(selectedFlows));
                 break;
             }
@@ -95,10 +97,12 @@ export function onKeyDown(e: KeyboardEvent) {
             }
 
             case "D": {
+                if (selectedFlows.length === 0) return;
                 dispatch(flowsActions.duplicate(selectedFlows));
                 break;
             }
             case "a": {
+                if (selectedFlows.length === 0) return;
                 dispatch(flowsActions.resume(selectedFlows));
                 break;
             }
@@ -108,16 +112,19 @@ export function onKeyDown(e: KeyboardEvent) {
             }
 
             case "r": {
+                if (selectedFlows.length === 0) return;
                 dispatch(flowsActions.replay(selectedFlows));
                 break;
             }
 
             case "v": {
+                if (selectedFlows.length === 0) return;
                 dispatch(flowsActions.revert(selectedFlows));
                 break;
             }
 
             case "x": {
+                if (selectedFlows.length === 0) return;
                 dispatch(flowsActions.kill(selectedFlows));
                 break;
             }
@@ -135,5 +142,6 @@ export function onKeyDown(e: KeyboardEvent) {
             default:
                 return;
         }
+        e.preventDefault();
     };
 }

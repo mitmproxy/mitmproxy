@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- mitmweb: Only call `preventDefault()` on handled keyboard shortcuts so browser hotkeys like `F5`, `F11`, and `Alt` navigation continue to work.
+  ([#8702](https://github.com/mitmproxy/mitmproxy/pull/8702), @Anurag-tiwaricodes)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
