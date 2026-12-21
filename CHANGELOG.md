@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix flow filters rejecting escaped parentheses in unquoted regexes, so that
+  e.g. `~u \.sign\(` can be entered interactively.
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
