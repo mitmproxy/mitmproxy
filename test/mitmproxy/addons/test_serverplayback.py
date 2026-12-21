@@ -491,3 +491,21 @@ def test_server_playback_closest_reuse():
         assert req.response
         assert req.response.content == b"user-10"
         assert s.count() == 2
+
+
+def test_server_playback_closest_no_response():
+    s = serverplayback.ServerPlayback()
+    with taddons.context(s) as tctx:
+        tctx.configure(s, server_replay_extra="closest")
+
+        no_resp = tflow.tflow()
+        no_resp.request.path = "/v1/users/10"
+        no_resp.response = None
+
+        s.load_flows([no_resp])
+
+        req = tflow.tflow()
+        req.request.path = "/v1/users/12"
+        s.request(req)
+        assert req.response is None
+        assert s.closest_flow(req) is None

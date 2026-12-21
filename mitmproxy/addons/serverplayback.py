@@ -342,7 +342,7 @@ class ServerPlayback:
                     )
                 )
                 f.kill()
-            elif ctx.options.server_replay_extra != "forward":
+            elif ctx.options.server_replay_extra not in ("forward", "closest"):
                 logging.warning(
                     "server_playback: returned {} non-replay request {}".format(
                         ctx.options.server_replay_extra, f.request.url
