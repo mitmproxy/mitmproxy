@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix a crash when HTTP/2 or HTTP/3 trailers are forwarded to an HTTP/1 peer.
+  Trailers are optional metadata, so they are now dropped instead of raising
+  an `AssertionError` that left the upstream connection unusable.
+  ([#8628](https://github.com/mitmproxy/mitmproxy/pull/8628), @ToniAdreal)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
