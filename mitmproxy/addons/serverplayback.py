@@ -1,3 +1,4 @@
+import difflib
 import hashlib
 import logging
 import urllib
@@ -47,8 +48,9 @@ class ServerPlayback:
             str,
             "forward",
             "Behaviour for extra requests during replay for which no replayable response was found. "
-            "Setting a numeric string value will return an empty HTTP response with the respective status code.",
-            choices=["forward", "kill", "204", "400", "404", "500"],
+            "'closest' replies with the closest recorded match; "
+            "setting a numeric string value will return an empty HTTP response with the respective status code.",
+            choices=["forward", "kill", "closest", "204", "400", "404", "500"],
         )
         loader.add_option(
             "server_replay_reuse",
@@ -174,9 +176,9 @@ class ServerPlayback:
     def count(self) -> int:
         return sum(len(i) for i in self.flowmap.values())
 
-    def _hash(self, flow: http.HTTPFlow) -> Hashable:
+    def _hash_parts(self, flow: http.HTTPFlow) -> list[Any]:
         """
-        Calculates a loose hash of the flow request.
+        Builds the ordered list of request attributes used to identify a flow.
         """
         r = flow.request
         _, _, path, _, query, _ = urllib.parse.urlparse(r.url)
@@ -220,32 +222,75 @@ class ServerPlayback:
                 v = r.headers.get(i)
                 headers.append((i, v))
             key.append(headers)
+        return key
+
+    def _hash(self, flow: http.HTTPFlow) -> Hashable:
+        """
+        Calculates a loose hash of the flow request.
+        """
+        key = self._hash_parts(flow)
         return hashlib.sha256(repr(key).encode("utf8", "surrogateescape")).digest()
+
+    def _pop_flow(self, key_hash: Hashable) -> http.HTTPFlow | None:
+        if key_hash not in self.flowmap:
+            return None
+        if ctx.options.server_replay_reuse or ctx.options.server_replay_nopop:
+            return next(
+                (flow for flow in self.flowmap[key_hash] if flow.response), None
+            )
+        ret = self.flowmap[key_hash].pop(0)
+        while not ret.response:
+            if self.flowmap[key_hash]:
+                ret = self.flowmap[key_hash].pop(0)
+            else:
+                del self.flowmap[key_hash]
+                return None
+        if not self.flowmap[key_hash]:
+            del self.flowmap[key_hash]
+        return ret
 
     def next_flow(self, flow: http.HTTPFlow) -> http.HTTPFlow | None:
         """
         Returns the next flow object, or None if no matching flow was
         found.
         """
-        hash = self._hash(flow)
-        if hash in self.flowmap:
-            if ctx.options.server_replay_reuse or ctx.options.server_replay_nopop:
-                return next(
-                    (flow for flow in self.flowmap[hash] if flow.response), None
-                )
-            else:
-                ret = self.flowmap[hash].pop(0)
-                while not ret.response:
-                    if self.flowmap[hash]:
-                        ret = self.flowmap[hash].pop(0)
-                    else:
-                        del self.flowmap[hash]
-                        return None
-                if not self.flowmap[hash]:
-                    del self.flowmap[hash]
-                return ret
-        else:
+        return self._pop_flow(self._hash(flow))
+
+    def _flow_similarity(
+        self, target: http.HTTPFlow, candidate: http.HTTPFlow, target_key: str
+    ) -> tuple[bool, bool, float, float]:
+        same_method = candidate.request.method == target.request.method
+        same_host = (
+            bool(ctx.options.server_replay_ignore_host)
+            or candidate.request.pretty_host == target.request.pretty_host
+        )
+        path_ratio = difflib.SequenceMatcher(
+            None, target.request.path, candidate.request.path
+        ).ratio()
+        cand_key = repr(self._hash_parts(candidate))
+        key_ratio = difflib.SequenceMatcher(None, target_key, cand_key).ratio()
+        return (same_method, same_host, path_ratio, key_ratio)
+
+    def closest_flow(self, flow: http.HTTPFlow) -> http.HTTPFlow | None:
+        """
+        Returns the closest recorded flow with a response, or None if none exist.
+        """
+        target_key = repr(self._hash_parts(flow))
+        best_hash: Hashable | None = None
+        best_score: tuple[bool, bool, float, float] | None = None
+
+        for key_hash, flows in self.flowmap.items():
+            candidate = next((f for f in flows if f.response), None)
+            if candidate is None:
+                continue
+            score = self._flow_similarity(flow, candidate, target_key)
+            if best_score is None or score > best_score:
+                best_score = score
+                best_hash = key_hash
+
+        if best_hash is None:
             return None
+        return self._pop_flow(best_hash)
 
     def configure(self, updated):
         if ctx.options.server_replay_kill_extra:
@@ -278,6 +323,8 @@ class ServerPlayback:
     def request(self, f: http.HTTPFlow) -> None:
         if self.flowmap:
             rflow = self.next_flow(f)
+            if not rflow and ctx.options.server_replay_extra == "closest":
+                rflow = self.closest_flow(f)
             if rflow:
                 assert rflow.response
                 response = rflow.response.copy()
