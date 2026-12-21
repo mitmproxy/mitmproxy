@@ -221,3 +221,29 @@ def test_ico(filename, metadata, tdata):
     with open(tdata.path(filename), "rb") as f:
         assert metadata == image_parser.parse_ico(f.read())
 # fmt: on
+
+
+def test_parse_jpeg_exif_non_utf8():
+    # EXIF "ASCII" fields frequently contain Latin-1 bytes in the wild, e.g. "\xa9" for "©".
+    value = b"\xa9 Jos\xe9\x00"
+    tiff = (
+        b"MM\x00\x2a\x00\x00\x00\x08"  # big-endian TIFF header, IFD0 at offset 8
+        + b"\x00\x01"  # one IFD entry
+        + b"\x82\x98\x00\x02"  # tag: copyright, type: ASCII
+        + len(value).to_bytes(4, "big")
+        + b"\x00\x00\x00\x1a"  # value offset
+        + b"\x00\x00\x00\x00"  # no next IFD
+        + value
+    )
+    app1 = b"Exif\x00\x00" + tiff
+    data = (
+        b"\xff\xd8"
+        + b"\xff\xe1"
+        + (len(app1) + 2).to_bytes(2, "big")
+        + app1
+        + b"\xff\xd9"
+    )
+    assert image_parser.parse_jpeg(data) == [
+        ("Format", "JPEG (ISO 10918)"),
+        ("copyright", "\\xa9 Jos\\xe9"),
+    ]

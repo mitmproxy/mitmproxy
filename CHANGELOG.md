@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the image contentview failing on JPEGs whose EXIF text fields (e.g. Copyright or Artist)
+  are not valid UTF-8. Such bytes are now shown backslash-escaped, like JPEG comments.
+  ([#8728](https://github.com/mitmproxy/mitmproxy/pull/8728), @amalsaidov)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
