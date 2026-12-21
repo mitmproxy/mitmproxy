@@ -89,7 +89,12 @@ def parse_jpeg(data: bytes) -> ImageMetadata:
                 for field in segment.data.body.data.body.ifd0.fields:
                     if field.data is not None:
                         parts.append(
-                            (field.tag._name_, field.data.decode("UTF-8").strip("\x00"))
+                            (
+                                field.tag._name_,
+                                field.data.decode("UTF-8", "backslashreplace").strip(
+                                    "\x00"
+                                ),
+                            )
                         )
     return parts
 
