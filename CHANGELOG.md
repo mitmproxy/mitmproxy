@@ -7,6 +7,11 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `proxyauth` breaking transparently intercepted traffic: requests in
+  transparent, local and WireGuard modes no longer get a 401, and the origin
+  server's `Authorization` header is left untouched. Proxy authentication is
+  still enforced for regular, upstream, reverse and SOCKS5 modes.
+  ([#8631](https://github.com/mitmproxy/mitmproxy/issues/8631), @ToniAdreal)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
