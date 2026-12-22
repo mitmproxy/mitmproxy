@@ -634,6 +634,30 @@ def test_focus():
     assert f.index is None
 
 
+@pytest.mark.parametrize("order_reversed", [False, True])
+def test_focus_after_removal(order_reversed):
+    v = view.View()
+    v.add([tft(start=i) for i in range(6)])
+    v.set_reversed(order_reversed)
+    flows = list(v)
+
+    # Deleting the focused flow moves the focus to the flow below it.
+    v.focus.flow = flows[1]
+    v.remove([flows[1]])
+    assert v.focus.flow is flows[2]
+
+    # The same applies if the focused flow no longer matches the filter.
+    v.set_filter(flowfilter.parse("!~marked"))
+    flows[2].marked = ":default:"
+    v.update([flows[2]])
+    assert v.focus.flow is flows[3]
+
+    # There is nothing below the last flow, so the focus moves up.
+    v.focus.flow = flows[5]
+    v.remove([flows[5]])
+    assert v.focus.flow is flows[4]
+
+
 def test_settings():
     v = view.View()
     f = tft()

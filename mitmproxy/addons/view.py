@@ -437,7 +437,7 @@ class View(collections.abc.Sequence):
                 if f in self._view:
                     # We manually pass the index here because multiple flows may have the same
                     # sorting key, and we cannot reconstruct the index from that.
-                    idx = self._view.index(f)
+                    idx = self.index(f)
                     self._view.remove(f)
                     self.sig_view_remove.send(flow=f, index=idx)
                 del self._store[f.id]
@@ -652,7 +652,7 @@ class View(collections.abc.Sequence):
                         self.sig_view_update.send(flow=f)
                 else:
                     try:
-                        idx = self._view.index(f)
+                        idx = self.index(f)
                     except ValueError:
                         pass  # The value was not in the view
                     else:
