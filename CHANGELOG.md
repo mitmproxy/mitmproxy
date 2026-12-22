@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix cURL exports of request bodies that start with `@`. curl treats `-d @name` as a file to read,
+  so the export now uses `--data-raw` and sends the body literally.
+  ([#8639](https://github.com/mitmproxy/mitmproxy/pull/8639), @Dukotah)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
