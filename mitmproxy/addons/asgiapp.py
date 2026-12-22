@@ -56,21 +56,11 @@ HTTP_VERSION_MAP = {
 
 
 def make_scope(flow: http.HTTPFlow) -> dict:
-    # %3F is a quoted question mark
-    quoted_path = urllib.parse.quote_from_bytes(flow.request.data.path).split(
-        "%3F", maxsplit=1
-    )
+    raw_path, _, query_string = flow.request.data.path.partition(b"?")
 
     # (Unicode string) – HTTP request target excluding any query string, with percent-encoded
     # sequences and UTF-8 byte sequences decoded into characters.
-    path = quoted_path[0]
-
-    # (byte string) – URL portion after the ?, percent-encoded.
-    query_string: bytes
-    if len(quoted_path) > 1:
-        query_string = urllib.parse.unquote(quoted_path[1]).encode()
-    else:
-        query_string = b""
+    path = urllib.parse.unquote(raw_path)
 
     return {
         "type": "http",
@@ -83,6 +73,7 @@ def make_scope(flow: http.HTTPFlow) -> dict:
         "scheme": flow.request.scheme.upper(),
         "path": path,
         "raw_path": flow.request.path,
+        # (byte string) – URL portion after the ?, percent-encoded.
         "query_string": query_string,
         "headers": [
             (name.lower(), value) for (name, value) in flow.request.headers.fields
