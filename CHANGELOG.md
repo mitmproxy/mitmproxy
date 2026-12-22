@@ -6,6 +6,8 @@
 -->
 
 ## Unreleased: mitmproxy next
+- Local capture no longer reports itself as running while the redirector is still starting.
+  ([#8687](https://github.com/mitmproxy/mitmproxy/pull/8687), @ImmortalWhiteIsBack)
 
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.

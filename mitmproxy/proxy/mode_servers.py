@@ -424,9 +424,13 @@ class LocalRedirectorInstance(ServerInstance[mode_specs.LocalMode]):
     """The current LocalRedirectorInstance. Will be unset again if an instance is stopped."""
     listen_addrs = ()
 
+    def __init__(self, mode: mode_specs.LocalMode, manager: ServerManager):
+        super().__init__(mode, manager)
+        self._started = False
+
     @property
     def is_running(self) -> bool:
-        return self._instance is not None
+        return self._instance is self and self._started
 
     def make_top_layer(self, context: Context) -> Layer:
         return layers.modes.TransparentProxy(context)
@@ -461,11 +465,13 @@ class LocalRedirectorInstance(ServerInstance[mode_specs.LocalMode]):
                 raise
 
         cls._server.set_intercept(spec)
+        self._started = True
 
     async def _stop(self) -> None:
         assert self._instance
         assert self._server
         self.__class__._instance = None
+        self._started = False
         # We're not shutting down the server because we want to avoid additional UAC prompts.
         self._server.set_intercept("")
 
