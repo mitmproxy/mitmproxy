@@ -746,6 +746,7 @@ def test_http3_client_aborts(tctx: context.Context, stream: str, when: str, how:
             "stream closed by client" in flow().error.msg
             or "peer closed connection" in flow().error.msg
         )
+        assert flow().error.code is Error.Code.CONNECTION
         return
 
     assert (
@@ -1448,7 +1449,7 @@ class TestClient:
                 http.ResponseProtocolError(
                     1,
                     "Cannot start a request after receiving GOAWAY",
-                    http.ResponseProtocolError.code,
+                    http.ErrorCode.CONNECTION_LOST,
                 )
             )
             # the request does not fail again when the connection closes
@@ -1485,7 +1486,7 @@ class TestClient:
                 http.ResponseProtocolError(
                     1,
                     "Cannot send once the connection is closing",
-                    http.ResponseProtocolError.code,
+                    http.ErrorCode.CONNECTION_LOST,
                 )
             )
             # the request does not fail again when the connection closes
@@ -1496,6 +1497,56 @@ class TestClient:
                 reason_phrase="peer closed connection",
             )
         )
+
+    @pytest.mark.parametrize("how", ["reset", "disconnect", "invalid frame"])
+    def test_server_aborts(self, tctx: context.Context, how: str):
+        """Requests fail with a protocol error only if we close the connection."""
+        frame_factory = FrameFactory(tctx.server, is_client=False)
+        playbook = tutils.Playbook(Http3Client(tctx))
+        req = Request.make("GET", "http://example.com/")
+        error = tutils.Placeholder(http.ResponseProtocolError)
+        assert (
+            playbook
+            << frame_factory.send_init()
+            >> frame_factory.receive_init()
+            << frame_factory.send_encoder()
+            >> frame_factory.receive_encoder()
+            >> http.RequestHeaders(1, req, end_stream=True)
+            << frame_factory.send_headers(
+                [
+                    (b":method", b"GET"),
+                    (b":scheme", b"http"),
+                    (b":path", b"/"),
+                    (b"content-length", b"0"),
+                ],
+                end_stream=True,
+            )
+        )
+        code = http.ErrorCode.CONNECTION_LOST
+        if how == "reset":
+            playbook >> frame_factory.receive_reset(ErrorCode.H3_REQUEST_REJECTED)
+            playbook << http.ReceiveHttp(error)
+            playbook << frame_factory.send_decoder()  # for receive_reset
+        else:
+            if how == "invalid frame":
+                # SETTINGS may only be sent once on the control stream
+                playbook >> frame_factory.receive_settings()
+                playbook << quic.CloseQuicConnection(
+                    tctx.server,
+                    error_code=ErrorCode.H3_FRAME_UNEXPECTED.value,
+                    frame_type=None,
+                    reason_phrase="SETTINGS have already been received",
+                )
+                code = http.ResponseProtocolError.code
+            playbook >> quic.QuicConnectionClosed(
+                tctx.server,
+                error_code=ErrorCode.H3_NO_ERROR.value,
+                frame_type=None,
+                reason_phrase="peer closed connection",
+            )
+            playbook << http.ReceiveHttp(error)
+        assert playbook
+        assert error().code is code
 
     def test_ignore_after_stream_ended(self, tctx: context.Context):
         """aioquic forgets about streams once they have ended, we must not."""

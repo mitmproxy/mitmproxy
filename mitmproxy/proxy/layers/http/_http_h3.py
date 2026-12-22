@@ -177,6 +177,11 @@ class LayeredH3Connection(H3Connection):
 
         self._mock.close(error_code, frame_type, reason_phrase)
 
+    def is_closing(self) -> bool:
+        """Whether we closed the connection, which only happens on protocol errors."""
+
+        return self._mock.is_closing()
+
     def end_stream(self, stream_id: int) -> None:
         """Ends the given stream if not already done so."""
 

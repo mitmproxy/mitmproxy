@@ -3,6 +3,7 @@ import pytest
 from ..tutils import Placeholder
 from ..tutils import Playbook
 from ..tutils import reply
+from mitmproxy.flow import Error
 from mitmproxy.proxy.commands import CloseConnection
 from mitmproxy.proxy.commands import OpenConnection
 from mitmproxy.proxy.commands import SendData
@@ -37,6 +38,7 @@ def test_open_connection_err(tctx):
         >> reply()
         << CloseConnection(tctx.client)
     )
+    assert f().error.code is Error.Code.CONNECTION
 
 
 def test_simple(tctx):

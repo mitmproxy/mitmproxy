@@ -18,6 +18,9 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Add `flow.error.code`, so that addons can tell killed flows, connection problems and protocol
+  errors apart without parsing the error message.
+  ([#8321](https://github.com/mitmproxy/mitmproxy/pull/8321), @youdie006)
 - Console: Highlight the background of the focused row in the flow list.
   ([#8752](https://github.com/mitmproxy/mitmproxy/pull/8752), @SICG1)
 - Console: Fix intercepted DNS flows not being colored in the flow list.

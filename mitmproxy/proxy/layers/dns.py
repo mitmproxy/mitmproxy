@@ -76,16 +76,22 @@ class DNSLayer(layer.Layer):
         if flow.response:
             yield from self.handle_response(flow, flow.response)
         elif flow.error:
-            yield from self.handle_error(flow, flow.error.msg)
+            yield from self.handle_error(flow, flow.error)
         elif not self.context.server.address:
             yield from self.handle_error(
-                flow, "No hook has set a response and there is no upstream server."
+                flow,
+                mflow.Error(
+                    "No hook has set a response and there is no upstream server."
+                ),
             )
         else:
             if not self.context.server.connected:
                 err = yield commands.OpenConnection(self.context.server)
                 if err:
-                    yield from self.handle_error(flow, str(err))
+                    yield from self.handle_error(
+                        flow,
+                        mflow.Error(str(err), code=mflow.Error.Code.CONNECTION),
+                    )
                     # cannot recover from this
                     return
             packed = pack_message(flow.request, flow.server_conn.transport_protocol)
@@ -100,8 +106,10 @@ class DNSLayer(layer.Layer):
             packed = pack_message(flow.response, flow.client_conn.transport_protocol)
             yield commands.SendData(self.context.client, packed)
 
-    def handle_error(self, flow: dns.DNSFlow, err: str) -> layer.CommandGenerator[None]:
-        flow.error = mflow.Error(err)
+    def handle_error(
+        self, flow: dns.DNSFlow, err: mflow.Error
+    ) -> layer.CommandGenerator[None]:
+        flow.error = err
         yield DnsErrorHook(flow)
         servfail = flow.request.fail(response_codes.SERVFAIL)
         yield commands.SendData(

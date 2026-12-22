@@ -27,6 +27,7 @@ from mitmproxy.proxy.layers.http import HTTPMode
 from mitmproxy.proxy.layers.http._http2 import Http2Client
 from mitmproxy.proxy.layers.http._http2 import split_pseudo_headers
 from test.mitmproxy.proxy.layers.http.hyper_h2_test_helpers import FrameFactory
+from test.mitmproxy.proxy.tutils import BytesMatching
 from test.mitmproxy.proxy.tutils import Placeholder
 from test.mitmproxy.proxy.tutils import Playbook
 from test.mitmproxy.proxy.tutils import reply
@@ -505,6 +506,7 @@ def test_http2_client_aborts(tctx, stream, when, how):
             "stream reset" in flow().error.msg
             or "peer closed connection" in flow().error.msg
         )
+        assert flow().error.code is Error.Code.CONNECTION
         return
 
     assert (
@@ -551,6 +553,52 @@ def test_http2_client_aborts(tctx, stream, when, how):
         assert "stream reset" in flow().error.msg
     else:
         assert "peer closed connection" in flow().error.msg
+
+
+@pytest.mark.parametrize("how", ["RST", "GOAWAY", "disconnect", "invalid frame"])
+def test_http2_server_aborts(tctx, how):
+    """Test handling of the case where a server aborts before sending a response."""
+    server = Placeholder(Server)
+    flow = Placeholder(HTTPFlow)
+    playbook, cff = start_h2_client(tctx)
+    playbook.hooks = False
+    sff = FrameFactory()
+
+    assert (
+        playbook
+        >> DataReceived(
+            tctx.client,
+            cff.build_headers_frame(
+                example_request_headers, flags=["END_STREAM"]
+            ).serialize(),
+        )
+        << OpenConnection(server)
+        >> reply(None, side_effect=make_h2)
+        << SendData(server, Placeholder(bytes))
+    )
+    if how == "RST":
+        frame = sff.build_rst_stream_frame(1, ErrorCodes.REFUSED_STREAM)
+        playbook >> DataReceived(server, frame.serialize())
+    elif how == "GOAWAY":
+        playbook >> DataReceived(server, sff.build_goaway_frame(1).serialize())
+        playbook << CloseConnection(server)
+    elif how == "disconnect":
+        playbook >> ConnectionClosed(server)
+        playbook << CloseConnection(server)
+    else:
+        # DATA frames must not be sent on stream 0.
+        playbook >> DataReceived(server, b"\x00\x00\x01\x00\x00\x00\x00\x00\x00a")
+        playbook << SendData(server, Placeholder(bytes))
+        playbook << CloseConnection(server)
+    assert (
+        playbook
+        << http.HttpErrorHook(flow)
+        >> reply()
+        << SendData(tctx.client, BytesMatching(b"502 Bad Gateway"))
+    )
+    assert flow().error.code is (
+        Error.Code.PROTOCOL if how == "invalid frame" else Error.Code.CONNECTION
+    )
 
 
 @pytest.mark.parametrize("normalize", [True, False])
