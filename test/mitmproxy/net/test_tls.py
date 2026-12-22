@@ -80,6 +80,65 @@ def test_sslkeylogfile(tdata, monkeypatch):
     assert keylog[0].startswith(b"SERVER_HANDSHAKE_TRAFFIC_SECRET")
 
 
+def test_client_proxy_context_server_chain(tdata, tmp_path):
+    chain_file = tmp_path / "chain.pem"
+    chain_file.write_bytes(
+        Path(
+            tdata.path("mitmproxy/net/data/verificationcerts/trusted-leaf.crt")
+        ).read_bytes()
+    )
+    key = Path(
+        tdata.path("mitmproxy/net/data/verificationcerts/trusted-leaf.key")
+    ).read_bytes()
+    ctx = tls.create_client_proxy_context(
+        method=tls.Method.TLS_SERVER_METHOD,
+        min_version=tls.DEFAULT_MIN_VERSION,
+        max_version=tls.DEFAULT_MAX_VERSION,
+        cipher_list=None,
+        ecdh_curve=None,
+        chain_file=None,
+        alpn_select_callback=None,
+        request_client_cert=False,
+        extra_chain_certs=(),
+        dhparams=None,
+        server_chain_file=chain_file,
+        server_private_key=key,
+    )
+    assert isinstance(ctx, SSL.Context)
+
+    missing = tmp_path / "missing.pem"
+    with pytest.raises(RuntimeError, match="Cannot load server certificate chain"):
+        tls.create_client_proxy_context(
+            method=tls.Method.TLS_SERVER_METHOD,
+            min_version=tls.DEFAULT_MIN_VERSION,
+            max_version=tls.DEFAULT_MAX_VERSION,
+            cipher_list=None,
+            ecdh_curve=None,
+            chain_file=None,
+            alpn_select_callback=None,
+            request_client_cert=False,
+            extra_chain_certs=(),
+            dhparams=None,
+            server_chain_file=missing,
+        )
+
+    with pytest.raises(RuntimeError, match="Cannot load server private key"):
+        tls.create_client_proxy_context(
+            method=tls.Method.TLS_SERVER_METHOD,
+            min_version=tls.DEFAULT_MIN_VERSION,
+            max_version=tls.DEFAULT_MAX_VERSION,
+            cipher_list=None,
+            ecdh_curve=None,
+            chain_file=None,
+            alpn_select_callback=None,
+            request_client_cert=False,
+            extra_chain_certs=(),
+            dhparams=None,
+            server_chain_file=chain_file,
+            server_private_key=b"not a key",
+        )
+
+
 def test_is_record_magic():
     assert not tls.starts_like_tls_record(b"POST /")
     assert not tls.starts_like_tls_record(b"\x16\x03\x04")
