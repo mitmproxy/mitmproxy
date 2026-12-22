@@ -5,6 +5,7 @@ import pytest
 
 from mitmproxy.connection import ConnectionState
 from mitmproxy.connection import Server
+from mitmproxy.flow import Error
 from mitmproxy.http import HTTPFlow
 from mitmproxy.http import Response
 from mitmproxy.proxy import layer
@@ -767,18 +768,21 @@ def test_server_unreachable(tctx, connect):
     assert playbook
     assert not flow().live
     if not connect:
-        assert flow().error
+        assert flow().error.code is Error.Code.CONNECTION
 
 
 @pytest.mark.parametrize(
-    "data",
+    "data,code",
     [
-        None,
-        b"I don't speak HTTP.",
-        b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nweee",
+        (None, Error.Code.CONNECTION),
+        (b"I don't speak HTTP.", Error.Code.PROTOCOL),
+        (
+            b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nweee",
+            Error.Code.CONNECTION,
+        ),
     ],
 )
-def test_server_aborts(tctx, data):
+def test_server_aborts(tctx, data, code):
     """Test the scenario where the server doesn't serve a response"""
     server = Placeholder(Server)
     flow = Placeholder(HTTPFlow)
@@ -804,8 +808,32 @@ def test_server_aborts(tctx, data):
         << SendData(tctx.client, BytesMatching(b"502 Bad Gateway"))
         << CloseConnection(tctx.client)
     )
-    assert flow().error
+    assert flow().error.code is code
     assert not flow().live
+
+
+def test_invalid_chunk(tctx):
+    server = Placeholder(Server)
+    flow = Placeholder(HTTPFlow)
+    assert (
+        Playbook(http.HttpLayer(tctx, HTTPMode.regular), hooks=False)
+        >> DataReceived(
+            tctx.client,
+            b"GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n",
+        )
+        << OpenConnection(server)
+        >> reply(None)
+        << SendData(server, b"GET / HTTP/1.1\r\nHost: example.com\r\n\r\n")
+        >> DataReceived(
+            server, b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nfoo\r\n"
+        )
+        << CloseConnection(server)
+        << http.HttpErrorHook(flow)
+        >> reply()
+        << SendData(tctx.client, BytesMatching(b"502 Bad Gateway"))
+        << CloseConnection(tctx.client)
+    )
+    assert flow().error.code is Error.Code.PROTOCOL
 
 
 @pytest.mark.parametrize("redirect", ["", "change-destination", "change-proxy"])
@@ -1209,6 +1237,7 @@ def test_http_client_aborts(tctx, stream):
     assert playbook
 
     assert "peer closed connection" in flow().error.msg
+    assert flow().error.code is Error.Code.CONNECTION
     assert not flow().live
 
 
@@ -1392,6 +1421,7 @@ def test_close_during_connect_hook(tctx):
         << CloseConnection(tctx.client)
         >> reply(to=-3)
     )
+    assert flow().error.code is Error.Code.CONNECTION
 
 
 @pytest.mark.parametrize("client_close", [b"", b"Connection: close\r\n"])
@@ -1711,6 +1741,7 @@ def test_invalid_content_length(tctx, cl):
         << http.HttpErrorHook(flow)
         >> reply()
     )
+    assert flow().error.code is Error.Code.PROTOCOL
 
 
 def test_chunked_and_content_length_set_by_addon(tctx):

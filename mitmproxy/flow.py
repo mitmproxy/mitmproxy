@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import enum
 import time
 import uuid
 from dataclasses import dataclass
@@ -26,11 +27,26 @@ class Error(serializable.SerializableDataclass):
     communications, like interrupted connections, timeouts, or protocol errors.
     """
 
+    class Code(enum.Enum):
+        """The category of an error."""
+
+        GENERIC = "generic"
+        """An error that does not fit into any other category."""
+        KILLED = "killed"
+        """The flow was killed, see `Flow.kill`."""
+        CONNECTION = "connection"
+        """A connection could not be established, or was closed or reset before the flow was complete."""
+        PROTOCOL = "protocol"
+        """A message was malformed or failed validation."""
+
     msg: str
     """Message describing the error."""
 
     timestamp: float = field(default_factory=time.time)
     """Unix timestamp of when this error happened."""
+
+    code: Code = Code.GENERIC
+    """The category of this error. Unlike `msg`, this is meant to be checked by addons."""
 
     KILLED_MESSAGE: ClassVar[str] = "Connection killed."
 
@@ -237,7 +253,7 @@ class Flow(serializable.Serializable):
         #  flows in transit (https://github.com/mitmproxy/mitmproxy/issues/4711), even though they are advertised
         #  as killable. An alternative approach would be to introduce a `KillInjected` event similar to
         #  `MessageInjected`, which should fix this issue.
-        self.error = Error(Error.KILLED_MESSAGE)
+        self.error = Error(Error.KILLED_MESSAGE, code=Error.Code.KILLED)
         self.intercepted = False
         self.live = False
 

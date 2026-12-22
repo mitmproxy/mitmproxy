@@ -37,6 +37,7 @@ export interface UDPFlow extends _Flow {
 export interface Error {
     msg: string;
     timestamp: number;
+    code: "generic" | "killed" | "connection" | "protocol";
 }
 
 // IPv6 has flowinfo and scope_id (currently not correctly typed on the Python side)

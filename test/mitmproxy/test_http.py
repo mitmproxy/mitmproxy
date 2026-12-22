@@ -755,6 +755,7 @@ class TestHTTPFlow:
         f.kill()
         assert not f.killable
         assert f.error.msg == flow.Error.KILLED_MESSAGE
+        assert f.error.code is flow.Error.Code.KILLED
 
     def test_intercept(self):
         f = tflow()

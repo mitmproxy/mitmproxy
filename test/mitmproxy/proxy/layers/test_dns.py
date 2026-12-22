@@ -11,6 +11,7 @@ from ..tutils import Placeholder
 from ..tutils import Playbook
 from ..tutils import reply
 from mitmproxy.dns import DNSFlow
+from mitmproxy.flow import Error
 from mitmproxy.net.dns import response_codes
 from mitmproxy.proxy.commands import CloseConnection
 from mitmproxy.proxy.commands import Log
@@ -180,9 +181,10 @@ def test_regular_hook_err(tctx):
     f = Placeholder(DNSFlow)
 
     req = tdnsreq()
+    error = terr()
 
     def err(flow: DNSFlow):
-        flow.error = terr()
+        flow.error = error
 
     assert (
         Playbook(dns.DNSLayer(tctx))
@@ -202,7 +204,7 @@ def test_regular_hook_err(tctx):
         >> ConnectionClosed(tctx.client)
         << None
     )
-    assert f().error
+    assert f().error is error
     assert not f().live
 
 
@@ -279,6 +281,7 @@ def test_reverse_fail_connection(tctx, transport_protocol):
     assert f().request
     assert not f().response
     assert f().error.msg == "UDP no likey today."
+    assert f().error.code is Error.Code.CONNECTION
     req.timestamp = f().request.timestamp
     assert f().request == req
 
