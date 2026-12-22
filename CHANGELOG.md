@@ -11,6 +11,7 @@
   libboringssl clients by serving a malformed leaf followed by the genuine
   upstream certificate chain. This intentionally breaks certificate validation
   for non-vulnerable clients; HTTP/3 is unaffected.
+  ([#8731](https://github.com/mitmproxy/mitmproxy/pull/8731), @3j27)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
