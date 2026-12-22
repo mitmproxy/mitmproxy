@@ -2,6 +2,7 @@ from mitmproxy.addons import anticache
 from mitmproxy.addons import anticomp
 from mitmproxy.addons import block
 from mitmproxy.addons import blocklist
+from mitmproxy.addons import boringfail
 from mitmproxy.addons import browser
 from mitmproxy.addons import clientplayback
 from mitmproxy.addons import command_history
@@ -61,6 +62,9 @@ def default_addons():
         stickycookie.StickyCookie(),
         save.Save(),
         savehar.SaveHar(),
+        # Must be registered before TlsConfig so tls_start_client can provide
+        # the CVE-2026-114015 malformed-leaf chain for HTTPS hosts.
+        boringfail.Boringfail(),
         tlsconfig.TlsConfig(),
         upstream_auth.UpstreamAuth(),
         update_alt_svc.UpdateAltSvc(),

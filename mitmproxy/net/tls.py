@@ -12,6 +12,7 @@ from typing import BinaryIO
 
 import certifi
 import OpenSSL
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurve
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurveOID
 from cryptography.hazmat.primitives.asymmetric.ec import get_curve_for_oid
@@ -252,7 +253,9 @@ def create_client_proxy_context(
     alpn_select_callback: Callable[[SSL.Connection, list[bytes]], Any] | None,
     request_client_cert: bool,
     extra_chain_certs: tuple[certs.Cert, ...],
-    dhparams: certs.DHParams,
+    dhparams: certs.DHParams | None,
+    server_chain_file: Path | None = None,
+    server_private_key: bytes | None = None,
 ) -> SSL.Context:
     context: SSL.Context = _create_ssl_context(
         method=method,
@@ -267,6 +270,23 @@ def create_client_proxy_context(
             context.load_verify_locations(str(chain_file), None)
         except SSL.Error as e:
             raise RuntimeError(f"Cannot load certificate chain ({chain_file}).") from e
+
+    if server_chain_file is not None:
+        try:
+            # OpenSSL's chain loader accepts the corrupted validity that
+            # cryptography's X.509 parser rejects.
+            context.use_certificate_chain_file(str(server_chain_file))
+        except SSL.Error as e:
+            raise RuntimeError(
+                f"Cannot load server certificate chain ({server_chain_file})."
+            ) from e
+
+    if server_private_key is not None:
+        try:
+            key = certs.load_pem_private_key(server_private_key, None)
+            context.use_privatekey(key)
+        except (ValueError, TypeError, UnsupportedAlgorithm, SSL.Error) as e:
+            raise RuntimeError("Cannot load server private key.") from e
 
     if alpn_select_callback is not None:
         assert callable(alpn_select_callback)
