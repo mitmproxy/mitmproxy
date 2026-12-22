@@ -21,6 +21,15 @@ from aioquic.tls import HandshakeType
 
 from mitmproxy.tls import ClientHello
 
+MAX_INCOMPLETE_CLIENT_HELLO_SIZE = 32 * 1024
+"""
+The maximum number of bytes to receive before the ClientHello must be complete.
+
+Every new datagram causes all previous ones to be parsed again, so this must be small. As we do not
+acknowledge anything yet, a client initially sends at most 14,720 bytes (RFC 9002, section 7.2).
+The remainder is for retransmissions.
+"""
+
 
 @dataclass
 class QuicClientHello(Exception):
@@ -44,7 +53,7 @@ def quic_parse_client_hello_from_datagrams(
         - None, if the QUIC record is incomplete
 
     Raises:
-        - A ValueError, if the passed ClientHello is invalid
+        - A ValueError, if the passed ClientHello is invalid or remains incomplete for too long
     """
 
     # ensure the first packet is indeed the initial one
@@ -103,4 +112,8 @@ def quic_parse_client_hello_from_datagrams(
                 reason = data.get("details", {}).get("reason", data["trigger"])
                 raise ValueError(f"Invalid ClientHello packet: {reason}")
 
-    return None  # pragma: no cover  # FIXME: this should have test coverage
+    size = sum(len(dgm) for dgm in datagrams)
+    if size >= MAX_INCOMPLETE_CLIENT_HELLO_SIZE:
+        raise ValueError(f"Incomplete after {size} bytes.")
+
+    return None
