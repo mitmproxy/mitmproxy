@@ -96,6 +96,8 @@ class ErrorCode(enum.Enum):
     """Client or server cancelled h2/h3 stream."""
     REQUEST_VALIDATION_FAILED = 12
     RESPONSE_VALIDATION_FAILED = 13
+    CONNECTION_LOST = 14
+    """Connection was closed or stream was reset before the message was complete."""
 
     def http_status_code(self) -> int | None:
         match self:
@@ -113,6 +115,7 @@ class ErrorCode(enum.Enum):
                 | ErrorCode.GENERIC_SERVER_ERROR
                 | ErrorCode.RESPONSE_VALIDATION_FAILED
                 | ErrorCode.RESPONSE_TOO_LARGE
+                | ErrorCode.CONNECTION_LOST
             ):
                 return status_codes.BAD_GATEWAY
             case (

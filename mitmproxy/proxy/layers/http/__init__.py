@@ -156,6 +156,20 @@ class DropStream(HttpCommand):
     stream_id: StreamId
 
 
+def make_flow_error(event: RequestProtocolError | ResponseProtocolError) -> flow.Error:
+    match event.code:
+        case (
+            ErrorCode.CONNECT_FAILED
+            | ErrorCode.CLIENT_DISCONNECTED
+            | ErrorCode.CONNECTION_LOST
+            | ErrorCode.CANCEL
+        ):
+            code = flow.Error.Code.CONNECTION
+        case _:
+            code = flow.Error.Code.PROTOCOL
+    return flow.Error(event.message, code=code)
+
+
 class HttpStream(layer.Layer):
     request_body_buf: ReceiveBuffer
     response_body_buf: ReceiveBuffer
@@ -668,7 +682,7 @@ class HttpStream(layer.Layer):
                 )
 
         if err:
-            self.flow.error = flow.Error(err)
+            self.flow.error = flow.Error(err, code=flow.Error.Code.PROTOCOL)
 
             if request:
                 # flow has not been seen yet, register it.
@@ -702,12 +716,12 @@ class HttpStream(layer.Layer):
         killed_by_remote = None
         for evt in self._paused_event_queue:
             if isinstance(evt, RequestProtocolError):
-                killed_by_remote = evt.message
+                killed_by_remote = evt
                 break
 
         if killed_by_remote:
             if not self.flow.error:
-                self.flow.error = flow.Error(killed_by_remote)
+                self.flow.error = make_flow_error(killed_by_remote)
         if killed_by_us or killed_by_remote:
             if emit_error_hook:
                 yield HttpErrorHook(self.flow)
@@ -740,7 +754,7 @@ class HttpStream(layer.Layer):
         if need_error_hook:
             # We don't want to trigger both a response hook and an error hook,
             # so we need to check if the response is done yet or not.
-            self.flow.error = flow.Error(event.message)
+            self.flow.error = make_flow_error(event)
             yield HttpErrorHook(self.flow)
 
         if (yield from self.check_killed(False)):

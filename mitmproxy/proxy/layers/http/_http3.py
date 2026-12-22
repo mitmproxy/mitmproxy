@@ -91,7 +91,7 @@ class Http3Connection(HttpConnection):
                         self.h3_conn.terminate_request(event.stream_id)
                         yield ReceiveHttp(
                             self.ReceiveProtocolError(
-                                event.stream_id, str(e), self.ReceiveProtocolError.code
+                                event.stream_id, str(e), ErrorCode.CONNECTION_LOST
                             )
                         )
                 elif isinstance(event, (RequestTrailers, ResponseTrailers)):
@@ -131,6 +131,7 @@ class Http3Connection(HttpConnection):
                                 | ErrorCode.DESTINATION_UNKNOWN
                                 | ErrorCode.REQUEST_VALIDATION_FAILED
                                 | ErrorCode.RESPONSE_VALIDATION_FAILED
+                                | ErrorCode.CONNECTION_LOST
                             ):
                                 error_code = H3ErrorCode.H3_INTERNAL_ERROR
                             case other:  # pragma: no cover
@@ -161,7 +162,7 @@ class Http3Connection(HttpConnection):
                         case H3ErrorCode.H3_VERSION_FALLBACK:
                             err_code = ErrorCode.HTTP_1_1_REQUIRED
                         case _:
-                            err_code = self.ReceiveProtocolError.code
+                            err_code = ErrorCode.CONNECTION_LOST
                     yield ReceiveHttp(
                         self.ReceiveProtocolError(
                             h3_event.stream_id,
@@ -229,12 +230,13 @@ class Http3Connection(HttpConnection):
             self._handle_event = self.done  # type: ignore
             self.h3_conn.handle_connection_closed(event)
             msg = event.reason_phrase or error_code_to_str(event.error_code)
+            code = (
+                self.ReceiveProtocolError.code
+                if self.h3_conn.is_closing()
+                else ErrorCode.CONNECTION_LOST
+            )
             for stream_id in self.h3_conn.get_open_stream_ids():
-                yield ReceiveHttp(
-                    self.ReceiveProtocolError(
-                        stream_id, msg, self.ReceiveProtocolError.code
-                    )
-                )
+                yield ReceiveHttp(self.ReceiveProtocolError(stream_id, msg, code))
 
         else:  # pragma: no cover
             raise AssertionError(f"Unexpected event: {event!r}")

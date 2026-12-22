@@ -101,7 +101,9 @@ class Http1Connection(HttpConnection, metaclass=abc.ABCMeta):
                     self.ReceiveProtocolError(
                         self.stream_id,
                         f"HTTP/1 protocol error: {e}",
-                        code=self.ReceiveProtocolError.code,
+                        code=ErrorCode.CONNECTION_LOST
+                        if isinstance(event, events.ConnectionClosed)
+                        else self.ReceiveProtocolError.code,
                     )
                 )
                 return
@@ -453,7 +455,7 @@ class Http1Client(Http1Connection):
                         ResponseProtocolError(
                             self.stream_id,
                             "server closed connection",
-                            ErrorCode.GENERIC_SERVER_ERROR,
+                            ErrorCode.CONNECTION_LOST,
                         )
                     )
             else:

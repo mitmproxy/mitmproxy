@@ -433,6 +433,14 @@ def convert_20_21(data):
     return data
 
 
+def convert_21_22(data):
+    data["version"] = 22
+    if data["error"]:
+        killed = data["error"]["msg"] == "Connection killed."
+        data["error"]["code"] = "killed" if killed else "generic"
+    return data
+
+
 def _convert_dict_keys(o: Any) -> Any:
     if isinstance(o, dict):
         return {strutils.always_str(k): _convert_dict_keys(v) for k, v in o.items()}
@@ -498,6 +506,7 @@ converters = {
     18: convert_18_19,
     19: convert_19_20,
     20: convert_20_21,
+    21: convert_21_22,
 }
 
 

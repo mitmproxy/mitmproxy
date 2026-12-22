@@ -164,6 +164,12 @@ class TestError:
         e3 = e.copy()
         assert e3.get_state() == e.get_state()
 
+    def test_code(self):
+        assert flow.Error("foo").code is flow.Error.Code.GENERIC
+
+        e = flow.Error("foo", code=flow.Error.Code.PROTOCOL)
+        assert flow.Error.from_state(e.get_state()) == e
+
     def test_repr(self):
         e = flow.Error("yay")
         assert repr(e)
