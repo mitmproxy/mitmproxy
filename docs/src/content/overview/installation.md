@@ -20,6 +20,8 @@ brew install --cask mitmproxy
 
 Alternatively, you can download standalone binaries on [mitmproxy.org](https://mitmproxy.org/).
 
+Only Apple Silicon (arm64) Macs are supported; Intel (x86_64) macOS is no longer supported.
+
 ## Linux
 
 The recommended way to install mitmproxy on Linux is to download the
