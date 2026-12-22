@@ -10,6 +10,7 @@
 - Fail QUIC handshakes if the ClientHello is still incomplete after 32 KiB. Previously, a client
   could keep mitmproxy busy by never completing it, as all of its packets were buffered and parsed
   again whenever another one arrived.
+  ([#8733](https://github.com/mitmproxy/mitmproxy/pull/8733), @malaveselahranolka)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
