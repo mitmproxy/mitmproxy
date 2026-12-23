@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
+  with a zero. The name was shorter than the 8 digits Android expects.
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
