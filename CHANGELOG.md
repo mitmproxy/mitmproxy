@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
+  the two-byte length prefix used by DNS over TCP.
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
