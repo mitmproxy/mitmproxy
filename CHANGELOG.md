@@ -12,6 +12,7 @@
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
 - Docker: Fix the container failing to start with `usermod: group '...' does not exist` if the mounted
   `.mitmproxy` directory belongs to a group which does not exist in the image.
+  ([#8735](https://github.com/mitmproxy/mitmproxy/pull/8735), @myagizmaktav)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
