@@ -10,6 +10,8 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- `client_replay_concurrency` now accepts any positive number as the limit for in-flight client
+  replay requests, not only 1.
 
 ## 15 December 2026: mitmproxy 12.3.2
 

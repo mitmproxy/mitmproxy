@@ -173,11 +173,12 @@ class ClientPlayback:
 
     async def playback(self):
         while True:
+            await self._wait_for_free_slot()
             self.inflight = await self.queue.get()
             try:
                 assert self.inflight
                 h = ReplayHandler(self.inflight, self.options)
-                if ctx.options.client_replay_concurrency == -1:
+                if ctx.options.client_replay_concurrency != 1:
                     t = asyncio_utils.create_task(
                         h.replay(),
                         name="client playback awaiting response",
@@ -192,6 +193,13 @@ class ClientPlayback:
                 logger.exception(f"Client replay has crashed!")
             self.queue.task_done()
             self.inflight = None
+
+    async def _wait_for_free_slot(self) -> None:
+        """
+        Wait until fewer than `client_replay_concurrency` replays are running in the background.
+        """
+        while 0 < ctx.options.client_replay_concurrency <= len(self.replay_tasks):
+            await asyncio.wait(self.replay_tasks, return_when=asyncio.FIRST_COMPLETED)
 
     def check(self, f: flow.Flow) -> str | None:
         if f.live or f == self.inflight:
@@ -220,7 +228,7 @@ class ClientPlayback:
             "client_replay_concurrency",
             int,
             1,
-            "Concurrency limit on in-flight client replay requests. Currently the only valid values are 1 and -1 (no limit).",
+            "Concurrency limit on in-flight client replay requests. Set to -1 for no limit.",
         )
 
     def configure(self, updated):
@@ -232,9 +240,10 @@ class ClientPlayback:
             self.start_replay(flows)
 
         if "client_replay_concurrency" in updated:
-            if ctx.options.client_replay_concurrency not in [-1, 1]:
+            limit = ctx.options.client_replay_concurrency
+            if limit != -1 and limit < 1:
                 raise exceptions.OptionsError(
-                    "Currently the only valid client_replay_concurrency values are -1 and 1."
+                    "client_replay_concurrency must be -1 (no limit) or at least 1."
                 )
 
     @command.command("replay.client.count")

@@ -57,7 +57,7 @@ async def tcp_server(handle_conn, **server_args) -> Address:
 
 
 @pytest.mark.parametrize("mode", ["http", "https", "upstream", "err"])
-@pytest.mark.parametrize("concurrency", [-1, 1])
+@pytest.mark.parametrize("concurrency", [-1, 1, 2])
 async def test_playback(tdata, mode, concurrency):
     async def handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         if mode == "err":
@@ -122,6 +122,36 @@ async def test_playback(tdata, mode, concurrency):
                 await asyncio.sleep(0.001)
         if mode != "err":
             assert flow.response.status_code == 204
+        await cp.done()
+
+
+@pytest.mark.parametrize("concurrency, expected", [(1, 1), (2, 2), (3, 3), (-1, 5)])
+async def test_playback_concurrency(monkeypatch, concurrency, expected):
+    started = 0
+    release = asyncio.Semaphore(0)
+
+    async def replay(*_):
+        nonlocal started
+        started += 1
+        await release.acquire()
+
+    monkeypatch.setattr(ReplayHandler, "replay", replay)
+    cp = ClientPlayback()
+    with taddons.context(cp) as tctx:
+        tctx.configure(cp, client_replay_concurrency=concurrency)
+        cp.running()
+        cp.start_replay([tflow.tflow(live=False) for _ in range(5)])
+
+        # Every finished replay makes room for exactly one other.
+        for finished in range(5):
+            for _ in range(20):
+                await asyncio.sleep(0)
+            assert started == min(expected + finished, 5)
+            release.release()
+
+        await asyncio.wait_for(cp.queue.join(), 5)
+        while cp.replay_tasks:
+            await asyncio.sleep(0.001)
         await cp.done()
 
 
@@ -247,3 +277,5 @@ def test_configure(tdata):
         tctx.configure(cp, client_replay_concurrency=-1)
         with pytest.raises(OptionsError):
             tctx.configure(cp, client_replay_concurrency=-2)
+        with pytest.raises(OptionsError):
+            tctx.configure(cp, client_replay_concurrency=0)
