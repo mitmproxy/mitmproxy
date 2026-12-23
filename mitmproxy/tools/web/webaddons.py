@@ -12,6 +12,7 @@ import argon2
 from mitmproxy import ctx
 from mitmproxy import exceptions
 from mitmproxy.tools.web.web_columns import AVAILABLE_WEB_COLUMNS
+from mitmproxy.utils.library_path import system_library_path
 
 if TYPE_CHECKING:
     from mitmproxy.tools.web.master import WebMaster
@@ -120,6 +121,7 @@ class WebAddon:
                 )
 
 
+@system_library_path()
 def open_browser(url: str) -> bool:
     """
     Open a URL in a browser window.

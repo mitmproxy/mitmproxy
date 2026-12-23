@@ -1,4 +1,8 @@
+import os
+import sys
 from unittest import mock
+
+import pytest
 
 from mitmproxy.addons import browser
 from mitmproxy.test import taddons
@@ -114,3 +118,27 @@ async def test_browser_start_edge_not_found(caplog):
         which.return_value = False
         browser.Browser().start("edge")
         assert "platform is not supported" in caplog.text
+
+
+@pytest.mark.parametrize("name", ["chrome", "firefox", "edge"])
+def test_browser_start_library_path(monkeypatch, name):
+    """Browsers must not load the libraries bundled with our binaries, see #4769."""
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/_MEI123")
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    seen = []
+
+    def record(cmd, **kwargs):
+        seen.append((cmd[1], os.environ.get("LD_LIBRARY_PATH")))
+        return mock.Mock(returncode=0)
+
+    with (
+        mock.patch("shutil.which", side_effect=lambda cmd: cmd == "flatpak"),
+        mock.patch("subprocess.run", side_effect=record),
+        mock.patch("subprocess.Popen", side_effect=record),
+        taddons.context(),
+    ):
+        browser.Browser().start(name)
+
+    assert seen == [("info", None), ("run", None)]

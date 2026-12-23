@@ -10,6 +10,9 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix browsers failing to start from the standalone Linux binaries because they loaded the libraries
+  bundled with mitmproxy, for example with ``version `ZLIB_1.2.9' not found``.
+  ([#8736](https://github.com/mitmproxy/mitmproxy/pull/8736), @Ali-Karaki)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
