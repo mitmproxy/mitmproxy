@@ -9,6 +9,7 @@
 
 - Fix the console flow list no longer updating once a flow has bytes which are not UTF-8 in its
   request path, host or response content type. Such bytes are now shown as `?`.
+  ([#8737](https://github.com/mitmproxy/mitmproxy/pull/8737), @Capacitator)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
