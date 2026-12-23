@@ -99,3 +99,18 @@ def test_record_data_contains_fake_pointer():
         == b"\x03ns1\x06google\x03com\x00\tdns-admin\x06google\x03com\x00&\xd2\xa2\xc2\x00\x00\x03\x84\x00\x00\x03"
         + b"\x84\x00\x00\x07\x08\x00\x00\x00<"
     )
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"\x04xn--\x00",
+        b"\x05xn--a\x00",
+    ],
+)
+def test_unpack_invalid_idna_label(raw):
+    with pytest.raises(
+        struct.error,
+        match=re.escape("unpack encountered an illegal characters at offset 1"),
+    ):
+        domain_names.unpack(raw)

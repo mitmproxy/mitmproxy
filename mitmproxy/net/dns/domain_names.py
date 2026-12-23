@@ -28,7 +28,7 @@ def _unpack_label_into(labels: list[str], buffer: bytes, offset: int) -> int:
             raise struct.error(f"unpack requires a label buffer of {size} bytes")
         try:
             labels.append(buffer[offset:end_label].decode("idna"))
-        except UnicodeDecodeError:
+        except UnicodeError:
             raise struct.error(
                 f"unpack encountered an illegal characters at offset {offset}"
             )
