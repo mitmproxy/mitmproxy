@@ -6,6 +6,7 @@ import tempfile
 from mitmproxy import command
 from mitmproxy import ctx
 from mitmproxy.log import ALERT
+from mitmproxy.utils.library_path import system_library_path
 
 
 def find_executable_cmd(*search_paths) -> list[str] | None:
@@ -37,6 +38,7 @@ class Browser:
     tdir: list[tempfile.TemporaryDirectory] = []
 
     @command.command("browser.start")
+    @system_library_path()
     def start(self, browser: str = "chrome") -> None:
         if len(self.browser) > 0:
             logging.log(ALERT, "Starting additional browser")
