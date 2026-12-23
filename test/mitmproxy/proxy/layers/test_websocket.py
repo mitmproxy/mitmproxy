@@ -468,6 +468,18 @@ class TestFragmentizer:
             wsproto.events.BytesMessage(b"ar", message_finished=True),
         ]
 
+    @pytest.mark.parametrize("fragments", [[b"foo"], [b"fo", b"ooooo"]])
+    def test_multibyte_characters(self, fragments):
+        """Fragment boundaries must not corrupt multi-byte characters."""
+        f = websocket.Fragmentizer(fragments, True)
+        f.FRAGMENT_SIZE = 2
+        messages = list(f("a€bä".encode()))
+        assert "".join(m.data for m in messages) == "a€bä"
+        assert [m.message_finished for m in messages[:-1]] == [False] * (
+            len(messages) - 1
+        )
+        assert messages[-1].message_finished
+
 
 def test_inject_message(ws_testdata):
     tctx, playbook, flow = ws_testdata
