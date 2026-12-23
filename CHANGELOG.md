@@ -12,6 +12,7 @@
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
 - Fix an unhandled exception when a DNS message is too large to be sent over TCP. The client now
   receives a SERVFAIL response, or the connection is closed if that does not fit either.
+  ([#8742](https://github.com/mitmproxy/mitmproxy/pull/8742), @Huge)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
