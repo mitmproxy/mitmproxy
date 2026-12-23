@@ -11,6 +11,7 @@
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
 - Fix corrupted non-ASCII characters in modified or injected WebSocket text messages larger than 4 kB.
+  ([#8743](https://github.com/mitmproxy/mitmproxy/pull/8743), @abdulbaset-ks)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
