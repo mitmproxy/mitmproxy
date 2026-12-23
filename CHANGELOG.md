@@ -9,6 +9,7 @@
 
 - Fix an unhandled exception on Python 3.12 for DNS messages with an invalid internationalized label
   such as `xn--`. They are now rejected like other malformed DNS messages.
+  ([#8741](https://github.com/mitmproxy/mitmproxy/pull/8741), @Huge)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
