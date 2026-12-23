@@ -10,6 +10,8 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix an unhandled exception when a DNS message is too large to be sent over TCP. The client now
+  receives a SERVFAIL response, or the connection is closed if that does not fit either.
 
 ## 15 December 2026: mitmproxy 12.3.2
 

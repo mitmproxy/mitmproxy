@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 from ..tutils import Placeholder
 from ..tutils import Playbook
 from ..tutils import reply
+from mitmproxy import dns as dns_mod
 from mitmproxy.dns import DNSFlow
 from mitmproxy.net.dns import response_codes
 from mitmproxy.proxy.commands import CloseConnection
@@ -477,4 +478,100 @@ def test_invalid_tcp_message_length(tctx):
         )
         << CloseConnection(tctx.client)
         >> ConnectionClosed(tctx.client)
+    )
+
+
+def test_tcp_oversized_response_pack_error(tctx):
+    tctx.client.transport_protocol = "tcp"
+    tctx.server.transport_protocol = "tcp"
+
+    f = Placeholder(DNSFlow)
+    req = tdnsreq()
+    oversized_resp = tdnsresp()
+    oversized_resp.answers = [
+        dns_mod.ResourceRecord("example.com", 16, 1, 60, b"x" * 65500),
+        dns_mod.ResourceRecord("example.com", 16, 1, 60, b"y" * 100),
+    ]
+
+    def set_oversized_resp(flow: DNSFlow):
+        flow.response = oversized_resp
+
+    assert (
+        Playbook(dns.DNSLayer(tctx))
+        >> DataReceived(tctx.client, dns.pack_message(req, "tcp"))
+        << dns.DnsRequestHook(f)
+        >> reply(side_effect=set_oversized_resp)
+        << dns.DnsResponseHook(f)
+        >> reply()
+        << dns.DnsErrorHook(f)
+        >> reply()
+        << SendData(
+            tctx.client, dns.pack_message(req.fail(response_codes.SERVFAIL), "tcp")
+        )
+        >> ConnectionClosed(tctx.client)
+        << None
+    )
+    assert f().error and "Cannot pack DNS response" in f().error.msg
+
+
+def test_tcp_oversized_request_pack_error(tctx):
+    tctx.client.transport_protocol = "tcp"
+    tctx.server.transport_protocol = "tcp"
+
+    f = Placeholder(DNSFlow)
+    layer = dns.DNSLayer(tctx)
+    layer.context.server.address = ("8.8.8.8", 53)
+    req = tdnsreq()
+
+    def bloat_req(flow: DNSFlow):
+        flow.request.additionals = [
+            dns_mod.ResourceRecord("example.com", 16, 1, 60, b"x" * 65500),
+            dns_mod.ResourceRecord("example.com", 16, 1, 60, b"y" * 100),
+        ]
+
+    assert (
+        Playbook(layer)
+        >> DataReceived(tctx.client, dns.pack_message(req, "tcp"))
+        << dns.DnsRequestHook(f)
+        >> reply(side_effect=bloat_req)
+        << OpenConnection(tctx.server)
+        >> reply(None)
+        << dns.DnsErrorHook(f)
+        >> reply()
+        << SendData(
+            tctx.client, dns.pack_message(req.fail(response_codes.SERVFAIL), "tcp")
+        )
+        >> ConnectionClosed(tctx.client)
+        << CloseConnection(tctx.server)
+        << None
+    )
+    assert f().error and "Cannot pack DNS request" in f().error.msg
+
+
+def test_tcp_oversized_servfail_pack_error(tctx):
+    tctx.client.transport_protocol = "tcp"
+    tctx.server.transport_protocol = "tcp"
+
+    f = Placeholder(DNSFlow)
+    req = tdnsreq()
+
+    def bloat_questions(flow: DNSFlow):
+        flow.request.questions = [
+            dns_mod.Question("a" * 60 + ".example.com", 1, 1) for _ in range(1000)
+        ]
+        flow.error = terr()
+
+    assert (
+        Playbook(dns.DNSLayer(tctx))
+        >> DataReceived(tctx.client, dns.pack_message(req, "tcp"))
+        << dns.DnsRequestHook(f)
+        >> reply(side_effect=bloat_questions)
+        << dns.DnsErrorHook(f)
+        >> reply()
+        << Log(
+            "Cannot pack DNS SERVFAIL response: 'H' format requires 0 <= number <= 65535"
+        )
+        << CloseConnection(tctx.client)
+        >> ConnectionClosed(tctx.client)
+        << None
     )

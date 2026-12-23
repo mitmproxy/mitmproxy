@@ -88,7 +88,11 @@ class DNSLayer(layer.Layer):
                     yield from self.handle_error(flow, str(err))
                     # cannot recover from this
                     return
-            packed = pack_message(flow.request, flow.server_conn.transport_protocol)
+            try:
+                packed = pack_message(flow.request, flow.server_conn.transport_protocol)
+            except struct.error as e:
+                yield from self.handle_error(flow, f"Cannot pack DNS request: {e}")
+                return
             yield commands.SendData(self.context.server, packed)
 
     def handle_response(
@@ -97,17 +101,27 @@ class DNSLayer(layer.Layer):
         flow.response = msg
         yield DnsResponseHook(flow)
         if flow.response:
-            packed = pack_message(flow.response, flow.client_conn.transport_protocol)
+            try:
+                packed = pack_message(
+                    flow.response, flow.client_conn.transport_protocol
+                )
+            except struct.error as e:
+                yield from self.handle_error(flow, f"Cannot pack DNS response: {e}")
+                return
             yield commands.SendData(self.context.client, packed)
 
     def handle_error(self, flow: dns.DNSFlow, err: str) -> layer.CommandGenerator[None]:
         flow.error = mflow.Error(err)
         yield DnsErrorHook(flow)
         servfail = flow.request.fail(response_codes.SERVFAIL)
-        yield commands.SendData(
-            self.context.client,
-            pack_message(servfail, flow.client_conn.transport_protocol),
-        )
+        try:
+            packed = pack_message(servfail, flow.client_conn.transport_protocol)
+        except struct.error as e:
+            yield commands.Log(f"Cannot pack DNS SERVFAIL response: {e}")
+            yield commands.CloseConnection(self.context.client)
+            self._handle_event = self.state_done
+            return
+        yield commands.SendData(self.context.client, packed)
 
     def unpack_message(self, data: bytes, from_client: bool) -> List[dns.DNSMessage]:
         msgs: List[dns.DNSMessage] = []
