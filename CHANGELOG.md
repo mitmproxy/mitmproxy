@@ -1988,4 +1988,3 @@ pathoc.
   mitmdump
 * "A" will now accept all intercepted connections
 * Lots of bugfixes
-- Fix the `stickycookie` addon leaking cookies outside their scope: host-only cookies are no longer sent to subdomains, `Secure` cookies are only sent over HTTPS, and cookie - Fix the `stickycookie` addon leaking cookies outside their scope: host-only cookies are no longer sent to subdomains, `Secure` cookies are 
