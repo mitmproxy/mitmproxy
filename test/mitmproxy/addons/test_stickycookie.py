@@ -148,5 +148,7 @@ def test_path_match():
 
 def test_host_only_domain_match():
     assert stickycookie.domain_match("example.com", "example.com", host_only=True)
-    assert not stickycookie.domain_match("sub.example.com", "example.com", host_only=True)
+    assert not stickycookie.domain_match(
+        "sub.example.com", "example.com", host_only=True
+    )
     assert stickycookie.domain_match("sub.example.com", "example.com")
