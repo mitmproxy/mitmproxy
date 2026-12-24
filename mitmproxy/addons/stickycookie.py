@@ -105,7 +105,7 @@ class StickyCookie:
             dom = ckey(attrs, flow)
             if not domain_match(flow.request.host, dom[0], dom[3]):
                 continue
-            if attrs.get('max-age') in ('0', '-1') or 'expires' in attrs and attrs['expires'].lower().startswith('thu, 01 jan 1970'):
+            if attrs.get('max-age') in ('0', '-1') or 'expires' in attrs and '1970' in attrs['expires']:
                 self.jar[dom].pop(name, None)
                 if not self.jar[dom]:
                     del self.jar[dom]
