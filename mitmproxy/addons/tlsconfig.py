@@ -99,6 +99,13 @@ DEFAULT_HOSTFLAGS = (
 )
 
 
+def _expand_path(path: str | None) -> str | None:
+    """Expand a leading ~ in an optional path option."""
+    if path is None:
+        return None
+    return os.path.expanduser(path)
+
+
 class AppData(TypedDict):
     client_alpn: bytes | None
     server_alpn: bytes | None
@@ -365,8 +372,8 @@ class TlsConfig:
             cipher_list=tuple(cipher_list),
             ecdh_curve=net_tls.get_curve(ctx.options.tls_ecdh_curve_server),
             verify=verify,
-            ca_path=ctx.options.ssl_verify_upstream_trusted_confdir,
-            ca_pemfile=ctx.options.ssl_verify_upstream_trusted_ca,
+            ca_path=_expand_path(ctx.options.ssl_verify_upstream_trusted_confdir),
+            ca_pemfile=_expand_path(ctx.options.ssl_verify_upstream_trusted_ca),
             client_cert=client_cert,
             legacy_server_connect=ctx.options.ssl_insecure,
         )
@@ -489,8 +496,12 @@ class TlsConfig:
 
         # set the certificates
         # NOTE client certificates are not supported
-        tls_start.settings.ca_path = ctx.options.ssl_verify_upstream_trusted_confdir
-        tls_start.settings.ca_file = ctx.options.ssl_verify_upstream_trusted_ca
+        tls_start.settings.ca_path = _expand_path(
+            ctx.options.ssl_verify_upstream_trusted_confdir
+        )
+        tls_start.settings.ca_file = _expand_path(
+            ctx.options.ssl_verify_upstream_trusted_ca
+        )
 
     def running(self):
         # FIXME: We have a weird bug where the contract for configure is not followed and it is never called with

@@ -478,6 +478,31 @@ class TestTlsConfig:
             )
             assert self.quic_do_handshake(tssl_client, tssl_server)
 
+    def test_start_server_expands_user_in_trusted_ca(
+        self, tdata, tmp_path, monkeypatch
+    ):
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        root = Path(tdata.path("mitmproxy/net/data/verificationcerts/trusted-root.crt"))
+        (tmp_path / "trusted-root.crt").write_bytes(root.read_bytes())
+
+        ta = tlsconfig.TlsConfig()
+        with taddons.context(ta) as tctx:
+            ctx = _ctx(tctx.options)
+            ctx.server.address = ("example.mitmproxy.org", 443)
+            tctx.configure(ta, ssl_verify_upstream_trusted_ca="~/trusted-root.crt")
+
+            tls_start = tls.TlsData(ctx.server, context=ctx)
+            ta.tls_start_server(tls_start)
+            tssl_server = test_tls.SSLTest(
+                server_side=True, sni=b"example.mitmproxy.org"
+            )
+            assert self.do_handshake(tls_start.ssl_conn, tssl_server)
+
+            quic_tls_start = quic.QuicTlsData(ctx.server, context=ctx)
+            ta.quic_start_server(quic_tls_start)
+            assert quic_tls_start.settings.ca_file == str(tmp_path / "trusted-root.crt")
+
     def test_tls_start_server_insecure(self):
         ta = tlsconfig.TlsConfig()
         with taddons.context(ta) as tctx:

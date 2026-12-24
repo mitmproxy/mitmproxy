@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Expand `~` in the `ssl_verify_upstream_trusted_ca` and `ssl_verify_upstream_trusted_confdir`
+  options, like other file path options. Previously, a value like `~/ca.pem` failed to load.
+  ([#8747](https://github.com/mitmproxy/mitmproxy/pull/8747), @sudarsan2507-hue)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
