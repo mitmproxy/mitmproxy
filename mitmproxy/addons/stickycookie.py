@@ -105,6 +105,11 @@ class StickyCookie:
             dom = ckey(attrs, flow)
             if not domain_match(flow.request.host, dom[0], dom[3]):
                 continue
+            if attrs.get('max-age') in ('0', '-1') or 'expires' in attrs and attrs['expires'].lower().startswith('thu, 01 jan 1970'):
+                self.jar[dom].pop(name, None)
+                if not self.jar[dom]:
+                    del self.jar[dom]
+                continue
             # We may have multiple cookies with the same name but different paths.
             # We should keep the most specific one.
             if name in self.jar[dom]:
