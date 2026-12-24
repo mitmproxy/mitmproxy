@@ -129,13 +129,22 @@ class TestScript:
             reload=False,
         )
         assert (
-            "Note that mitmproxy's binaries include their own Python environment"
+            "Note that mitmproxy's binaries include their own Python environment. "
+            "Some standard library modules, such as zoneinfo, may be missing."
             in caplog.text
         )
         assert (
             "https://docs.mitmproxy.org/stable/overview/installation/"
             "#installation-from-the-python-package-index-pypi" in caplog.text
         )
+
+    def test_import_error_stdlib(self, monkeypatch, tmp_path, caplog):
+        monkeypatch.setattr(sys, "frozen", True, raising=False)
+        monkeypatch.setitem(sys.modules, "zoneinfo", None)
+        path = tmp_path / "stdlib.py"
+        path.write_text("import zoneinfo")
+        script.load_script(str(path))
+        assert "Some standard library modules" in caplog.text
 
     def test_configure_error(self, tdata, caplog):
         with taddons.context():
