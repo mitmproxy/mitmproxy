@@ -9,6 +9,7 @@
 
 - Fix a memory leak in HTTP proxying: the layer stacks of closed connections were kept
   in memory for as long as the client connection stayed open.
+  ([#8745](https://github.com/mitmproxy/mitmproxy/pull/8745), @akshaytheflash)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
