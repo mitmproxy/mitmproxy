@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- When an addon import fails in a standalone binary, explain that some standard library modules may be
+  missing, also on Python 3.15, and link directly to the PyPI installation instructions.
+  ([#8670](https://github.com/mitmproxy/mitmproxy/pull/8670), @ZainnQureshii)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
