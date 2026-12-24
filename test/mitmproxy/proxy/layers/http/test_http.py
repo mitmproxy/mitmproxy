@@ -1896,3 +1896,24 @@ def test_drop_stream_with_paused_events(tctx):
         << SendData(tctx.client, BytesMatching(b"502 Bad Gateway.+Connection killed"))
         << CloseConnection(tctx.client)
     )
+
+
+def test_closed_connections_cleared(tctx):
+    """Closed connections are removed from the layer's connection map."""
+    server = Placeholder(Server)
+    layer = http.HttpLayer(tctx, HTTPMode.regular)
+    assert (
+        Playbook(layer, hooks=False)
+        >> DataReceived(
+            tctx.client,
+            b"GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n",
+        )
+        << OpenConnection(server)
+        >> reply(None)
+        << SendData(server, b"GET / HTTP/1.1\r\nHost: example.com\r\n\r\n")
+        >> DataReceived(server, b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+        << SendData(tctx.client, b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+        >> ConnectionClosed(server)
+        << CloseConnection(server)
+    )
+    assert server() not in layer.connections

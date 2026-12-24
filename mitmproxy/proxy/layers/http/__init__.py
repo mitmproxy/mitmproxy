@@ -1015,6 +1015,15 @@ class HttpLayer(layer.Layer):
             else:
                 handler = self.connections[event.connection]
                 yield from self.event_to_child(handler, event)
+                if (
+                    isinstance(event, events.ConnectionClosed)
+                    and event.connection is not self.context.client
+                ):
+                    # Drop the handler stack of a closed connection so that it can
+                    # be garbage-collected. The client connection is kept because
+                    # this layer is discarded together with the client connection.
+                    self.connections.pop(event.connection, None)
+                    self.waiting_for_establishment.pop(event.connection, None)
         else:
             raise AssertionError(f"Unexpected event: {event}")
 
