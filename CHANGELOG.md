@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the `stickycookie` addon leaking cookies outside their scope: host-only cookies are no longer sent to subdomains, `Secure` cookies are only sent over HTTPS, and cookie `Path` (including the RFC 6265bis default-path) is now respected.
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
@@ -1987,3 +1988,4 @@ pathoc.
   mitmdump
 * "A" will now accept all intercepted connections
 * Lots of bugfixes
+- Fix the `stickycookie` addon leaking cookies outside their scope: host-only cookies are no longer sent to subdomains, `Secure` cookies are only sent over HTTPS, and cookie - Fix the `stickycookie` addon leaking cookies outside their scope: host-only cookies are no longer sent to subdomains, `Secure` cookies are 
