@@ -7,6 +7,11 @@
 
 ## Unreleased: mitmproxy next
 
+- Strip trailing root dots from hostnames for TLS/QUIC SNI, upstream certificate verification,
+  generated certificate SANs/CN, client certificate lookup, and `ignore_hosts`/`allow_hosts`/
+  `tcp_hosts`/`udp_hosts` matching. Previously, trailing-dot domains such as `https://example.com./`
+  failed upstream TLS/QUIC verification and produced trailing-dot certificate SANs.
+  ([#8645](https://github.com/mitmproxy/mitmproxy/pull/8645), @benpbolton)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
