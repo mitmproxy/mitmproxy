@@ -41,7 +41,7 @@ def domain_match(host: str, domain: str, host_only: bool = False) -> bool:
     domain = domain.lstrip(".").lower()
     if host_only:
         return host == domain
-    return cookiejar.domain_match(host, domain)
+    return cookiejar.domain_match(host, domain)  # type: ignore
 
 
 def path_match(request_path: str, cookie_path: str) -> bool:
@@ -58,60 +58,66 @@ def path_match(request_path: str, cookie_path: str) -> bool:
 
 
 class StickyCookie:
-    def __init__(self):
-        self.jar: dict[TOrigin, cookies.TCookieAttrs] = collections.defaultdict(dict)
-        self.flt: Optional[flowfilter.TFilter] = None
+    def __init__(self) -> None:
+        self.jar: collections.defaultdict[TOrigin, dict[str, str]] = (
+            collections.defaultdict(dict)
+        )
+        self.flt: flowfilter.TFilter | None = None
 
     def load(self, loader):
         loader.add_option(
-            "stickycookie_filter", Optional[str], None, "Filter for sticky cookie."
+            "stickycookie",
+            Optional[str],
+            None,
+            "Set sticky cookie filter. Matched against requests.",
         )
 
     def configure(self, updated):
-        if "stickycookie_filter" in updated:
-            if ctx.options.stickycookie_filter:
+        if "stickycookie" in updated:
+            if ctx.options.stickycookie:
                 try:
-                    self.flt = flowfilter.parse(ctx.options.stickycookie_filter)
+                    self.flt = flowfilter.parse(ctx.options.stickycookie)
                 except ValueError as e:
                     raise exceptions.OptionsError(str(e)) from e
             else:
                 self.flt = None
-            self.jar = collections.defaultdict(dict)
 
-    def request(self, flow: http.HTTPFlow) -> None:
-        if self.flt and not flowfilter.match(self.flt, flow):
-            return
+    def response(self, flow: http.HTTPFlow):
+        assert flow.response
+        if self.flt:
+            for name, (value, attrs) in flow.response.cookies.items(multi=True):
+                # FIXME: We now know that Cookie.py screws up some cookies with
+                # valid RFC 822/1123 datetime specifications for expiry. Sigh.
+                dom_port_path = ckey(attrs, flow)
 
-        cookies = flow.request.cookies
-        for domain, port, path, host_only, secure in self.jar.keys():
-            if port != flow.request.port:
-                continue
-            if secure and flow.request.scheme != "https":
-                continue
-            if not domain_match(flow.request.host, domain, host_only):
-                continue
-            if not path_match(flow.request.path, path):
-                continue
-            for k, v in self.jar[(domain, port, path, host_only, secure)].items():
-                cookies[k] = v
+                if domain_match(flow.request.host, dom_port_path[0], dom_port_path[3]):
+                    if cookies.is_expired(attrs):
+                        # Remove the cookie from jar
+                        self.jar[dom_port_path].pop(name, None)
 
-        flow.request.cookies = cookies
+                        # If all cookies of a dom_port_path have been removed
+                        # then remove it from the jar itself
+                        if not self.jar[dom_port_path]:
+                            self.jar.pop(dom_port_path, None)
+                    else:
+                        self.jar[dom_port_path][name] = value
 
-    def response(self, flow: http.HTTPFlow) -> None:
-        if self.flt and not flowfilter.match(self.flt, flow):
-            return
-        set_cookies = flow.response.cookies.fields
-        for name, (value, attrs) in set_cookies:
-            dom = ckey(attrs, flow)
-            if not domain_match(flow.request.host, dom[0], dom[3]):
-                continue
-            if attrs.get('max-age') in ('0', '-1') or 'expires' in attrs and '1970' in attrs['expires']:
-                self.jar[dom].pop(name, None)
-                if not self.jar[dom]:
-                    del self.jar[dom]
-                continue
-            # We may have multiple cookies with the same name but different paths.
-            # We should keep the most specific one.
-            if name in self.jar[dom]:
-                del self.jar[dom][name]
-            self.jar[dom][name] = value
+    def request(self, flow: http.HTTPFlow):
+        if self.flt:
+            cookie_list: list[tuple[str, str]] = []
+            if flowfilter.match(self.flt, flow):
+                for (domain, port, path, host_only, secure), c in self.jar.items():
+                    match = [
+                        domain_match(flow.request.host, domain, host_only),
+                        flow.request.port == port,
+                        path_match(flow.request.path, path),
+                        not secure or flow.request.scheme == "https",
+                    ]
+                    if all(match):
+                        cookie_list.extend(c.items())
+                if cookie_list:
+                    # FIXME: we need to formalise this...
+                    flow.metadata["stickycookie"] = True
+                    flow.request.headers["cookie"] = cookies.format_cookie_header(
+                        cookie_list
+                    )
