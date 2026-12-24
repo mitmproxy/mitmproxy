@@ -395,6 +395,19 @@ def test_fuzz_h2_response_mutations(chunks):
                 "reply_hook_error",
             ],
         ),
+        (
+            True,
+            False,
+            [
+                "data_req",
+                "data_reqbody",
+                "reply_hook_req_headers",
+                "err_client_disc",
+                "reply_openconn",
+                "err_server_disc",
+                "reply_hook_req",
+            ],
+        ),
     ],
 )
 def test_cancel_examples(example):

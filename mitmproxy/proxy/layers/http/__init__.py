@@ -944,6 +944,7 @@ class HttpLayer(layer.Layer):
         self.streams = {}
         self.command_sources = {}
         self.connections = {}
+        self.closed_connections: set[Connection] = set()
 
     def __repr__(self):
         return f"HttpLayer({self.mode.name}, conns: {len(self.connections)})"
@@ -1013,17 +1014,15 @@ class HttpLayer(layer.Layer):
                 else:
                     raise AssertionError(f"Unexpected event: {event}")
             else:
-                handler = self.connections[event.connection]
-                yield from self.event_to_child(handler, event)
-                if (
-                    isinstance(event, events.ConnectionClosed)
-                    and event.connection is not self.context.client
-                ):
-                    # Drop the handler stack of a closed connection so that it can
-                    # be garbage-collected. The client connection is kept because
-                    # this layer is discarded together with the client connection.
-                    self.connections.pop(event.connection, None)
-                    self.waiting_for_establishment.pop(event.connection, None)
+                handler = self.connections.get(event.connection)
+                if handler is None:
+                    # The connection has already been cleaned up after it closed.
+                    assert isinstance(event, events.ConnectionClosed)
+                else:
+                    yield from self.event_to_child(handler, event)
+                    if isinstance(event, events.ConnectionClosed):
+                        self.closed_connections.add(event.connection)
+                        self.prune_connections()
         else:
             raise AssertionError(f"Unexpected event: {event}")
 
@@ -1056,6 +1055,7 @@ class HttpLayer(layer.Layer):
                 yield from self.event_to_child(conn, command.event)
             elif isinstance(command, DropStream):
                 self.streams.pop(command.stream_id, None)
+                self.prune_connections()
             elif isinstance(command, GetHttpConnection):
                 yield from self.get_connection(command)
             elif isinstance(command, RegisterHttpConnection):
@@ -1067,6 +1067,27 @@ class HttpLayer(layer.Layer):
                 yield command
             else:
                 raise AssertionError(f"Not a command: {event}")
+
+    def prune_connections(self) -> None:
+        """Drop handler stacks of closed connections that are no longer in use."""
+        referenced = [
+            layer.context.server
+            for layer in (*self.streams.values(), *self.command_sources.values())
+        ]
+        unused = [
+            connection
+            for connection in self.connections
+            # The client connection is kept: this layer is discarded together with it.
+            if connection is not self.context.client
+            # Only drop a connection after it has closed. Streams may still send
+            # commands for a connection between CloseConnection and ConnectionClosed.
+            and connection in self.closed_connections
+            and not self.waiting_for_establishment.get(connection)
+            and connection not in referenced
+        ]
+        for connection in unused:
+            del self.connections[connection]
+            self.closed_connections.discard(connection)
 
     def make_stream(self, stream_id: int) -> layer.CommandGenerator[None]:
         ctx = self.context.fork()
