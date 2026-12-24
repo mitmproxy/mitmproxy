@@ -64,7 +64,7 @@ class TestStickyCookie:
 
             sc.jar.clear()
             self._response(sc, "SSID=mooo", "www.google.com")
-            assert list(sc.jar.keys())[0] == ("www.google.com", 80, "/")
+            assert list(sc.jar.keys())[0] == ("www.google.com", 80, "/", True, False)
 
     def test_response_multiple(self):
         sc = stickycookie.StickyCookie()
@@ -136,3 +136,19 @@ class TestStickyCookie:
             assert "cookie" not in f.request.headers
             sc.request(f)
             assert "cookie" in f.request.headers
+
+
+def test_path_match():
+    assert stickycookie.path_match("/app", "/app")
+    assert stickycookie.path_match("/app/page", "/app")
+    assert stickycookie.path_match("/app/page", "/app/")
+    assert not stickycookie.path_match("/application", "/app")
+    assert not stickycookie.path_match("/other", "/app")
+
+
+def test_host_only_domain_match():
+    assert stickycookie.domain_match("example.com", "example.com", host_only=True)
+    assert not stickycookie.domain_match(
+        "sub.example.com", "example.com", host_only=True
+    )
+    assert stickycookie.domain_match("sub.example.com", "example.com")
