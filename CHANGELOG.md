@@ -11,6 +11,7 @@
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
 - Fix client replay crashing in upstream proxy mode when the flow was recorded in a different mode.
+  ([#8750](https://github.com/mitmproxy/mitmproxy/pull/8750), @harithnabilf)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
