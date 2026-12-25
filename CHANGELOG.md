@@ -10,6 +10,10 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix a crash when OpenSSL refuses to accept outgoing TLS data, e.g. during TLS
+  renegotiation. The write is now buffered and retried once the peer sends more data,
+  instead of leaking the connection, which could eventually exhaust mitmproxy's sockets.
+  ([#8618](https://github.com/mitmproxy/mitmproxy/pull/8618), @laasyapriya2007)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
