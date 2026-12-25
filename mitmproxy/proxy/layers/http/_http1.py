@@ -343,6 +343,9 @@ class Http1Client(Http1Connection):
     ReceiveData = ResponseData
     ReceiveEndOfMessage = ResponseEndOfMessage
 
+    send_chunked: bool = False
+    """`True` if the body of the current request is sent with chunked transfer encoding."""
+
     def __init__(self, context: Context):
         super().__init__(context, context.server)
 
@@ -374,11 +377,27 @@ class Http1Client(Http1Connection):
                     # see: https://www.rfc-editor.org/rfc/rfc6265#section-5.4
                     #      https://www.rfc-editor.org/rfc/rfc7540#section-8.1.2.5
                     request.headers["Cookie"] = "; ".join(cookie_headers)
+                if (
+                    not event.end_stream
+                    and "Content-Length" not in request.headers
+                    and "Transfer-Encoding" not in request.headers
+                ):
+                    # HTTP/2 and HTTP/3 requests can have a body without announcing its length,
+                    # but an HTTP/1 server would mistake that body for the next request.
+                    if event.request.stream:
+                        request.headers["Transfer-Encoding"] = "chunked"
+                    else:
+                        request.headers["Content-Length"] = str(
+                            len(request.raw_content or b"")
+                        )
+            self.send_chunked = (
+                "chunked" in request.headers.get("transfer-encoding", "").lower()
+            )
             raw = http1.assemble_request_head(request)
             yield commands.SendData(self.conn, raw)
         elif isinstance(event, RequestData):
-            assert self.request
-            if "chunked" in self.request.headers.get("transfer-encoding", "").lower():
+            # An empty chunk would end the body early.
+            if self.send_chunked and event.data:
                 raw = b"%x\r\n%s\r\n" % (len(event.data), event.data)
             else:
                 raw = event.data
@@ -386,7 +405,7 @@ class Http1Client(Http1Connection):
                 yield commands.SendData(self.conn, raw)
         elif isinstance(event, RequestEndOfMessage):
             assert self.request
-            if "chunked" in self.request.headers.get("transfer-encoding", "").lower():
+            if self.send_chunked:
                 yield commands.SendData(self.conn, b"0\r\n\r\n")
             elif http1.expected_http_body_size(self.request, self.response) == -1:
                 yield commands.CloseTcpConnection(self.conn, half_close=True)
