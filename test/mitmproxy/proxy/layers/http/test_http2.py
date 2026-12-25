@@ -476,7 +476,10 @@ def test_http2_client_aborts(tctx, stream, when, how):
             >> reply(side_effect=enable_request_streaming)
             << OpenConnection(server)
             >> reply(None)
-            << SendData(server, b"GET / HTTP/1.1\r\nHost: example.com\r\n\r\n")
+            << SendData(
+                server,
+                b"GET / HTTP/1.1\r\nHost: example.com\r\nTransfer-Encoding: chunked\r\n\r\n",
+            )
         )
     else:
         assert playbook >> reply()

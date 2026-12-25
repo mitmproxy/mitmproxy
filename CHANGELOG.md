@@ -10,6 +10,9 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix lost request bodies when an HTTP/2 or HTTP/3 client uploads data without a `Content-Length` header
+  and the server only supports HTTP/1.
+  ([#8751](https://github.com/mitmproxy/mitmproxy/pull/8751), @sadiqkhzn)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
