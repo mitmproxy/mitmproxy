@@ -58,7 +58,7 @@ async def tcp_server(handle_conn, **server_args) -> Address:
 
 @pytest.mark.parametrize("mode", ["http", "https", "upstream", "err"])
 @pytest.mark.parametrize("concurrency", [-1, 1])
-async def test_playback(tdata, mode, concurrency):
+async def test_playback(tdata, caplog, mode, concurrency):
     async def handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         if mode == "err":
             return
@@ -122,10 +122,11 @@ async def test_playback(tdata, mode, concurrency):
                 await asyncio.sleep(0.001)
         if mode != "err":
             assert flow.response.status_code == 204
+        assert "mitmproxy has crashed!" not in caplog.text
         await cp.done()
 
 
-async def test_playback_https_upstream():
+async def test_playback_https_upstream(caplog):
     async def handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         conn_req = await reader.readuntil(b"\r\n\r\n")
         assert conn_req == b"CONNECT address:22 HTTP/1.1\r\nHost: address:22\r\n\r\n"
@@ -152,6 +153,7 @@ async def test_playback_https_upstream():
             str(flow.error)
             == f"Upstream proxy {addr[0]}:{addr[1]} refused HTTP CONNECT request: 502 Bad Gateway"
         )
+        assert "mitmproxy has crashed!" not in caplog.text
         await cp.done()
 
 
