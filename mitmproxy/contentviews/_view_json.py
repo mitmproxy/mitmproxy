@@ -8,8 +8,20 @@ class JSONContentview(Contentview):
     syntax_highlight = "yaml"
 
     def prettify(self, data: bytes, metadata: Metadata) -> str:
-        data = json.loads(data)
-        return json.dumps(data, indent=4, ensure_ascii=False)
+        try:
+            parsed = json.loads(data)
+        except json.JSONDecodeError as e:
+            lines = [line for line in data.splitlines() if line.strip()]
+            if len(lines) <= 1:
+                raise
+            try:
+                return "\n".join(
+                    json.dumps(json.loads(line), indent=4, ensure_ascii=False)
+                    for line in lines
+                )
+            except json.JSONDecodeError:
+                raise e from None
+        return json.dumps(parsed, indent=4, ensure_ascii=False)
 
     def render_priority(self, data: bytes, metadata: Metadata) -> float:
         if not data:
