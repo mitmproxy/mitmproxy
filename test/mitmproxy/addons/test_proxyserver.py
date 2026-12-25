@@ -252,6 +252,23 @@ async def test_startup_err(monkeypatch, caplog) -> None:
         assert "cannot bind" in caplog.text
 
 
+async def test_remove_failed_server(monkeypatch, caplog) -> None:
+    async def _raise(*_, **__):
+        raise OSError("cannot bind")
+
+    monkeypatch.setattr(asyncio, "start_server", _raise)
+
+    ps = Proxyserver()
+    with taddons.context(ps) as tctx:
+        assert not await ps.setup_servers()
+        caplog.clear()
+
+        tctx.configure(ps, server=False)
+        assert await ps.setup_servers()
+        assert not ps.servers
+        assert not [r for r in caplog.records if r.levelname == "ERROR"]
+
+
 async def test_shutdown_err(caplog_async) -> None:
     caplog_async.set_level("INFO")
 

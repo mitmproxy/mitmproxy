@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix an `AssertionError`, logged as an empty error, when removing a proxy mode whose server failed
+  to start (for example because the port was in use). Removing a second local redirector which
+  failed to start no longer stops the running one.
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
