@@ -10,6 +10,9 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix a crash when HTTP/2 or HTTP/3 trailers are forwarded to an HTTP/1 peer. Trailers are
+  now logged and dropped, as HTTP/1.x cannot convey them.
+  ([#8627](https://github.com/mitmproxy/mitmproxy/pull/8627), @laasyapriya2007)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
