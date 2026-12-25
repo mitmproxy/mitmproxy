@@ -10,6 +10,7 @@
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Fix client replay crashing in upstream proxy mode when the flow was recorded in a different mode.
 
 ## 15 December 2026: mitmproxy 12.3.2
 
