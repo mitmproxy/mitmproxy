@@ -21,6 +21,9 @@ from mitmproxy.proxy import context
 from mitmproxy.proxy import events
 from mitmproxy.proxy import layer
 from mitmproxy.proxy.layers import tls
+from mitmproxy.proxy.layers.quic._client_hello_parser import (
+    MAX_INCOMPLETE_CLIENT_HELLO_SIZE,
+)
 from mitmproxy.proxy.layers.quic._commands import CloseQuicConnection
 from mitmproxy.proxy.layers.quic._commands import QuicStreamCommand
 from mitmproxy.proxy.layers.quic._commands import ResetQuicStream
@@ -471,6 +474,13 @@ class SSLTest:
         if not has_data:
             raise AssertionError("no datagrams to send")
         return buf
+
+    def read_after_timeout(self) -> list[bytes]:
+        """Trigger a retransmission and return the individual datagrams."""
+        assert self.quic
+        self.now = self.quic.get_timer() or self.now
+        self.quic.handle_timer(self.now)
+        return [data for data, _ in self.quic.datagrams_to_send(self.now)]
 
     def handshake_completed(self) -> bool:
         while event := self.quic.next_event():
@@ -936,6 +946,56 @@ class TestClientQuic:
         )
 
         assert tctx.client.sni == "localhost"
+
+    def test_clienthello_with_retransmissions(self, tctx: context.Context):
+        """Test that losing parts of a large ClientHello twice is not an issue."""
+        playbook, client_layer, tssl_client = make_client_tls_layer(
+            tctx, alpn=[f"{i:0100}" for i in range(80)]
+        )
+        flights = [tssl_client.read_after_timeout() for _ in range(3)]
+        # the last datagram only arrives with the third flight
+        *incomplete, last = flights[0][:-1] + flights[1][:-1] + flights[2]
+        assert sum(len(d) for d in incomplete) > 28_000
+
+        for datagram in incomplete:
+            playbook >> events.DataReceived(tctx.client, datagram)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, last)
+            << tls.TlsClienthelloHook(tutils.Placeholder())
+        )
+        assert len(tctx.client.alpn_offers) == 80
+
+    def test_incomplete_clienthello_is_bounded(self, tctx: context.Context):
+        """Test that we don't buffer and re-parse an incomplete ClientHello forever."""
+        playbook, client_layer, tssl_client = make_client_tls_layer(
+            tctx, alpn=[f"{i:0100}" for i in range(80)]
+        )
+        # the last datagram of each flight never arrives
+        flights = [tssl_client.read_after_timeout()[:-1] for _ in range(4)]
+        datagrams = [data for flight in flights for data in flight]
+        assert {len(data) for data in datagrams} == {1200}
+        *incomplete, last = datagrams[: MAX_INCOMPLETE_CLIENT_HELLO_SIZE // 1200 + 1]
+
+        for datagram in incomplete:
+            playbook >> events.DataReceived(tctx.client, datagram)
+        assert playbook
+        assert client_layer.handshake_datagram_buf == incomplete
+
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, last)
+            << commands.Log(
+                tutils.StrMatching(
+                    "Client QUIC handshake failed. Cannot parse ClientHello: Incomplete after"
+                ),
+                WARNING,
+            )
+            << tls.TlsFailedClientHook(tutils.Placeholder())
+            >> tutils.reply()
+            << commands.CloseConnection(tctx.client)
+        )
+        assert not client_layer.handshake_datagram_buf
 
     @pytest.mark.parametrize(
         "data,err",

@@ -330,6 +330,15 @@ class TestNextLayer:
                 NeedsMoreData,
                 id="fragmented quic hello",
             ),
+            pytest.param(
+                ["example.com"],
+                [],
+                "udp",
+                "192.0.2.1",
+                quic_fragmented_client_hello1.ljust(32 * 1024, b"\x00"),
+                False,
+                id="fragmented quic hello that remains incomplete",
+            ),
             # allow
             pytest.param(
                 [],

@@ -6,9 +6,18 @@ from aioquic.quic.packet import pull_quic_header
 
 from mitmproxy.proxy.layers.quic import _client_hello_parser
 from mitmproxy.proxy.layers.quic._client_hello_parser import (
+    MAX_INCOMPLETE_CLIENT_HELLO_SIZE,
+)
+from mitmproxy.proxy.layers.quic._client_hello_parser import (
     quic_parse_client_hello_from_datagrams,
 )
 from test.mitmproxy.proxy.layers.quic.test__stream_layers import client_hello
+from test.mitmproxy.proxy.layers.quic.test__stream_layers import (
+    fragmented_client_hello1,
+)
+from test.mitmproxy.proxy.layers.quic.test__stream_layers import (
+    fragmented_client_hello2,
+)
 
 
 class TestParseClientHello:
@@ -53,6 +62,19 @@ class TestParseClientHello:
             quic_parse_client_hello_from_datagrams(
                 [client_hello[0:1200] + b"\x00" + client_hello[1200:]]
             )
+
+    def test_incomplete(self):
+        # zero bytes after a packet are padding
+        padded = fragmented_client_hello1.ljust(
+            MAX_INCOMPLETE_CLIENT_HELLO_SIZE - 1, b"\x00"
+        )
+        assert quic_parse_client_hello_from_datagrams([padded]) is None
+        with pytest.raises(ValueError, match="Incomplete after 32768 bytes"):
+            quic_parse_client_hello_from_datagrams([padded + b"\x00"])
+        # the limit does not apply if the ClientHello is complete
+        assert quic_parse_client_hello_from_datagrams(
+            [padded, fragmented_client_hello2]
+        )
 
     def test_datagram_too_small(self):
         # shorten the Initial packet, so that its datagram is below 1200 bytes
