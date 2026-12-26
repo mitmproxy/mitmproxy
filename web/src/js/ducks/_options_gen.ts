@@ -8,6 +8,7 @@ export interface OptionsState {
     block_list: string[];
     block_private: boolean;
     body_size_limit: string | undefined;
+    boringfail: boolean;
     cert_passphrase: string | undefined;
     certs: string[];
     ciphers_client: string | undefined;
@@ -118,6 +119,7 @@ export const defaultState: OptionsState = {
     block_list: [],
     block_private: false,
     body_size_limit: undefined,
+    boringfail: false,
     cert_passphrase: undefined,
     certs: [],
     ciphers_client: undefined,
