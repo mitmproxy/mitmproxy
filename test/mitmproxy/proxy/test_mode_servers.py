@@ -519,6 +519,34 @@ async def test_local_redirector_startup_err(patched_local_redirector):
         assert not inst.is_running
 
 
+@pytest.mark.parametrize("mode", ["regular@127.0.0.1:0", "local", "tun"])
+async def test_stop_never_started(mode):
+    with taddons.context():
+        inst = ServerInstance.make(mode, MagicMock())
+        await inst.stop()
+        assert not inst.is_running
+
+
+async def test_stop_failed_local_redirector_keeps_running_one(
+    patched_local_redirector,
+):
+    with taddons.context():
+        inst1 = ServerInstance.make("local:curl", MagicMock())
+        await inst1.start()
+        inst2 = ServerInstance.make("local:wget", MagicMock())
+        with pytest.raises(RuntimeError):
+            await inst2.start()
+
+        redirector = patched_local_redirector.return_value
+        redirector.set_intercept.reset_mock()
+        await inst2.stop()
+        redirector.set_intercept.assert_not_called()
+        assert inst1.is_running
+
+        await inst1.stop()
+        assert not inst1.is_running
+
+
 async def test_multiple_local_redirectors(patched_local_redirector):
     manager = MagicMock()
 
