@@ -11,7 +11,9 @@
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
 - Console: Highlight the background of the focused row in the flow list.
+  ([#8752](https://github.com/mitmproxy/mitmproxy/pull/8752), @SICG1)
 - Console: Fix intercepted DNS flows not being colored in the flow list.
+  ([#8752](https://github.com/mitmproxy/mitmproxy/pull/8752), @SICG1)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
