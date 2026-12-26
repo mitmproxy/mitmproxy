@@ -57,6 +57,7 @@ class Palette:
         "content_raw",
         "content_other",
         "focus",
+        "flow_focused",
         "code_200",
         "code_300",
         "code_400",
@@ -121,7 +122,25 @@ class Palette:
                     high = [None, low[0], highback]
                     v.extend(high)
                 lst.append(tuple(v))
+
+        # Variants for the focused row in the flow list. If a palette has a 256-color flow_focused,
+        # only the background changes. Otherwise we also replace the foreground, because some styles
+        # are not readable on light gray.
+        focused_low = self.low["flow_focused"]
+        focused_high = self.high and self.high.get("flow_focused")
+        for name, fg, _, *rest in lst[:]:
+            v = [f"focused_{name}", *focused_low]
+            if focused_high:
+                v += [None, rest[1] if rest else fg, focused_high[1]]
+            lst.append(tuple(v))
         return lst
+
+
+# Maps all display attributes to their focused variant.
+FOCUSED_FLOW: dict[str | None, str] = {
+    None: "focused_text",
+    **{name: f"focused_{name}" for name in Palette._fields},
+}
 
 
 def gen_gradient(palette, cols):
@@ -197,6 +216,7 @@ class LowDark(Palette):
         content_raw=("dark red", "default"),
         content_other=("dark magenta", "default"),
         focus=("yellow", "default"),
+        flow_focused=("black", "light gray"),
         code_200=("dark green", "default"),
         code_300=("light blue", "default"),
         code_400=("light red", "default"),
@@ -237,6 +257,7 @@ class LowDark(Palette):
 class Dark(LowDark):
     high = dict(
         heading_inactive=("g58", "g11"),
+        flow_focused=("white", "g15"),
         intercept=("#f60", "default"),
         option_selected=("g85", "g45"),
         option_selected_key=("light cyan", "g50"),
@@ -296,6 +317,7 @@ class LowLight(Palette):
         content_raw=("light red", "default"),
         content_other=("light magenta", "default"),
         focus=("black", "default"),
+        flow_focused=("black", "light gray"),
         code_200=("dark green", "default"),
         code_300=("light blue", "default"),
         code_400=("dark red", "default"),
@@ -474,6 +496,7 @@ class SolarizedDark(LowDark):
         option_active_selected=(sol_orange, sol_base00),
         # List and Connections
         focus=(sol_base1, "default"),
+        flow_focused=(sol_base1, sol_base02),
         method_get=(sol_green, "default"),
         method_post=(sol_orange, "default"),
         method_delete=(sol_red, "default"),
