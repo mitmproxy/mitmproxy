@@ -1,6 +1,8 @@
 import sys
 from unittest import mock
 
+import pytest
+
 from mitmproxy import http
 from mitmproxy.test import tflow
 from mitmproxy.tools.console.flowview import FlowDetails
@@ -35,6 +37,22 @@ async def test_edit(console, monkeypatch, caplog):
     console.type(':console.edit.focus "request-body (MsgPack)"<enter><enter>')
     assert "hello: false" in console.screen_contents()
     assert f.request.content == MSGPACK_WITH_FALSE
+
+
+@pytest.mark.parametrize(
+    "f, message_option",
+    [
+        (tflow.ttcpflow(), "tcp-message"),
+        (tflow.tudpflow(), "udp-message"),
+        (tflow.twebsocketflow(), "websocket-message"),
+    ],
+)
+async def test_edit_options_without_messages(console, f, message_option):
+    (getattr(f, "websocket", None) or f).messages.clear()
+    await console.load_flow(f)
+    options = console.commands.execute("console.edit.focus.options")
+    assert "comment" in options
+    assert message_option not in options
 
 
 async def test_content_missing_returns_error(console):

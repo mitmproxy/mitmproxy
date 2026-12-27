@@ -207,10 +207,10 @@ class DataViewer(base.GridEditor, layoutwidget.LayoutWidget):
             # Whatever vals is, make it a list of rows containing lists of column values.
             if not isinstance(vals, list):
                 vals = [vals]
-            if not isinstance(vals[0], list):
+            if vals and not isinstance(vals[0], list):
                 vals = [[i] for i in vals]
 
-            self.columns = [col_viewany.Column("")] * len(vals[0])
+            self.columns = [col_viewany.Column("")] * (len(vals[0]) if vals else 1)
         super().__init__(master, vals, self.callback)
 
     def callback(self, vals):

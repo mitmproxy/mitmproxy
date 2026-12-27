@@ -23,6 +23,8 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Console: Fix a crash when a command returns an empty list, such as `cut` with a filter that matches
+  no flows, and when editing a TCP, UDP or WebSocket flow that has no messages yet.
 
 ## 15 December 2026: mitmproxy 12.3.2
 
