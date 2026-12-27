@@ -1,6 +1,9 @@
 import time
 from logging import DEBUG
 
+import h2.config
+import h2.connection
+import h2.events
 import h2.settings
 import hpack
 import hyperframe.frame
@@ -26,6 +29,7 @@ from mitmproxy.proxy.layers.http import ErrorCode
 from mitmproxy.proxy.layers.http import HTTPMode
 from mitmproxy.proxy.layers.http._http2 import Http2Client
 from mitmproxy.proxy.layers.http._http2 import split_pseudo_headers
+from mitmproxy.proxy.layers.http._http_h2 import BufferedH2Connection
 from test.mitmproxy.proxy.layers.http.hyper_h2_test_helpers import FrameFactory
 from test.mitmproxy.proxy.tutils import Placeholder
 from test.mitmproxy.proxy.tutils import Playbook
@@ -1423,3 +1427,25 @@ def test_forward_empty_data_frame(tctx):
         >> DataReceived(server, cff.build_data_frame(b"").serialize())
         << SendData(tctx.client, cff.build_data_frame(b"").serialize())
     )
+
+
+def test_end_stream_with_exhausted_window():
+    client = h2.connection.H2Connection()
+    server = BufferedH2Connection(
+        h2.config.H2Configuration(client_side=False, header_encoding=False)
+    )
+    client.initiate_connection()
+    client.send_headers(1, example_request_headers, end_stream=True)
+    server.receive_data(client.data_to_send())
+
+    server.send_headers(1, example_response_headers)
+    server.send_data(1, b"a" * 70000)
+    server.end_stream(1)
+    client.receive_data(server.data_to_send())
+
+    # grant exactly what is left, so that nothing remains for END_STREAM.
+    client.increment_flow_control_window(70000 - 65535)
+    client.increment_flow_control_window(70000 - 65535, stream_id=1)
+    server.receive_data(client.data_to_send())
+    events = client.receive_data(server.data_to_send())
+    assert any(isinstance(e, h2.events.StreamEnded) for e in events)

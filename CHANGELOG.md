@@ -23,6 +23,7 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Fix HTTP/2 streams that never end when the last bytes of the body use up the flow-control window.
 
 ## 15 December 2026: mitmproxy 12.3.2
 
