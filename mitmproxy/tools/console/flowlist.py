@@ -5,6 +5,7 @@ import urwid
 import mitmproxy.tools.console.master
 from mitmproxy.tools.console import common
 from mitmproxy.tools.console import layoutwidget
+from mitmproxy.tools.console import palettes
 
 
 class FlowItem(urwid.WidgetWrap):
@@ -21,12 +22,16 @@ class FlowItem(urwid.WidgetWrap):
         else:
             render_mode = common.RenderMode.TABLE
 
-        return common.format_flow(
+        focused = self.flow is self.master.view.focus.flow
+        row = common.format_flow(
             self.flow,
             render_mode=render_mode,
-            focused=self.flow is self.master.view.focus.flow,
+            focused=focused,
             hostheader=self.master.options.showhost,
         )
+        if focused:
+            return urwid.AttrMap(row, palettes.FOCUSED_FLOW)
+        return row
 
     def selectable(self):
         return True
