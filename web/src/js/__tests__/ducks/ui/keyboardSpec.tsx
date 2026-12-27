@@ -29,9 +29,14 @@ describe("onKeyDown", () => {
         return store;
     };
 
+    const createKeyEventObj = (
+        key,
+        { ctrlKey = false, metaKey = false, altKey = false } = {},
+    ) => ({ key, ctrlKey, metaKey, altKey, preventDefault: jest.fn() });
+
     const createKeyEvent = (key, ctrlKey = false) => {
         // @ts-expect-error not a real KeyboardEvent
-        return onKeyDown({ key, ctrlKey, preventDefault: jest.fn() });
+        return onKeyDown(createKeyEventObj(key, { ctrlKey }));
     };
 
     afterEach(() => {
@@ -189,5 +194,55 @@ describe("onKeyDown", () => {
         expect(store.getState().ui.modal.activeModal).toEqual("OptionModal");
         store.dispatch(createKeyEvent("Escape"));
         expect(store.getState().ui.modal.activeModal).toEqual(undefined);
+    });
+
+    it("should not preventDefault for unhandled keys or modifier shortcuts", () => {
+        const store = makeStore();
+        for (const key of ["F5", "F11", "F12", "q"]) {
+            const event = createKeyEventObj(key);
+            // @ts-expect-error not a real KeyboardEvent
+            store.dispatch(onKeyDown(event));
+            expect(event.preventDefault).not.toHaveBeenCalled();
+        }
+        for (const opts of [
+            { ctrlKey: true },
+            { metaKey: true },
+            { altKey: true },
+        ]) {
+            const event = createKeyEventObj("ArrowLeft", opts);
+            // @ts-expect-error not a real KeyboardEvent
+            store.dispatch(onKeyDown(event));
+            expect(event.preventDefault).not.toHaveBeenCalled();
+        }
+        expect(fetchApi).not.toHaveBeenCalled();
+    });
+
+    it("should only preventDefault when an action is handled", () => {
+        const store = makeStore();
+
+        const handled = createKeyEventObj("j");
+        // @ts-expect-error not a real KeyboardEvent
+        store.dispatch(onKeyDown(handled));
+        expect(handled.preventDefault).toHaveBeenCalledTimes(1);
+
+        store.dispatch(flowsActions.select([]));
+        for (const key of [
+            "ArrowLeft",
+            "Tab",
+            "ArrowRight",
+            "Escape",
+            "d",
+            "Delete",
+            "D",
+            "a",
+            "r",
+            "v",
+            "x",
+        ]) {
+            const event = createKeyEventObj(key);
+            // @ts-expect-error not a real KeyboardEvent
+            store.dispatch(onKeyDown(event));
+            expect(event.preventDefault).not.toHaveBeenCalled();
+        }
     });
 });
