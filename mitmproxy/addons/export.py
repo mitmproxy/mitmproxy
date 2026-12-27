@@ -92,7 +92,11 @@ def curl_command(f: flow.Flow) -> str:
 
         args += ["-X", request.method]
 
-    args.append(request.pretty_url)
+    url = request.pretty_url
+    if any(char in url for char in "[]{}"):
+        # By default, curl expands brackets and braces in URLs to request multiple URLs.
+        args.append("--globoff")
+    args.append(url)
 
     command = " ".join(shlex.quote(arg) for arg in args)
     if request.content:

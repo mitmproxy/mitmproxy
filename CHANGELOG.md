@@ -7,9 +7,22 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
+  the two-byte length prefix used by DNS over TCP.
+  ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
+- Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
+  with a zero. The name was shorter than the 8 digits Android expects.
+  ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Console: Highlight the background of the focused row in the flow list.
+  ([#8752](https://github.com/mitmproxy/mitmproxy/pull/8752), @SICG1)
+- Console: Fix intercepted DNS flows not being colored in the flow list.
+  ([#8752](https://github.com/mitmproxy/mitmproxy/pull/8752), @SICG1)
+- Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
+  curl treated them as glob patterns and failed or sent different requests.
+  ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
 - Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
   list order is reversed.
   ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
