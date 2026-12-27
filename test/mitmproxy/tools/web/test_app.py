@@ -654,6 +654,14 @@ class TestApp(tornado.testing.AsyncHTTPTestCase):
         headers = {"Cookie": "", "Authorization": f"Bearer invalid_token"}
         assert self.fetch("/", headers=headers).code == 403
 
+    def test_cross_site_request(self):
+        def post(site: str) -> int:
+            headers = {"Sec-Fetch-Site": site}
+            return self.fetch("/clear", method="POST", headers=headers).code
+
+        assert post("cross-site") == 403
+        assert post("same-origin") == 200
+
     def test_unauthorized_api(self):
         headers = {"Cookie": ""}
         assert self.fetch("/", headers=headers).code == 403

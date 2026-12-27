@@ -287,7 +287,7 @@ class RequestHandler(AuthRequestHandler):
             and "Sec-Fetch-Site" in self.request.headers
             and self.request.headers["Sec-Fetch-Site"] not in ("same-origin", "none")
         ):
-            raise tornado.httpclient.HTTPError(403)
+            raise tornado.web.HTTPError(403)
 
     def write(self, chunk: str | bytes | dict | list):
         # Writing arrays on the top level is ok nowadays.
