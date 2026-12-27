@@ -200,18 +200,62 @@ async def test_warn_no_nextlayer(caplog):
 
 
 async def test_self_connect():
-    server = tserver_conn()
     client = tclient_conn()
-    server.address = ("localhost", 8080)
     ps = Proxyserver()
-    with taddons.context(ps) as tctx:
+    nl = NextLayer()
+    with taddons.context(ps, nl) as tctx:
         tctx.configure(ps, listen_host="127.0.0.1", listen_port=0)
         assert await ps.setup_servers()
         ps.running()
         assert ps.servers
-        server.address = ("localhost", ps.servers["regular"].listen_addrs[0][1])
-        ps.server_connect(server_hooks.ServerConnectionHookData(server, client))
-        assert "Request destination unknown" in server.error
+        listen_addr = ps.servers["regular"].listen_addrs[0]
+        listen_port = listen_addr[1]
+
+        for host in (
+            "localhost",
+            "LOCALHOST",
+            "localhost.",
+            "127.0.0.1",
+            "::1",
+            "::1%1",
+            "0:0:0:0:0:0:0:1",
+            "0.0.0.0",
+            "::",
+            "::0",
+            "::%1",
+            "::ffff:0.0.0.0",
+            "::ffff:127.0.0.1",
+        ):
+            server = tserver_conn()
+            server.address = (host, listen_port)
+            ps.server_connect(server_hooks.ServerConnectionHookData(server, client))
+            assert server.error and "Request destination unknown" in server.error
+
+        # Different host, port, or transport protocol must not be flagged.
+        for addr, proto in (
+            (("example.com", listen_port), "tcp"),
+            (("127.0.0.2", listen_port), "tcp"),
+            (("0.0.0.0", listen_port % 65535 + 1), "tcp"),
+            (("0.0.0.0", listen_port), "udp"),
+        ):
+            server = tserver_conn()
+            server.address = addr
+            server.transport_protocol = proto
+            ps.server_connect(server_hooks.ServerConnectionHookData(server, client))
+            assert server.error is None
+
+        # End-to-end regression test for requesting 0.0.0.0:<listen-port> while bound to 127.0.0.1.
+        reader, writer = await asyncio.open_connection(*listen_addr)
+        writer.write(
+            f"GET http://0.0.0.0:{listen_port}/ HTTP/1.1\r\nConnection: close\r\n\r\n".encode()
+        )
+        await writer.drain()
+        response = await asyncio.wait_for(reader.read(), 5)
+        assert b"502 Bad Gateway" in response
+        assert b"Request destination unknown" in response
+        writer.close()
+        await writer.wait_closed()
+
         tctx.configure(ps, server=False)
         assert await ps.setup_servers()
         await _wait_for_connection_closes(ps)

@@ -39,6 +39,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix a self-connect loop when requesting an unspecified address such as `0.0.0.0` or `[::]` on the
+  proxy's listen port while bound to a specific `listen_host`.
+  ([#8763](https://github.com/mitmproxy/mitmproxy/pull/8763), @Yuzuriha03)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
