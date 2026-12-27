@@ -25,6 +25,7 @@
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
 - Console: Fix a crash when a command returns an empty list, such as `cut` with a filter that matches
   no flows, and when editing a TCP, UDP or WebSocket flow that has no messages yet.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
