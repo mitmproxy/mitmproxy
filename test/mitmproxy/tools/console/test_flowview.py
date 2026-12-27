@@ -41,14 +41,16 @@ async def test_edit(console, monkeypatch, caplog):
 
 
 @pytest.mark.parametrize(
-    "f, message_option",
+    "make_flow, message_option",
     [
-        (tflow.ttcpflow(), "tcp-message"),
-        (tflow.tudpflow(), "udp-message"),
-        (tflow.twebsocketflow(), "websocket-message"),
+        (tflow.ttcpflow, "tcp-message"),
+        (tflow.tudpflow, "udp-message"),
+        (tflow.twebsocketflow, "websocket-message"),
     ],
 )
-async def test_edit_options_messages(console, f, message_option):
+async def test_edit_options_messages(console, make_flow, message_option):
+    f = make_flow()
+
     def has_message_option() -> bool:
         options = console.commands.execute("console.edit.focus.options")
         assert "comment" in options
