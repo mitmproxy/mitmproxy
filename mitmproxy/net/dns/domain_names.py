@@ -112,7 +112,6 @@ def pack(name: str) -> bytes:
 def record_data_can_have_compression(record_type: int) -> bool:
     if record_type in (
         types.CNAME,
-        types.HINFO,
         types.MB,
         types.MD,
         types.MF,
@@ -123,7 +122,6 @@ def record_data_can_have_compression(record_type: int) -> bool:
         types.NS,
         types.PTR,
         types.SOA,
-        types.TXT,
         types.RP,
         types.AFSDB,
         types.RT,

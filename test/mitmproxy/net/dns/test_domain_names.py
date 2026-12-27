@@ -3,6 +3,7 @@ import struct
 
 import pytest
 
+from mitmproxy import dns
 from mitmproxy.net.dns import domain_names
 from mitmproxy.net.dns import types
 
@@ -72,6 +73,22 @@ def test_pack():
 def test_record_data_can_have_compression():
     assert domain_names.record_data_can_have_compression(types.NS)
     assert not domain_names.record_data_can_have_compression(types.HTTPS)
+    assert not domain_names.record_data_can_have_compression(types.TXT)
+    assert not domain_names.record_data_can_have_compression(types.HINFO)
+
+
+def test_txt_record_not_decompressed():
+    rdata = b"\xc0" + b"0" * 192
+    response = (
+        b"\x12\x34\x81\x80\x00\x01\x00\x01\x00\x00\x00\x00"
+        + b"\x08selector\x09domainkey\x07example\x03com\x00"
+        + b"\x00\x10\x00\x01"
+        + b"\xc0\x0c\x00\x10\x00\x01\x00\x00\x00\x3c"
+        + struct.pack("!H", len(rdata))
+        + rdata
+    )
+    msg = dns.DNSMessage.unpack(response)
+    assert msg.answers[0].data == rdata
 
 
 def test_decompress_from_record_data():

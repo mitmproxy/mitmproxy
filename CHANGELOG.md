@@ -23,6 +23,8 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Fix DNS unpacking corrupting some TXT and HINFO records. Bytes of 192 or more could be mistaken
+  for domain name compression pointers, even though these record types never contain domain names.
 
 ## 15 December 2026: mitmproxy 12.3.2
 
