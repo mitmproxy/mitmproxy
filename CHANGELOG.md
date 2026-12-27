@@ -9,6 +9,7 @@
 
 - When an addon import fails in a standalone binary, explain that some standard library modules may be
   missing, also on Python 3.15, and link directly to the PyPI installation instructions.
+  ([#8670](https://github.com/mitmproxy/mitmproxy/pull/8670), @ZainnQureshii)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
