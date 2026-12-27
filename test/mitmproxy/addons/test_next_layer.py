@@ -590,6 +590,18 @@ explicit_proxy_configs = [
                 partial(HttpLayer, mode=HTTPMode.regular),
                 partial(HttpStream, stream_id=1),
             ],
+            after=[modes.HttpProxy, HttpLayer, HttpStream, HttpLayer],
+            data_client=b"GET /" + b"a" * 2000,
+        ),
+        id=f"explicit proxy: HTTP with an incomplete request line",
+    ),
+    pytest.param(
+        TConf(
+            before=[
+                modes.HttpProxy,
+                partial(HttpLayer, mode=HTTPMode.regular),
+                partial(HttpStream, stream_id=1),
+            ],
             after=[
                 modes.HttpProxy,
                 HttpLayer,

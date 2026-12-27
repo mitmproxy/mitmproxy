@@ -181,10 +181,8 @@ class NextLayer:
         probably_no_http = (
             # the first three bytes should be the HTTP verb, so A-Za-z is expected.
             len(data_client) < 3
-            # HTTP would require whitespace...
-            or b" " not in data_client
-            # ...and that whitespace needs to be in the first line.
-            or (data_client.find(b" ") > data_client.find(b"\n"))
+            # HTTP would require whitespace in the first line, which may still be incomplete.
+            or b" " not in data_client.partition(b"\n")[0]
             or not data_client[:3].isalpha()
             # a server greeting would be uncharacteristic.
             or data_server
