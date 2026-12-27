@@ -62,3 +62,38 @@ if __name__ == "__main__":
 
         with open(data_dir / f"har_files/{path_name.stem}.json", "w") as f:
             json.dump(flows, f, indent=4)
+
+
+@pytest.mark.parametrize(
+    "body,content",
+    [
+        (
+            '<meta charset="latin-1">caf\xe9',
+            b'<meta charset="latin-1">caf\xe9',
+        ),
+        (
+            '\ufeff<meta charset="utf-16">',
+            '<meta charset="utf-16">'.encode("utf-16"),
+        ),
+    ],
+)
+def test_response_charset_declared_in_content(body, content):
+    flow = request_to_flow(
+        {
+            "startedDateTime": "2026-01-01T00:00:00Z",
+            "time": 1,
+            "request": {
+                "method": "GET",
+                "url": "http://example.com/",
+                "httpVersion": "HTTP/1.1",
+                "headers": [],
+            },
+            "response": {
+                "status": 200,
+                "httpVersion": "HTTP/1.1",
+                "headers": [{"name": "content-type", "value": "text/html"}],
+                "content": {"text": body},
+            },
+        }
+    )
+    assert flow.response.content == content

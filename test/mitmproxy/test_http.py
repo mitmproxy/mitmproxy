@@ -1168,6 +1168,28 @@ class TestMessageText:
         # "鏄庝集" is decoded form of \xe6\x98\x8e\xe4\xbc\xaf in gb18030
         assert "鏄庝集" in r.text
 
+    @pytest.mark.parametrize(
+        "content_type,content",
+        [
+            ("text/html", b'<meta charset="latin-1">caf\xe9'),
+            (
+                "application/xml",
+                b'<?xml version="1.0" encoding="ISO-8859-1"?><a>caf\xe9</a>',
+            ),
+            ("text/css", b'@charset "iso-8859-1";a{content:"caf\xe9"}'),
+            ("text/html", '\ufeff<meta charset="utf-16">caf\xe9'.encode("utf-16-le")),
+            (
+                "application/xml",
+                '\ufeff<?xml version="1.0" encoding="UTF-16"?><a/>'.encode("utf-16-le"),
+            ),
+        ],
+    )
+    def test_set_text_keeps_charset_declared_in_content(self, content_type, content):
+        r = tresp(content=content)
+        r.headers["content-type"] = content_type
+        r.text = r.text
+        assert r.content == content
+
     def test_guess_latin_1(self):
         r = tresp(content=b"\xf0\xe2")
         assert r.text == "ðâ"
