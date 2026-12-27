@@ -170,19 +170,30 @@ export function getDiff(obj1: JsonObject, obj2: JsonObject): JsonObject {
 export async function copyToClipboard(
     textPromise: Promise<string>,
 ): Promise<void> {
+    let textFailed = false;
+    const safeTextPromise = textPromise.catch((err) => {
+        textFailed = true;
+        throw err;
+    });
+
     // Try the new clipboard APIs first. If that fails, use textarea fallback.
     try {
         await navigator.clipboard.write([
             new ClipboardItem({
-                "text/plain": textPromise,
+                "text/plain": safeTextPromise.then(
+                    (text) => new Blob([text], { type: "text/plain" }),
+                ),
             }),
         ]);
         return;
     } catch (err) {
+        if (textFailed) {
+            await safeTextPromise;
+        }
         console.warn(err);
     }
 
-    const text = await textPromise;
+    const text = await safeTextPromise;
 
     try {
         await navigator.clipboard.writeText(text);
