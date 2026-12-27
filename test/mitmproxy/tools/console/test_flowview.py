@@ -47,9 +47,12 @@ async def test_edit(console, monkeypatch, caplog):
         (tflow.twebsocketflow(), "websocket-message"),
     ],
 )
-async def test_edit_options_without_messages(console, f, message_option):
-    (getattr(f, "websocket", None) or f).messages.clear()
+async def test_edit_options_messages(console, f, message_option):
     await console.load_flow(f)
+    options = console.commands.execute("console.edit.focus.options")
+    assert (message_option in options) == (f.type != "http")
+
+    (getattr(f, "websocket", None) or f).messages.clear()
     options = console.commands.execute("console.edit.focus.options")
     assert "comment" in options
     assert message_option not in options
