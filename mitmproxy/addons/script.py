@@ -44,8 +44,7 @@ def load_script(path: str) -> types.ModuleType | None:
             # Python 3.15+ replaces the message for missing standard library modules, but keeps notes.
             e.add_note(
                 f"Note that mitmproxy's binaries include their own Python environment. "
-                f"Some standard library modules, such as zoneinfo, may be missing. "
-                f"If your addon requires a missing module or additional dependencies, "
+                f"If your addon requires the installation of additional dependencies, "
                 f"please install mitmproxy from PyPI "
                 f"(https://docs.mitmproxy.org/stable/overview/installation/#installation-from-the-python-package-index-pypi)."
             )

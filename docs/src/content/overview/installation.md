@@ -63,6 +63,8 @@ on GitHub.
 
 If your mitmproxy addons require the installation of additional Python packages,
 you can install mitmproxy from [PyPI](https://pypi.org/project/mitmproxy/).
+This also applies if an addon cannot import a standard library module such as `zoneinfo`:
+our standalone binaries only include the parts of the standard library that mitmproxy itself uses.
 
 While there are plenty of options around[^1], we recommend the installation using uv:
 

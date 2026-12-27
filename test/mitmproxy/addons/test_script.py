@@ -129,8 +129,7 @@ class TestScript:
             reload=False,
         )
         assert (
-            "Note that mitmproxy's binaries include their own Python environment. "
-            "Some standard library modules, such as zoneinfo, may be missing."
+            "Note that mitmproxy's binaries include their own Python environment"
             in caplog.text
         )
         assert (
@@ -144,7 +143,10 @@ class TestScript:
         path = tmp_path / "stdlib.py"
         path.write_text("import zoneinfo")
         script.load_script(str(path))
-        assert "Some standard library modules" in caplog.text
+        assert (
+            "Note that mitmproxy's binaries include their own Python environment"
+            in caplog.text
+        )
 
     def test_configure_error(self, tdata, caplog):
         with taddons.context():
