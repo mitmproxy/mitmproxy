@@ -155,7 +155,7 @@ class View(collections.abc.Sequence):
 
         self.default_order = OrderRequestStart(self)
         self.orders = dict(
-            time=OrderRequestStart(self),
+            time=self.default_order,
             method=OrderRequestMethod(self),
             url=OrderRequestURL(self),
             size=OrderKeySize(self),
