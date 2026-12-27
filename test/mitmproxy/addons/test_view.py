@@ -246,6 +246,7 @@ def test_create():
 def test_orders():
     v = view.View()
     with taddons.context(v):
+        assert v.get_order() == "time"
         assert v.order_options()
 
 
