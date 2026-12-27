@@ -1,3 +1,7 @@
+import os
+import sys
+from unittest import mock
+
 import pytest
 
 from mitmproxy.exceptions import OptionsError
@@ -77,3 +81,24 @@ class TestWebAuth:
             tctx.options.web_host = web_host
             tctx.options.web_port = web_port
             assert a.web_url.startswith(expected_web_url), a.web_url
+
+
+def test_open_browser_library_path(monkeypatch):
+    """The browser must not load the libraries bundled with our binaries, see #4769."""
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/_MEI123")
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    seen = []
+
+    def record(*_):
+        seen.append(os.environ.get("LD_LIBRARY_PATH"))
+        return mock.DEFAULT
+
+    with mock.patch("webbrowser.get", side_effect=record) as get:
+        get.return_value.open.side_effect = record
+        get.return_value.open.return_value = True
+        assert webaddons.open_browser("http://example.com/")
+
+    # webbrowser.get may already run xdg-settings.
+    assert seen == [None, None]
