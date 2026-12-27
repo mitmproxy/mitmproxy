@@ -7,6 +7,9 @@ from mitmproxy import http
 from mitmproxy.test import tflow
 from mitmproxy.tools.console.flowview import FlowDetails
 
+MSGPACK_WITH_TRUE = b"\x81\xa5hello\xc3"
+MSGPACK_WITH_FALSE = b"\x81\xa5hello\xc2"
+
 
 async def test_flowview(console):
     for f in tflow.tflows():
@@ -21,8 +24,6 @@ def _edit(data: str) -> str:
 
 
 async def test_edit(console, monkeypatch, caplog):
-    MSGPACK_WITH_TRUE = b"\x81\xa5hello\xc3"
-    MSGPACK_WITH_FALSE = b"\x81\xa5hello\xc2"
     f = tflow.tflow(
         req=http.Request.make(
             "POST",
@@ -48,14 +49,21 @@ async def test_edit(console, monkeypatch, caplog):
     ],
 )
 async def test_edit_options_messages(console, f, message_option):
-    await console.load_flow(f)
-    options = console.commands.execute("console.edit.focus.options")
-    assert (message_option in options) == (f.type != "http")
+    def has_message_option() -> bool:
+        options = console.commands.execute("console.edit.focus.options")
+        assert "comment" in options
+        return any(option.startswith(message_option) for option in options)
 
-    (getattr(f, "websocket", None) or f).messages.clear()
-    options = console.commands.execute("console.edit.focus.options")
-    assert "comment" in options
-    assert message_option not in options
+    message_holder = getattr(f, "websocket", None) or f
+    # WebSocket messages are only offered if they have an interactive view.
+    message_holder.messages[-1].content = MSGPACK_WITH_TRUE
+    await console.load_flow(f)
+    console.type("<enter>")
+    console.commands.execute("console.flowview.mode.set msgpack")
+    assert has_message_option()
+
+    message_holder.messages.clear()
+    assert not has_message_option()
 
 
 async def test_content_missing_returns_error(console):
