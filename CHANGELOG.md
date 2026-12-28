@@ -29,6 +29,7 @@
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 - mitmweb: Fix `web_static_viewer` aborting the export if a flow is not HTTP, has no recorded body, or has
   a body that does not match its `Content-Encoding`.
+  ([#8767](https://github.com/mitmproxy/mitmproxy/pull/8767), @hexadi-dev)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
