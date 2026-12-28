@@ -27,6 +27,8 @@
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- mitmweb: Fix `web_static_viewer` aborting the export if a flow is not HTTP, has no recorded body, or has
+  a body that does not match its `Content-Encoding`.
 
 ## 15 December 2026: mitmproxy 12.3.2
 
