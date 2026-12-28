@@ -9,6 +9,7 @@
 
 - Fix the priority of DNS HTTPS records being read and written as a signed number.
   Values above 32767 were shown as negative, and packing such a record raised `struct.error`.
+  ([#8764](https://github.com/mitmproxy/mitmproxy/pull/8764), @YashDhirajOza)
 
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
