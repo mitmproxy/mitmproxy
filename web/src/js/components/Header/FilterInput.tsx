@@ -266,7 +266,7 @@ export default class FilterInput extends Component<
         const { value, validation, focus, mousefocus } = this.state;
         return (
             <div
-                className={classnames("filter-input", {
+                className={classnames("filter-input icon-input", {
                     // The committed filter (prop) is what affects the flow list, not the draft being typed.
                     "is-active": !!this.props.value,
                     "has-error":
@@ -275,7 +275,7 @@ export default class FilterInput extends Component<
                 })}
                 style={{ "--filter-color": color } as React.CSSProperties}
             >
-                <span className="filter-input-icon">
+                <span className="icon-input-icon">
                     <Icon name={icon} strokeWidth={2.5} />
                 </span>
                 <input
@@ -285,7 +285,7 @@ export default class FilterInput extends Component<
                     aria-label={placeholder}
                     spellCheck={false}
                     autoComplete="off"
-                    className="filter-input-field"
+                    className="icon-input-field"
                     value={value}
                     onChange={this.onChange}
                     onFocus={this.onFocus}
@@ -295,7 +295,7 @@ export default class FilterInput extends Component<
                 {value && (
                     <button
                         type="button"
-                        className="filter-input-clear"
+                        className="icon-input-clear"
                         aria-label="Clear filter"
                         title="Clear filter"
                         onMouseDown={(e) => e.preventDefault()}

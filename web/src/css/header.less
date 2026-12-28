@@ -145,7 +145,6 @@ header {
 }
 
 @menu-main-gutter-width: 5px;
-@filter-input-height: 34px;
 
 .main-menu {
     display: flex;
@@ -166,7 +165,7 @@ header {
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        height: @filter-input-height;
+        height: @icon-input-height;
         margin: 0;
         padding: 0 10px;
         font-size: 12px;
@@ -182,30 +181,12 @@ header {
 
 .filter-input {
     // `--filter-color` is set inline per filter (search, highlight, intercept) so the icon and active tint carry its color.
-    position: relative;
-    display: flex;
-    align-items: center;
-    height: @filter-input-height;
-    border: 1px solid var(--mitmweb-border);
-    border-radius: 6px;
-    background-color: var(--mitmweb-bg);
-    transition:
-        border-color 0.15s ease-in-out,
-        box-shadow 0.15s ease-in-out,
-        background-color 0.15s ease-in-out;
-
-    &:hover {
-        border-color: var(--mitmweb-border-strong);
-    }
-
-    &:focus-within {
-        border-color: var(--mitmweb-focus-ring);
-        box-shadow: 0 0 0 3px
-            color-mix(in srgb, var(--mitmweb-focus-ring) 25%, transparent);
+    .icon-input-icon {
+        color: var(--filter-color);
     }
 
     // A filter is in effect: tint the field so it reads as "on" without focusing it.
-    &.is-active {
+    &.is-active:not(.has-error) {
         background-color: color-mix(
             in srgb,
             var(--filter-color) 10%,
@@ -216,52 +197,6 @@ header {
             var(--filter-color) 55%,
             var(--mitmweb-border)
         );
-    }
-
-    // Declared after :focus-within and .is-active so the error look wins over both.
-    &.has-error {
-        border-color: var(--mitmweb-text-danger);
-        box-shadow: 0 0 0 3px
-            color-mix(in srgb, var(--mitmweb-text-danger) 20%, transparent);
-
-        .filter-input-icon {
-            color: var(--mitmweb-text-danger);
-        }
-    }
-
-    .filter-input-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex: none;
-        width: 36px;
-        height: 100%;
-        color: var(--filter-color);
-
-        .icon {
-            width: 17px;
-            height: 17px;
-        }
-    }
-
-    .filter-input-field {
-        flex: 1;
-        min-width: 0;
-        height: 100%;
-        padding: 0 28px 0 0;
-        border: 0;
-        outline: 0;
-        background: transparent;
-        color: var(--mitmweb-fg-input);
-
-        &::placeholder {
-            color: var(--mitmweb-fg-muted);
-            opacity: 1;
-        }
-    }
-
-    .filter-input-clear {
-        .input-clear-button();
     }
 }
 

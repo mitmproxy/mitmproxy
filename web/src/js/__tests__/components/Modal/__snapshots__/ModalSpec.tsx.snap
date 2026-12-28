@@ -60,22 +60,22 @@ exports[`Modal Component 2`] = `
                 </h4>
               </div>
               <div
-                class="option-modal-search input-group"
+                class="option-modal-search icon-input"
               >
                 <span
-                  class="input-group-addon"
+                  class="icon-input-icon"
                 >
                   <svg
                     aria-hidden="true"
                     class="lucide lucide-search icon icon-search"
                     fill="none"
-                    height="14"
+                    height="16"
                     stroke="currentColor"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     stroke-width="2"
                     viewBox="0 0 24 24"
-                    width="14"
+                    width="16"
                     xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
@@ -90,7 +90,7 @@ exports[`Modal Component 2`] = `
                 </span>
                 <input
                   aria-label="Search options"
-                  class="input"
+                  class="icon-input-field"
                   placeholder="Search options..."
                   type="text"
                   value=""

@@ -94,14 +94,14 @@ function OptionSearch({ value, onChange }: OptionSearchProps) {
     };
 
     return (
-        <div className="option-modal-search input-group" onKeyDown={onKeyDown}>
-            <span className="input-group-addon">
-                <Icon name="search" size={14} />
+        <div className="option-modal-search icon-input" onKeyDown={onKeyDown}>
+            <span className="icon-input-icon">
+                <Icon name="search" />
             </span>
             <input
                 ref={inputRef}
                 type="text"
-                className="input"
+                className="icon-input-field"
                 placeholder="Search options..."
                 aria-label="Search options"
                 value={value}
@@ -111,7 +111,7 @@ function OptionSearch({ value, onChange }: OptionSearchProps) {
             {value && (
                 <button
                     type="button"
-                    className="option-modal-search-clear"
+                    className="icon-input-clear"
                     aria-label="Clear search"
                     title="Clear search"
                     onMouseDown={(e) => e.preventDefault()}

@@ -552,6 +552,79 @@ textarea {
     }
 }
 
+// A text field with an icon inside on the left and an optional clear button on the right.
+// Shared by the flow list filters and the options search; see `.filter-input` for the filter-only additions.
+@icon-input-height: 34px;
+
+.icon-input {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: @icon-input-height;
+    border: 1px solid var(--mitmweb-border);
+    border-radius: 6px;
+    background-color: var(--mitmweb-bg);
+    transition:
+        border-color 0.15s ease-in-out,
+        box-shadow 0.15s ease-in-out,
+        background-color 0.15s ease-in-out;
+
+    &:hover {
+        border-color: var(--mitmweb-border-strong);
+    }
+
+    &:focus-within {
+        border-color: var(--mitmweb-focus-ring);
+        box-shadow: 0 0 0 3px
+            color-mix(in srgb, var(--mitmweb-focus-ring) 25%, transparent);
+    }
+
+    &.has-error {
+        border-color: var(--mitmweb-text-danger);
+        box-shadow: 0 0 0 3px
+            color-mix(in srgb, var(--mitmweb-text-danger) 20%, transparent);
+
+        .icon-input-icon {
+            color: var(--mitmweb-text-danger);
+        }
+    }
+
+    .icon-input-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 36px;
+        height: 100%;
+        color: var(--mitmweb-fg-muted);
+
+        .icon {
+            width: 17px;
+            height: 17px;
+        }
+    }
+
+    .icon-input-field {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        padding: 0 28px 0 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--mitmweb-fg-input);
+
+        &::placeholder {
+            color: var(--mitmweb-fg-muted);
+            opacity: 1;
+        }
+    }
+
+    .icon-input-clear {
+        .input-clear-button();
+    }
+}
+
 .popover {
     position: absolute;
     top: 0;

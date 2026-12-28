@@ -437,7 +437,7 @@ describe("FilterInput Component", () => {
         const input = filterInput.inputRef.current!;
         input.focus = jest.fn();
         const clearBtn = document.querySelector(
-            ".filter-input-clear",
+            ".icon-input-clear",
         ) as HTMLButtonElement;
         expect(clearBtn).toBeInTheDocument();
         act(() => {
@@ -453,7 +453,7 @@ describe("FilterInput Component", () => {
             description: "",
         });
         expect(
-            document.querySelector(".filter-input-clear"),
+            document.querySelector(".icon-input-clear"),
         ).not.toBeInTheDocument();
     });
 

@@ -3,11 +3,11 @@
 exports[`FilterInput Component should render correctly 1`] = `
 <DocumentFragment>
   <div
-    class="filter-input is-active"
+    class="filter-input icon-input is-active"
     style="--filter-color: red;"
   >
     <span
-      class="filter-input-icon"
+      class="icon-input-icon"
     >
       <svg
         aria-hidden="true"
@@ -35,7 +35,7 @@ exports[`FilterInput Component should render correctly 1`] = `
     <input
       aria-label="bar"
       autocomplete="off"
-      class="filter-input-field"
+      class="icon-input-field"
       placeholder="bar"
       spellcheck="false"
       type="text"
@@ -43,7 +43,7 @@ exports[`FilterInput Component should render correctly 1`] = `
     />
     <button
       aria-label="Clear filter"
-      class="filter-input-clear"
+      class="icon-input-clear"
       title="Clear filter"
       type="button"
     >

@@ -12,11 +12,11 @@ exports[`MainMenu 1`] = `
         class="menu-content"
       >
         <div
-          class="filter-input is-active"
+          class="filter-input icon-input is-active"
           style="--filter-color: var(--mitmweb-fg);"
         >
           <span
-            class="filter-input-icon"
+            class="icon-input-icon"
           >
             <svg
               aria-hidden="true"
@@ -44,7 +44,7 @@ exports[`MainMenu 1`] = `
           <input
             aria-label="Search"
             autocomplete="off"
-            class="filter-input-field"
+            class="icon-input-field"
             placeholder="Search"
             spellcheck="false"
             type="text"
@@ -52,7 +52,7 @@ exports[`MainMenu 1`] = `
           />
           <button
             aria-label="Clear filter"
-            class="filter-input-clear"
+            class="icon-input-clear"
             title="Clear filter"
             type="button"
           >
@@ -79,11 +79,11 @@ exports[`MainMenu 1`] = `
           </button>
         </div>
         <div
-          class="filter-input is-active"
+          class="filter-input icon-input is-active"
           style="--filter-color: hsl(48, 100%, 50%);"
         >
           <span
-            class="filter-input-icon"
+            class="icon-input-icon"
           >
             <svg
               aria-hidden="true"
@@ -109,7 +109,7 @@ exports[`MainMenu 1`] = `
           <input
             aria-label="Highlight"
             autocomplete="off"
-            class="filter-input-field"
+            class="icon-input-field"
             placeholder="Highlight"
             spellcheck="false"
             type="text"
@@ -117,7 +117,7 @@ exports[`MainMenu 1`] = `
           />
           <button
             aria-label="Clear filter"
-            class="filter-input-clear"
+            class="icon-input-clear"
             title="Clear filter"
             type="button"
           >
@@ -157,11 +157,11 @@ exports[`MainMenu 1`] = `
         class="menu-content"
       >
         <div
-          class="filter-input"
+          class="filter-input icon-input"
           style="--filter-color: hsl(208, 56%, 53%);"
         >
           <span
-            class="filter-input-icon"
+            class="icon-input-icon"
           >
             <svg
               aria-hidden="true"
@@ -195,7 +195,7 @@ exports[`MainMenu 1`] = `
           <input
             aria-label="Intercept"
             autocomplete="off"
-            class="filter-input-field"
+            class="icon-input-field"
             placeholder="Intercept"
             spellcheck="false"
             type="text"
