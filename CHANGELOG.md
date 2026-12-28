@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix options-editor help showing the wrong key bindings and closing the editor.
+  ([#8428](https://github.com/mitmproxy/mitmproxy/pull/8428), @twelfthlabor)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
