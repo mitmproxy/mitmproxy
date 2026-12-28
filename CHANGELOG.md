@@ -25,6 +25,9 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
+  list order is reversed.
+  ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 
