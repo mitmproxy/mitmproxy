@@ -28,6 +28,7 @@
 - Fix `HtpasswdFile` accepting malformed bcrypt hashes at load time and later raising
   `ValueError: Invalid salt` during authentication. Validate the bcrypt hash format (before any
   trailing `:extra` field) in `HtpasswdFile.__init__()`.
+  ([#8765](https://github.com/mitmproxy/mitmproxy/pull/8765), @karnati-praveen)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
