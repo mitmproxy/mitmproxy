@@ -10,6 +10,9 @@
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
+- Fix the `--set` hints printed for the deprecated `--palette-transparent`,
+  `--server-replay-use-header` and `-Z` flags, which pointed to option names that don't exist.
+  ([#8588](https://github.com/mitmproxy/mitmproxy/pull/8588), @Dio77799)
 - Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
   with a zero. The name was shorter than the 8 digits Android expects.
   ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
@@ -25,9 +28,8 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
-- Fix the `--set` hints printed for the deprecated `--palette-transparent`,
-  `--server-replay-use-header` and `-Z` flags, which pointed to option names that don't exist.
-  ([#8588](https://github.com/mitmproxy/mitmproxy/pull/8588), @Dio77799)
+- Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
+  ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
