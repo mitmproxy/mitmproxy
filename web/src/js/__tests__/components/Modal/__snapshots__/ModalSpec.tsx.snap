@@ -133,6 +133,7 @@ exports[`Modal Component 2`] = `
                         <label>
                           <input
                             checked=""
+                            id="anticache"
                             name="anticache"
                             type="checkbox"
                           />
@@ -168,6 +169,7 @@ exports[`Modal Component 2`] = `
                     >
                       <input
                         class="input"
+                        id="body_size_limit"
                         name="body_size_limit"
                         type="text"
                         value=""
@@ -201,6 +203,7 @@ exports[`Modal Component 2`] = `
                     >
                       <select
                         class="input"
+                        id="connection_strategy"
                         name="connection_strategy"
                       >
                         <option
@@ -243,6 +246,7 @@ exports[`Modal Component 2`] = `
                     >
                       <input
                         class="input"
+                        id="listen_port"
                         name="listen_port"
                         type="number"
                         value="8080"

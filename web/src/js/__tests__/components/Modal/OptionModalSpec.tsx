@@ -26,6 +26,18 @@ describe("OptionModal Component", () => {
         expect(screen.queryByText("web_columns")).not.toBeInTheDocument();
     });
 
+    it("links each option name to its field", () => {
+        render(<OptionModal />);
+        expect(screen.getByLabelText("listen_port")).toHaveAttribute(
+            "name",
+            "listen_port",
+        );
+        expect(screen.getByLabelText("anticache")).toHaveAttribute(
+            "type",
+            "checkbox",
+        );
+    });
+
     it("filters options by name and help text", () => {
         render(<OptionModal />);
         const search = screen.getByLabelText("Search options");

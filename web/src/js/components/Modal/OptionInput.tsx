@@ -166,7 +166,8 @@ function PureOption({ choices, type, value, onChange, name, error }) {
 
     return (
         <div className={classnames({ "has-error": error })}>
-            <Opt name={name} onKeyDown={stopPropagation} {...props} />
+            {/* The id links the field to its label in the options modal. */}
+            <Opt id={name} name={name} onKeyDown={stopPropagation} {...props} />
         </div>
     );
 }
