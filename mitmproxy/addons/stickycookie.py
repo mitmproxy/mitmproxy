@@ -17,8 +17,10 @@ def ckey(attrs: dict[str, str], f: http.HTTPFlow) -> TOrigin:
     """
     domain = f.request.host
     path = "/"
-    if "domain" in attrs:
-        domain = attrs["domain"]
+    if attrs.get("domain"):
+        # RFC 6265 ignores a leading dot, but cookiejar.domain_match() needs it to
+        # match subdomains. Cookies without a Domain attribute stay host-only.
+        domain = "." + attrs["domain"].lstrip(".")
     if "path" in attrs:
         path = attrs["path"]
     return (domain, f.request.port, path)

@@ -136,3 +136,29 @@ class TestStickyCookie:
             assert "cookie" not in f.request.headers
             sc.request(f)
             assert "cookie" in f.request.headers
+
+    @pytest.mark.parametrize(
+        "cookie, sent_to_subdomain",
+        [
+            ("SSID=mooo; Domain=google.com", True),
+            ("SSID=mooo; Domain=.google.com", True),
+            ("SSID=mooo", False),
+            ("SSID=mooo; Domain=", False),
+            ("SSID=mooo; Domain", False),
+        ],
+    )
+    def test_domain_attribute(self, cookie, sent_to_subdomain):
+        sc = stickycookie.StickyCookie()
+        with taddons.context(sc) as tctx:
+            tctx.configure(sc, stickycookie=".*")
+            self._response(sc, cookie, "www.google.com")
+
+            for host, expected in [
+                ("www.google.com", True),
+                ("sub.www.google.com", sent_to_subdomain),
+                ("mail.google.com", sent_to_subdomain),
+                ("notgoogle.com", False),
+            ]:
+                f = tflow.tflow(req=ntutils.treq(host=host, port=80))
+                sc.request(f)
+                assert ("cookie" in f.request.headers) == expected
