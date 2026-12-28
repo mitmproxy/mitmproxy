@@ -6,9 +6,12 @@ from . import types
 _LABEL_SIZE = struct.Struct("!B")
 _POINTER_OFFSET = struct.Struct("!H")
 _POINTER_INDICATOR = 0b11000000
+_MAX_NAME_SIZE = 255
+"""Maximum size of an uncompressed domain name, see RFC 1035, section 2.3.4."""
 
 
-Cache = dict[int, Optional[tuple[str, int]]]
+# offset -> (name, size at this offset, uncompressed size)
+Cache = dict[int, Optional[tuple[str, int, int]]]
 
 
 def cache() -> Cache:
@@ -35,39 +38,58 @@ def _unpack_label_into(labels: list[str], buffer: bytes, offset: int) -> int:
         return _LABEL_SIZE.size + size
 
 
+def _check_name_size(size: int) -> None:
+    if size > _MAX_NAME_SIZE:
+        raise struct.error(
+            f"unpack encountered a domain name longer than {_MAX_NAME_SIZE} bytes"
+        )
+
+
 def unpack_from_with_compression(
     buffer: bytes, offset: int, cache: Cache
 ) -> tuple[str, int]:
-    if offset in cache:
-        result = cache[offset]
-        if result is None:
-            raise struct.error(f"unpack encountered domain name loop")
-    else:
+    # Pointers can form chains that are longer than Python's recursion limit,
+    # so we first follow them to the end and then assemble the names backwards.
+    pending: list[tuple[int, list[str], int]] = []
+    while offset not in cache:
         cache[offset] = None  # this will indicate that the offset is being unpacked
-        start_offset = offset
-        labels = []
+        labels: list[str] = []
+        labels_size = 0
         while True:
-            (size,) = _LABEL_SIZE.unpack_from(buffer, offset)
+            (size,) = _LABEL_SIZE.unpack_from(buffer, offset + labels_size)
             if size & _POINTER_INDICATOR == _POINTER_INDICATOR:
-                (pointer,) = _POINTER_OFFSET.unpack_from(buffer, offset)
-                offset += _POINTER_OFFSET.size
-                label, _ = unpack_from_with_compression(
-                    buffer, pointer & ~(_POINTER_INDICATOR << 8), cache
-                )
-                labels.append(label)
+                (pointer,) = _POINTER_OFFSET.unpack_from(buffer, offset + labels_size)
+                pending.append((offset, labels, labels_size))
+                offset = pointer & ~(_POINTER_INDICATOR << 8)
                 break
             else:
-                offset += _unpack_label_into(labels, buffer, offset)
+                labels_size += _unpack_label_into(labels, buffer, offset + labels_size)
+                _check_name_size(labels_size)
                 if size == 0:
+                    cache[offset] = ".".join(labels), labels_size, labels_size
                     break
-        result = ".".join(labels), (offset - start_offset)
-        cache[start_offset] = result
-    return result
+
+    result = cache[offset]
+    if result is None:
+        raise struct.error(f"unpack encountered domain name loop")
+    for offset, labels, labels_size in reversed(pending):
+        suffix, _, suffix_size = result
+        _check_name_size(labels_size + suffix_size)
+        if suffix:  # a pointer may also point to the root domain
+            labels.append(suffix)
+        result = cache[offset] = (
+            ".".join(labels),
+            labels_size + _POINTER_OFFSET.size,
+            labels_size + suffix_size,
+        )
+    name, length, _ = result
+    return name, length
 
 
 def unpack_from(buffer: bytes, offset: int) -> tuple[str, int]:
     """Converts RDATA into a domain name without pointer compression from a given offset and also returns the binary size."""
     labels: list[str] = []
+    start_offset = offset
     while True:
         (size,) = _LABEL_SIZE.unpack_from(buffer, offset)
         if size & _POINTER_INDICATOR == _POINTER_INDICATOR:
@@ -76,6 +98,7 @@ def unpack_from(buffer: bytes, offset: int) -> tuple[str, int]:
             )
         else:
             offset += _unpack_label_into(labels, buffer, offset)
+            _check_name_size(offset - start_offset)
             if size == 0:
                 break
     return ".".join(labels), offset
