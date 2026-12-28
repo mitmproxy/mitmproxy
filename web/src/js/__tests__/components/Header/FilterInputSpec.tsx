@@ -83,6 +83,22 @@ describe("FilterInput Component", () => {
         expect(getByDisplayValue("bar")).toBeInTheDocument();
     });
 
+    it("marks the field active only while a filter is committed", () => {
+        const props = {
+            icon: FilterIcon.SEARCH,
+            color: "red",
+            placeholder: "",
+            onChange: () => null,
+        };
+        const { container, rerender } = render(
+            <FilterInput {...props} value="" />,
+        );
+        const root = container.querySelector(".filter-input")!;
+        expect(root).not.toHaveClass("is-active");
+        rerender(<FilterInput {...props} value="~u foo" />);
+        expect(root).toHaveClass("is-active");
+    });
+
     it("preserves user-typed text when the parent re-renders with an unchanged value prop", () => {
         jest.useFakeTimers();
         const onChange = jest.fn();

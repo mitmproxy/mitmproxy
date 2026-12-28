@@ -145,21 +145,119 @@ header {
 }
 
 @menu-main-gutter-width: 5px;
+@filter-input-height: 34px;
+
 .main-menu {
     display: flex;
+
     .menu-group {
         width: 50%;
     }
-    .btn-sm {
-        margin-top: 6px;
+
+    .menu-content {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 4px 4px 0;
+    }
+
+    .btn.filter-menu-action {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        height: @filter-input-height;
+        margin: 0;
+        padding: 0 10px;
+        font-size: 12px;
+        border-radius: 6px;
+        border-color: var(--mitmweb-border-light);
+
+        .icon {
+            width: 16px;
+            height: 16px;
+        }
     }
 }
 
 .filter-input {
-    margin: 4px 0;
+    // `--filter-color` is set inline per filter (search, highlight, intercept) so the icon and active tint carry its color.
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: @filter-input-height;
+    border: 1px solid var(--mitmweb-border);
+    border-radius: 6px;
+    background-color: var(--mitmweb-bg);
+    transition:
+        border-color 0.15s ease-in-out,
+        box-shadow 0.15s ease-in-out,
+        background-color 0.15s ease-in-out;
 
-    .input {
-        padding-right: 26px;
+    &:hover {
+        border-color: var(--mitmweb-border-strong);
+    }
+
+    &:focus-within {
+        border-color: var(--mitmweb-focus-ring);
+        box-shadow: 0 0 0 3px
+            color-mix(in srgb, var(--mitmweb-focus-ring) 25%, transparent);
+    }
+
+    // A filter is in effect: tint the field so it reads as "on" without focusing it.
+    &.is-active {
+        background-color: color-mix(
+            in srgb,
+            var(--filter-color) 10%,
+            var(--mitmweb-bg)
+        );
+        border-color: color-mix(
+            in srgb,
+            var(--filter-color) 55%,
+            var(--mitmweb-border)
+        );
+    }
+
+    // Declared after :focus-within and .is-active so the error look wins over both.
+    &.has-error {
+        border-color: var(--mitmweb-text-danger);
+        box-shadow: 0 0 0 3px
+            color-mix(in srgb, var(--mitmweb-text-danger) 20%, transparent);
+
+        .filter-input-icon {
+            color: var(--mitmweb-text-danger);
+        }
+    }
+
+    .filter-input-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 36px;
+        height: 100%;
+        color: var(--filter-color);
+
+        .icon {
+            width: 17px;
+            height: 17px;
+        }
+    }
+
+    .filter-input-field {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        padding: 0 28px 0 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--mitmweb-fg-input);
+
+        &::placeholder {
+            color: var(--mitmweb-fg-muted);
+            opacity: 1;
+        }
     }
 
     .filter-input-clear {
@@ -168,58 +266,137 @@ header {
 }
 
 .filter-input .popover {
-    top: 27px;
-    left: 43px;
+    top: calc(100% + 2px);
+    left: 0;
     display: block;
-    max-width: none;
-    opacity: 0.9;
+    width: max-content;
+    min-width: 260px;
+    max-width: min(640px, 90vw);
+    border-color: var(--mitmweb-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 18%);
+
+    > .arrow {
+        left: 18px;
+    }
 
     @media (max-width: @screen-xs-max) {
-        top: 16px;
-        left: 29px;
-        right: 2px;
+        right: 0;
+        width: auto;
+        min-width: 0;
     }
 
     .popover-content {
         max-height: 500px;
         overflow-y: auto;
+        overflow-wrap: break-word;
+    }
+}
 
-        .table {
-            width: 100%;
-            margin-bottom: 0;
-            border-collapse: collapse;
-            border-spacing: 0;
+.filter-docs {
+    // Entries carry their own horizontal padding so the hover background reaches the popover edges.
+    margin: -2px -8px;
 
-            td,
-            th {
-                padding: 5px;
-                line-height: 1.42857143;
-                vertical-align: top;
-            }
+    .filter-docs-section + .filter-docs-section {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--mitmweb-border-lighter);
+    }
 
-            a {
-                color: var(--mitmweb-accent);
-            }
+    .filter-docs-heading {
+        margin: 0 0 4px;
+        padding: 0 8px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--mitmweb-fg-muted);
+    }
 
-            a:hover,
-            a:focus {
-                color: var(--mitmweb-accent-hover);
-            }
+    .filter-docs-code {
+        display: inline-block;
+        padding: 1px 6px;
+        border: 1px solid var(--mitmweb-border-light);
+        border-radius: 4px;
+        background-color: var(--mitmweb-bg-muted);
+        color: var(--mitmweb-fg-strong);
+        font-family: @font-family-monospace;
+        font-size: 12px;
+        line-height: 1.5;
+    }
 
-            tbody tr + tr {
-                border-top: 1px solid var(--mitmweb-border-light);
-            }
+    .filter-docs-item {
+        display: grid;
+        grid-template-columns: 10em 1fr;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 3px 8px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--mitmweb-fg);
+        text-align: left;
+        cursor: pointer;
 
-            tbody tr:first-child {
-                border-top: 1px solid var(--mitmweb-border-light);
-            }
+        &:hover,
+        &:focus-visible {
+            background-color: var(--mitmweb-highlight);
+        }
+    }
+
+    .filter-docs-syntax {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .filter-docs-arg {
+        color: var(--mitmweb-fg-muted);
+        font-size: 12px;
+        font-style: italic;
+    }
+
+    .filter-docs-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 0 8px;
+    }
+
+    .filter-docs-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+        border: 1px solid var(--mitmweb-border);
+        border-radius: 6px;
+        background-color: var(--mitmweb-bg);
+        color: var(--mitmweb-fg);
+        font-size: 13px;
+        cursor: pointer;
+
+        .filter-docs-code {
+            padding: 0 4px;
         }
 
-        tr {
-            cursor: pointer;
-            &:hover {
-                background-color: var(--mitmweb-highlight) !important;
-            }
+        &:hover,
+        &:focus-visible {
+            border-color: var(--mitmweb-border-strong);
+            background-color: var(--mitmweb-highlight);
+        }
+    }
+
+    .filter-docs-link {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 0 8px;
+        color: var(--mitmweb-accent);
+
+        &:hover,
+        &:focus {
+            color: var(--mitmweb-accent-hover);
         }
     }
 }
