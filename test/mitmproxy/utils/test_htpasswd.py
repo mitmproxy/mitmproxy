@@ -21,8 +21,10 @@ def test_sha1():
 def test_bcrypt():
     ht = htpasswd.HtpasswdFile(
         "user_bcrypt:$2b$05$opH8g9/PUhK6HVSnhdX7P.oB6MTMOlIlXgb4THm1Adh12t4IuqMsK\n"
+        "user_bcrypt_extra:$2b$05$opH8g9/PUhK6HVSnhdX7P.oB6MTMOlIlXgb4THm1Adh12t4IuqMsK:extra\n"
     )
     assert ht.check_password("user_bcrypt", "pass")
+    assert ht.check_password("user_bcrypt_extra", "pass")
     assert not ht.check_password("user_bcrypt", "wrong")
 
 
@@ -36,6 +38,14 @@ def test_bcrypt():
         ("user_plain:pass", "Unsupported htpasswd format"),
         ("user_crypt:..j8N8I28nVM", "Unsupported htpasswd format"),
         ("user_empty_pw:", "Unsupported htpasswd format"),
+        ("user_short:$2b$05$short", "Malformed bcrypt hash"),
+        ("user_bad_cost:$2b$99$" + "." * 53, "Malformed bcrypt hash"),
+        ("user_low_cost:$2b$03$" + "." * 53, "Malformed bcrypt hash"),
+        (
+            "user_bad_salt_bits:$2b$04$" + "." * 21 + "z" + "." * 31,
+            "Malformed bcrypt hash",
+        ),
+        ("user_short_extra:$2b$05$short:extra", "Malformed bcrypt hash"),
     ],
 )
 def test_errors(file_content, err_msg):

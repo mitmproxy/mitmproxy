@@ -25,6 +25,9 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Fix `HtpasswdFile` accepting malformed bcrypt hashes at load time and later raising
+  `ValueError: Invalid salt` during authentication. Validate the bcrypt hash format (before any
+  trailing `:extra` field) in `HtpasswdFile.__init__()`.
 
 ## 15 December 2026: mitmproxy 12.3.2
 
