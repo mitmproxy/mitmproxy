@@ -33,6 +33,7 @@
 - Fix a crash and excessive memory usage when parsing DNS messages with malicious name compression.
   Long chains of compression pointers are now handled, and domain names longer than the 255 bytes
   permitted by RFC 1035 are rejected.
+  ([#8769](https://github.com/mitmproxy/mitmproxy/pull/8769), @neutroxium)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
