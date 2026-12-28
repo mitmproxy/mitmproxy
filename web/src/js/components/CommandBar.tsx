@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, type JSX } from "react";
-import classnames from "classnames";
 import { fetchApi, runCommand } from "../utils";
 import Filt from "../filt/command";
 import Icon from "./common/Icon";
@@ -290,14 +289,15 @@ export default function CommandBar() {
                 description={description}
                 availableCommands={availableCommands}
             />
-            <div className={classnames("command-input input-group")}>
-                <span className="input-group-addon">
+            <div className="command-input icon-input">
+                <span className="icon-input-icon">
                     <Icon name="terminal" />
                 </span>
                 <input
                     type="text"
                     placeholder="Enter command"
-                    className="input"
+                    aria-label="Enter command"
+                    className="icon-input-field"
                     value={input || ""}
                     onChange={onChange}
                     onKeyDown={onKeyDown}
