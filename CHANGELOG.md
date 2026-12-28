@@ -25,6 +25,8 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
+  ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 - Fix `HtpasswdFile` accepting malformed bcrypt hashes at load time and later raising
   `ValueError: Invalid salt` during authentication. Validate the bcrypt hash format (before any
   trailing `:extra` field) in `HtpasswdFile.__init__()`.
