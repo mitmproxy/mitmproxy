@@ -13,6 +13,8 @@
 - Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
   with a zero. The name was shorter than the 8 digits Android expects.
   ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
+- Fix the `view.order` command returning an empty string until the order has been changed.
+  ([#8755](https://github.com/mitmproxy/mitmproxy/pull/8755), @DagaVedant)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
@@ -28,6 +30,8 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Console: Fix a crash when editing a TCP, UDP or WebSocket flow that has no messages yet.
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
+  ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
