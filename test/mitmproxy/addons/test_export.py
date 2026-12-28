@@ -140,6 +140,14 @@ class TestExportCurlCommand:
         result = """curl --compressed 'http://address:22/path?a=foo&a=bar&b=baz'"""
         assert export_curl(get_request) == result
 
+    @pytest.mark.parametrize(
+        "path", ["/path?filter[name]=foo", "/path?id={1,2}", "/path?range=[1-3]"]
+    )
+    def test_disable_url_globbing(self, export_curl, get_request, path):
+        get_request.request.path = path
+        result = f"curl -H 'header: qvalue' --globoff 'http://address:22{path}'"
+        assert export_curl(get_request) == result
+
     # This tests that we always specify the original host in the URL, which is
     # important for SNI. If option `export_preserve_original_ip` is true, we
     # ensure that we still connect to the same IP by using curl's `--resolve`
