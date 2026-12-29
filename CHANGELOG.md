@@ -25,6 +25,9 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
+  list order is reversed.
+  ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
 - Console: Fix a crash when a command returns an empty list, such as `cut` with a filter that matches
   no flows.
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
