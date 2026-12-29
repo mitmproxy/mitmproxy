@@ -1,6 +1,7 @@
 import h2.config
 import h2.connection
 import h2.events
+import pytest
 
 from mitmproxy.connection import Server
 from mitmproxy.http import HTTPFlow
@@ -103,6 +104,60 @@ def test_h2_to_h1(tctx):
     body: h2.events.DataReceived = events[1]
     assert resp.headers == [(b":status", b"200"), (b"content-length", b"12")]
     assert body.data == b"Hello World!"
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_h2_to_h1_request_body_without_content_length(tctx, stream):
+    """HTTP/2 requests don't need a Content-Length header, but the HTTP/1 server needs to know where the body ends."""
+    server = Placeholder(Server)
+    flow = Placeholder(HTTPFlow)
+
+    def set_stream(flow: HTTPFlow):
+        flow.request.stream = stream
+
+    conn, playbook = h2_client(tctx)
+
+    conn.send_headers(1, [(b":method", b"POST"), *example_request_headers[1:4]])
+    conn.send_data(1, b"Hello ")
+    conn.send_data(1, b"")
+    conn.send_data(1, b"World!", end_stream=True)
+    (
+        playbook
+        >> DataReceived(tctx.client, conn.data_to_send())
+        << http.HttpRequestHeadersHook(flow)
+        >> reply(side_effect=set_stream)
+    )
+    if stream:
+        (
+            playbook
+            << OpenConnection(server)
+            >> reply(None)
+            << SendData(
+                server,
+                b"POST / HTTP/1.1\r\nHost: example.com\r\nTransfer-Encoding: chunked\r\n\r\n",
+            )
+            << SendData(server, b"6\r\nHello \r\n")
+            << SendData(server, b"6\r\nWorld!\r\n")
+            << http.HttpRequestHook(flow)
+            >> reply()
+            << SendData(server, b"0\r\n\r\n")
+        )
+    else:
+        (
+            playbook
+            << http.HttpRequestHook(flow)
+            >> reply()
+            << OpenConnection(server)
+            >> reply(None)
+            << SendData(
+                server,
+                b"POST / HTTP/1.1\r\nHost: example.com\r\nContent-Length: 12\r\n\r\n",
+            )
+            << SendData(server, b"Hello World!")
+        )
+    assert playbook
+    # The recorded request is what the client has sent.
+    assert not flow().request.headers
 
 
 def test_h1_to_h2(tctx):
