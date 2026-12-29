@@ -7,7 +7,8 @@ from mitmproxy.proxy.layers.dns import pack_message
 
 
 def _is_dns_tcp(metadata: Metadata) -> bool:
-    return bool(metadata.tcp_message or metadata.http_message)
+    # DNS-over-HTTPS bodies have no length label, see RFC 8484, section 6.
+    return bool(metadata.tcp_message)
 
 
 class DNSContentview(InteractiveContentview):
