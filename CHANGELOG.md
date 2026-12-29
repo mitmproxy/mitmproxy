@@ -28,6 +28,11 @@
 - Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
   list order is reversed.
   ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
+- Console: Fix a crash when a command returns an empty list, such as `cut` with a filter that matches
+  no flows.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Console: Fix a crash when editing a TCP, UDP or WebSocket flow that has no messages yet.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 

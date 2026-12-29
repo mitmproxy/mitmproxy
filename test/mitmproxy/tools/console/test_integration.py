@@ -20,3 +20,8 @@ def test_keybindings_home_end(console):
 def test_replay_count(console):
     console.type(":replay.server.count<enter>")
     assert "Data viewer" in console.screen_contents()
+
+
+def test_command_returning_empty_list(console):
+    console.type(":cut @all request.host<enter>")
+    assert "Data viewer" in console.screen_contents()
