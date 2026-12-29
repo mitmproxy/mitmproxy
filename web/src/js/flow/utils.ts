@@ -315,10 +315,11 @@ export const getVersion = (flow: Flow): string => {
     }
 };
 
+// In the order the column picker lists them.
 export const sortFunctions = {
+    index: () => 0, // this is broken right now - ideally we switch to uuid7s on the backend and use that.
     tls: (flow: Flow) => flow.type === "http" && flow.request.scheme,
     icon: getResourceType,
-    index: () => 0, // this is broken right now - ideally we switch to uuid7s on the backend and use that.
     path: mainPath,
     method: getMethod,
     version: getVersion,

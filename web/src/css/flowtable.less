@@ -32,24 +32,41 @@ body.resizing-columns {
         border-spacing: 0;
     }
 
+    // Matches the row height, so the header reads as part of the list rather than a toolbar above it.
+    @head-height: 32px;
+    // Keeps the first column clear of the pane edge and of the row accent bar.
+    @edge-padding: 12px;
+    // Marks the selected or intercepted row along its left edge.
+    @row-accent-width: 3px;
+    @interceptorange: hsl(30, 100%, 50%);
+
     thead tr {
+        height: @head-height;
         background-color: var(--mitmweb-bg-alt);
         border-bottom: solid var(--mitmweb-border) 1px;
-        line-height: 23px;
     }
 
     th {
-        font-weight: normal;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--mitmweb-fg-muted);
         text-align: left;
-        vertical-align: bottom;
+        vertical-align: middle;
         position: relative !important;
         padding: 0;
+        cursor: pointer;
         .user-select(none);
 
+        &.col-quickactions,
+        &.col-filler {
+            cursor: default;
+        }
+
+        // The resize handle sits inside the header cell, but pointing at it means resizing, not sorting, so it doesn't count as hovering the column.
+        &:hover:not(:has(.col-resize-handle:hover)),
         &.sort-asc,
         &.sort-desc {
-            background-color: var(--mitmweb-th-sorted-bg);
-            padding-right: 18px;
+            color: var(--mitmweb-fg);
         }
 
         .col-resize-handle {
@@ -62,67 +79,128 @@ body.resizing-columns {
             z-index: 1;
             // Keep touch drags from panning the table instead of resizing.
             touch-action: none;
-        }
 
-        .col-resize-handle:hover {
-            background-color: var(--mitmweb-col-resize-hover);
+            // The visible divider is a hairline on the column edge; the handle around it stays wide enough to grab.
+            &::after {
+                content: "";
+                position: absolute;
+                top: 25%;
+                right: 0;
+                width: 1px;
+                height: 50%;
+                background-color: var(--mitmweb-col-divider);
+            }
+
+            &:hover::after,
+            &:active::after {
+                top: 0;
+                width: 2px;
+                height: 100%;
+                background-color: var(--mitmweb-accent);
+            }
         }
 
         .th-content {
-            display: block;
-            min-height: 23px;
+            display: flex;
+            align-items: center;
             padding: 0 @cell-padding;
+            // The sort arrow sits at the right edge, and the resize handle covers the last few pixels there.
+            padding-right: 6px;
             // A label wider than its column would otherwise spill past the table and scroll it sideways.
             overflow: hidden;
             white-space: nowrap;
+        }
+
+        .th-label {
+            min-width: 0;
+            // A margin rather than a flex gap, so the auto-fit measurement, which lays the label out as a block, counts it too.
+            margin-right: 2px;
+            overflow: hidden;
             text-overflow: ellipsis;
         }
 
         .sort-indicator {
-            position: absolute;
-            right: 3px;
-            top: 4px;
-            width: 14px;
-            height: 14px;
-            background-color: color-mix(
-                in srgb,
-                var(--mitmweb-th-sorted-bg) 80%,
-                transparent
-            );
+            flex-shrink: 0;
+            width: 12px;
+            height: 12px;
+            // Pinned to the right of the column, so the arrows line up down the header instead of trailing each label.
+            margin-left: auto;
+            color: var(--mitmweb-accent);
+        }
+
+        // Keeps its space while hidden, so hovering never reflows the label.
+        .sort-indicator-idle {
+            visibility: hidden;
+            // Takes the label's colour, so both brighten together on hover.
+            color: inherit;
+        }
+
+        &:hover:not(:has(.col-resize-handle:hover)) .sort-indicator-idle {
+            visibility: visible;
         }
     }
 
-    tr {
+    // Whichever column comes first; the user can reorder them.
+    th:first-child .th-content {
+        padding-left: @edge-padding;
+    }
+
+    // Equal-width digits keep numbers from jittering between rows.
+    td.col-index,
+    td.col-size,
+    td.col-time,
+    td.col-timestamp {
+        font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+        // Each state only sets the colour; the stripe and the hover then shade whichever one applies, so they stay visible on selected and highlighted runs too.
+        --row-bg: var(--mitmweb-bg);
+        --row-accent: transparent;
+        --row-stripe: 0%;
+        --row-hover: 0%;
+        background-color: color-mix(
+            in srgb,
+            var(--row-bg),
+            var(--mitmweb-fg) calc(var(--row-stripe) + var(--row-hover))
+        );
         cursor: pointer;
 
-        & {
-            background-color: var(--mitmweb-bg);
-            &:nth-child(even) {
-                background-color: var(--mitmweb-bg-alt);
-            }
+        // The virtual scroller always starts the rendered slice at an even flow, so the stripes stay put while scrolling.
+        &:nth-child(even) {
+            --row-stripe: var(--mitmweb-row-stripe);
+        }
+
+        &:hover {
+            --row-hover: 5%;
+        }
+
+        &.intercepted {
+            // Mixed into the background instead of layered over it, as the quickaction buttons inherit it and must stay opaque.
+            --row-bg: color-mix(
+                in srgb,
+                var(--mitmweb-bg) 92%,
+                @interceptorange
+            );
+            --row-accent: @interceptorange;
         }
 
         &.highlighted {
-            background-color: var(--mitmweb-row-highlight);
-            &:nth-child(even) {
-                background-color: var(--mitmweb-row-highlight-alt);
-            }
+            --row-bg: var(--mitmweb-row-highlight);
         }
 
         &.selected {
-            background-color: var(--mitmweb-row-selected) !important;
-            &:nth-child(even) {
-                background-color: var(--mitmweb-row-selected-alt) !important;
-            }
+            --row-bg: var(--mitmweb-row-selected);
+            --row-accent: var(--mitmweb-accent);
         }
 
         &.selected.highlighted {
-            background-color: var(--mitmweb-row-selected-highlight) !important;
-            &:nth-child(even) {
-                background-color: var(
-                    --mitmweb-row-selected-highlight-alt
-                ) !important;
-            }
+            --row-bg: var(--mitmweb-row-selected-highlight);
+        }
+
+        // Intercepted flows are waiting on the user, which outranks the selection for the edge marker.
+        &.selected.intercepted {
+            --row-accent: @interceptorange;
         }
     }
 
@@ -133,15 +211,17 @@ body.resizing-columns {
         text-overflow: ellipsis;
     }
 
-    // These hold a colour or an icon rather than text, and are sized to fit it exactly.
-    td.col-tls,
-    td.col-icon,
+    // A shadow rather than a border, as a border would add to the row height the virtual scroller computes with.
+    td:first-child {
+        padding-left: @edge-padding;
+        box-shadow: inset @row-accent-width 0 0 var(--row-accent);
+    }
+
+    // These hold nothing to inset: the actions overflow into the row, and the filler is empty.
     td.col-quickactions,
     td.col-filler {
         padding: 0;
     }
-
-    @interceptorange: hsl(30, 100%, 50%);
 
     tr.intercepted:not(.has-response) {
         .col-path,
@@ -162,32 +242,41 @@ body.resizing-columns {
         line-height: inherit;
     }
 
+    // Default widths fit the label with its sort arrow, or the widest value the column usually shows, whichever is wider.
+    // It comes first by default, so it carries the edge padding too.
     .col-tls {
-        width: 10px;
+        width: 56px;
     }
 
-    .col-tls-https {
-        background-color: rgba(0, 185, 0, 0.5);
-    }
-
-    .col-index {
-        width: calc(4ch + 2 * @cell-padding);
-    }
-
-    .col-icon {
-        width: 24px;
+    // Both locks stay muted, like the type icons; the shape alone tells encrypted from plaintext.
+    td.col-tls {
         color: var(--mitmweb-fg-muted);
 
         .icon {
             display: block;
-            margin: 0 auto;
         }
     }
 
-    .col-path {
-        .marker {
-        }
+    // Five digits, plus a little room so rounding never cuts the last one off. The column picker puts it first, so it carries the edge padding.
+    .col-index {
+        width: calc(5ch + 2px + @edge-padding + @cell-padding);
+    }
 
+    .col-icon {
+        width: 56px;
+    }
+
+    // Only the cells: in the header the sort arrow is an icon too, and has to stay inline with the label.
+    td.col-icon {
+        color: var(--mitmweb-fg-muted);
+
+        .icon {
+            display: block;
+        }
+    }
+
+    // Only the cells: these are the status icons beside the path, and must not reach the header's sort arrow.
+    td.col-path {
         .icon {
             margin-left: 0;
             font-size: 16px;
@@ -207,28 +296,32 @@ body.resizing-columns {
         }
     }
 
+    // CONNECT and OPTIONS.
     .col-method {
-        width: 60px;
+        width: 72px;
     }
 
+    // HTTP/1.1 and HTTP/2.0, one character wider in the badge font than CONNECT.
     .col-version {
         width: 80px;
     }
 
     .col-status {
-        width: 80px;
+        width: 64px;
     }
 
+    // Up to 1023.9kb.
     .col-size {
-        width: 70px;
+        width: 76px;
     }
 
     .col-time {
-        width: 50px;
+        width: 60px;
     }
 
+    // Date and time down to the millisecond.
     .col-timestamp {
-        width: 170px;
+        width: 190px;
     }
 
     .col-comment {

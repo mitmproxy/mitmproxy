@@ -10,7 +10,30 @@ exports[`FlowTableHead Component 1`] = `
         >
           <span
             class="th-content"
-          />
+          >
+            <span
+              class="th-label"
+            >
+              TLS
+            </span>
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-chevron-up icon icon-chevronUp sort-indicator sort-indicator-idle"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m18 15-6-6-6 6"
+              />
+            </svg>
+          </span>
           <span
             class="col-resize-handle"
             title="Double-click to fit the column to its content"
@@ -21,7 +44,30 @@ exports[`FlowTableHead Component 1`] = `
         >
           <span
             class="th-content"
-          />
+          >
+            <span
+              class="th-label"
+            >
+              Type
+            </span>
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-chevron-up icon icon-chevronUp sort-indicator sort-indicator-idle"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m18 15-6-6-6 6"
+              />
+            </svg>
+          </span>
           <span
             class="col-resize-handle"
             title="Double-click to fit the column to its content"
@@ -33,25 +79,29 @@ exports[`FlowTableHead Component 1`] = `
           <span
             class="th-content"
           >
-            Path
+            <span
+              class="th-label"
+            >
+              Path
+            </span>
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-chevron-down icon icon-chevronDown sort-indicator"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m6 9 6 6 6-6"
+              />
+            </svg>
           </span>
-          <svg
-            aria-hidden="true"
-            class="lucide lucide-chevron-down icon icon-chevronDown sort-indicator"
-            fill="none"
-            height="16"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="3"
-            viewBox="0 0 24 24"
-            width="16"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="m6 9 6 6 6-6"
-            />
-          </svg>
           <span
             class="col-resize-handle"
             title="Double-click to fit the column to its content"
@@ -63,7 +113,28 @@ exports[`FlowTableHead Component 1`] = `
           <span
             class="th-content"
           >
-            Method
+            <span
+              class="th-label"
+            >
+              Method
+            </span>
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-chevron-up icon icon-chevronUp sort-indicator sort-indicator-idle"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m18 15-6-6-6 6"
+              />
+            </svg>
           </span>
           <span
             class="col-resize-handle"
@@ -76,7 +147,28 @@ exports[`FlowTableHead Component 1`] = `
           <span
             class="th-content"
           >
-            Status
+            <span
+              class="th-label"
+            >
+              Status
+            </span>
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-chevron-up icon icon-chevronUp sort-indicator sort-indicator-idle"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m18 15-6-6-6 6"
+              />
+            </svg>
           </span>
           <span
             class="col-resize-handle"
@@ -89,7 +181,28 @@ exports[`FlowTableHead Component 1`] = `
           <span
             class="th-content"
           >
-            Size
+            <span
+              class="th-label"
+            >
+              Size
+            </span>
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-chevron-up icon icon-chevronUp sort-indicator sort-indicator-idle"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m18 15-6-6-6 6"
+              />
+            </svg>
           </span>
           <span
             class="col-resize-handle"
@@ -102,7 +215,28 @@ exports[`FlowTableHead Component 1`] = `
           <span
             class="th-content"
           >
-            Time
+            <span
+              class="th-label"
+            >
+              Time
+            </span>
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-chevron-up icon icon-chevronUp sort-indicator sort-indicator-idle"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m18 15-6-6-6 6"
+              />
+            </svg>
           </span>
           <span
             class="col-resize-handle"
@@ -114,7 +248,11 @@ exports[`FlowTableHead Component 1`] = `
         >
           <span
             class="th-content"
-          />
+          >
+            <span
+              class="th-label"
+            />
+          </span>
         </th>
         <th
           class="col-filler"

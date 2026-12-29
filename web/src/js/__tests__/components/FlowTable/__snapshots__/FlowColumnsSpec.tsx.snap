@@ -807,9 +807,35 @@ exports[`should render columns: tls 1`] = `
     <tbody>
       <tr>
         <td
-          class="col-tls col-tls-https"
+          class="col-tls"
           title="TLS encrypted"
-        />
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-lock icon icon-lock"
+            fill="none"
+            height="14"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="14"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect
+              height="11"
+              rx="2"
+              ry="2"
+              width="18"
+              x="3"
+              y="11"
+            />
+            <path
+              d="M7 11V7a5 5 0 0 1 10 0v4"
+            />
+          </svg>
+        </td>
       </tr>
     </tbody>
   </table>
@@ -822,9 +848,13 @@ exports[`should render columns: version 1`] = `
     <tbody>
       <tr>
         <td
-          class="col-http-version"
+          class="col-version"
         >
-          HTTP/1.1
+          <span
+            class="badge version-badge"
+          >
+            HTTP/1.1
+          </span>
         </td>
       </tr>
     </tbody>

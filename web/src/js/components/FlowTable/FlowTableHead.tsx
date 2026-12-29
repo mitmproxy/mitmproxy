@@ -157,17 +157,11 @@ export default React.memo(function FlowTableHead({
         // The virtual scroller only mounts the rows currently in view, so the fit is over what's on screen, not the whole flow list.
         const table = handle.closest("table")!;
         const label = th.querySelector<HTMLElement>(".th-content")!;
-        const [labelWidth, ...cellWidths] = naturalWidths([
+        const [headerWidth, ...cellWidths] = naturalWidths([
             label,
             ...table.querySelectorAll<HTMLElement>(`tbody td.col-${colName}`),
         ]);
-        if (cellWidths.length === 0 && labelWidth === 0) return;
-        // A sorted column pads its header for the sort indicator, which the label needs room for too.
-        const { paddingLeft, paddingRight } = getComputedStyle(th);
-        const headerWidth =
-            labelWidth +
-            (parseFloat(paddingLeft) || 0) +
-            (parseFloat(paddingRight) || 0);
+        if (cellWidths.length === 0 && headerWidth === 0) return;
 
         const minWidth = Math.min(MIN_COLUMN_WIDTH, widths[colName]);
         const viewport = handle.closest(".flow-table");
@@ -195,15 +189,25 @@ export default React.memo(function FlowTableHead({
                     onClick={sortBy(colName)}
                 >
                     <span className="th-content">
-                        {FlowColumns[colName].headerName}
+                        <span className="th-label">
+                            {FlowColumns[colName].headerName}
+                        </span>
+                        {sortColumn === colName ? (
+                            <Icon
+                                strokeWidth={2.5}
+                                name={sortDesc ? "chevronDown" : "chevronUp"}
+                                className="sort-indicator"
+                            />
+                        ) : (
+                            colName !== "quickactions" && (
+                                <Icon
+                                    strokeWidth={2.5}
+                                    name="chevronUp"
+                                    className="sort-indicator sort-indicator-idle"
+                                />
+                            )
+                        )}
                     </span>
-                    {sortColumn === colName && (
-                        <Icon
-                            strokeWidth={3}
-                            name={sortDesc ? "chevronDown" : "chevronUp"}
-                            className="sort-indicator"
-                        />
-                    )}
                     {colName !== "quickactions" && (
                         <span
                             className="col-resize-handle"
