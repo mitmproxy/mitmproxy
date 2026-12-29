@@ -145,7 +145,7 @@
         "response": {
             "http_version": "HTTP/2",
             "status_code": 200,
-            "reason": "OK",
+            "reason": "",
             "headers": [
                 [
                     "access-control-allow-origin",

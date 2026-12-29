@@ -54,6 +54,42 @@ def test_har_to_flow(har_file: Path):
         assert actual == expected
 
 
+@pytest.mark.parametrize(
+    "status, fields, expected",
+    [
+        (403, {"statusText": "Blocked by policy"}, "Blocked by policy"),
+        (599, {"statusText": "Upstream timeout"}, "Upstream timeout"),
+        (200, {"statusText": ""}, ""),
+        (200, {"statusText": "Caf\xe9"}, "Caf\xe9"),
+        (200, {}, "OK"),
+        (200, {"statusText": None}, "OK"),
+        (200, {"statusText": "Invalid\r\ntext"}, "OK"),
+        (200, {"statusText": "\u2603"}, "OK"),
+    ],
+)
+def test_response_status_text(status, fields, expected):
+    entry = {
+        "startedDateTime": "2026-01-01T00:00:00Z",
+        "time": 1,
+        "request": {
+            "method": "GET",
+            "url": "https://example.org/",
+            "httpVersion": "HTTP/1.1",
+            "headers": [],
+        },
+        "response": {
+            "status": status,
+            "httpVersion": "HTTP/1.1",
+            "headers": [],
+            "content": {},
+            **fields,
+        },
+    }
+    response = request_to_flow(entry).response
+    assert response is not None
+    assert response.reason == expected
+
+
 if __name__ == "__main__":
     for path_name in data_dir.glob("har_files/*.har"):
         print(path_name)
