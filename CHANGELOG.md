@@ -35,6 +35,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix `stickycookie` ignoring cookies whose `Domain` attribute has no leading dot, such as
+  `Domain=example.com` set by `www.example.com`.
+  ([#8768](https://github.com/mitmproxy/mitmproxy/pull/8768), @Mertbaturg)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
