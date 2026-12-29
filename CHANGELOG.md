@@ -37,6 +37,7 @@
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 - Fix flows being sorted by outdated values when they changed while another flow order was active or
   while they were hidden by the view filter.
+  ([#8782](https://github.com/mitmproxy/mitmproxy/pull/8782), @iskhakovzak)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
