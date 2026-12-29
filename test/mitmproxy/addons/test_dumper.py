@@ -301,10 +301,13 @@ def test_http2():
     sio = io.StringIO()
     d = dumper.Dumper(sio)
     with taddons.context(d):
-        f = tflow.tflow(resp=True)
-        f.response.http_version = b"HTTP/2.0"
-        d.response(f)
-        assert "HTTP/2.0 200 OK" in sio.getvalue()
+        for version in (b"HTTP/2", b"HTTP/2.0"):
+            f = tflow.tflow(resp=True)
+            f.response.http_version = version
+            d.response(f)
+            assert f"{version.decode()} 200 OK" in sio.getvalue()
+            sio.seek(0)
+            sio.truncate(0)
 
 
 def test_quic():

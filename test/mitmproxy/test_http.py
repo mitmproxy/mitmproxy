@@ -1000,6 +1000,7 @@ class TestMessage:
         _test_decoded_attr(tresp(), "http_version")
         assert tresp(http_version=b"HTTP/1.0").is_http10
         assert tresp(http_version=b"HTTP/1.1").is_http11
+        assert tresp(http_version=b"HTTP/2").is_http2
         assert tresp(http_version=b"HTTP/2.0").is_http2
 
 

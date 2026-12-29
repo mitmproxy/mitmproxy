@@ -143,6 +143,10 @@ def test_simple(tctx):
     )
     assert flow().request.url == "http://example.com/"
     assert flow().response.text == "Hello, World!"
+    assert flow().request.http_version == "HTTP/2"
+    assert flow().response.http_version == "HTTP/2"
+    assert flow().request.is_http2
+    assert flow().response.is_http2
 
 
 @pytest.mark.parametrize("stream", ["stream", ""])
