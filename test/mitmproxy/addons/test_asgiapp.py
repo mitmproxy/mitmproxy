@@ -8,7 +8,8 @@ from flask import request
 from mitmproxy.addons import asgiapp
 from mitmproxy.addons import next_layer
 from mitmproxy.addons.proxyserver import Proxyserver
-from mitmproxy.test import taddons, tflow
+from mitmproxy.test import taddons
+from mitmproxy.test import tflow
 
 tapp = flask.Flask(__name__)
 
@@ -64,9 +65,7 @@ async def noresponseapp(scope, receive, send):
         ("/caf%C3%A9/plain", "/café/plain", b"/caf%C3%A9/plain", b""),
     ],
 )
-def test_make_scope_path(
-    target, expected_path, expected_raw_path, expected_query
-):
+def test_make_scope_path(target, expected_path, expected_raw_path, expected_query):
     flow = tflow.tflow(req=None)
     flow.request.path = target
     with taddons.context():

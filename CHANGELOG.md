@@ -10,6 +10,7 @@
 - Fix `WSGIApp` and `ASGIApp` passing a double-percent-encoded path to the hosted app.
   The ASGI scope now carries the decoded `path`, the raw path bytes without the query string
   as `raw_path`, and the raw query as `query_string`.
+  ([#8781](https://github.com/mitmproxy/mitmproxy/pull/8781), @llnzfr)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
