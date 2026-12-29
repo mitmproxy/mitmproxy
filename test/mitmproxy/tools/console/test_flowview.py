@@ -1,9 +1,14 @@
 import sys
 from unittest import mock
 
+import pytest
+
 from mitmproxy import http
 from mitmproxy.test import tflow
 from mitmproxy.tools.console.flowview import FlowDetails
+
+MSGPACK_WITH_TRUE = b"\x81\xa5hello\xc3"
+MSGPACK_WITH_FALSE = b"\x81\xa5hello\xc2"
 
 
 async def test_flowview(console):
@@ -19,8 +24,6 @@ def _edit(data: str) -> str:
 
 
 async def test_edit(console, monkeypatch, caplog):
-    MSGPACK_WITH_TRUE = b"\x81\xa5hello\xc3"
-    MSGPACK_WITH_FALSE = b"\x81\xa5hello\xc2"
     f = tflow.tflow(
         req=http.Request.make(
             "POST",
@@ -35,6 +38,34 @@ async def test_edit(console, monkeypatch, caplog):
     console.type(':console.edit.focus "request-body (MsgPack)"<enter><enter>')
     assert "hello: false" in console.screen_contents()
     assert f.request.content == MSGPACK_WITH_FALSE
+
+
+@pytest.mark.parametrize(
+    "make_flow, message_option",
+    [
+        (tflow.ttcpflow, "tcp-message"),
+        (tflow.tudpflow, "udp-message"),
+        (tflow.twebsocketflow, "websocket-message"),
+    ],
+)
+async def test_edit_options_messages(console, make_flow, message_option):
+    f = make_flow()
+
+    def has_message_option() -> bool:
+        options = console.commands.execute("console.edit.focus.options")
+        assert "comment" in options
+        return any(option.startswith(message_option) for option in options)
+
+    message_holder = getattr(f, "websocket", None) or f
+    # WebSocket messages are only offered if they have an interactive view.
+    message_holder.messages[-1].content = MSGPACK_WITH_TRUE
+    await console.load_flow(f)
+    console.type("<enter>")
+    console.commands.execute("console.flowview.mode.set msgpack")
+    assert has_message_option()
+
+    message_holder.messages.clear()
+    assert not has_message_option()
 
 
 async def test_content_missing_returns_error(console):
