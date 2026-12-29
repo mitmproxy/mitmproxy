@@ -79,6 +79,13 @@ class TestHTTPSRecords:
         record = https_records.HTTPSRecord(1, "", {})
         assert https_records.pack(record) == b"\x00\x01\x00"
 
+    def test_priority_is_unsigned(self):
+        # RFC 9460 section 2.2: SvcPriority is a 2-octet unsigned integer.
+        record = https_records.HTTPSRecord(65535, "example.com", {})
+        packed = https_records.pack(record)
+        assert packed.startswith(b"\xff\xff")
+        assert https_records.unpack(packed) == record
+
     @given(st.binary())
     def test_fuzz_unpack(self, data: bytes):
         try:
