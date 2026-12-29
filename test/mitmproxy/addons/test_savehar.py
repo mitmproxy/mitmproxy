@@ -287,3 +287,26 @@ if __name__ == "__main__":
         path = open(file, "rb")
         flows = list(io.FlowReader(path).stream())
         s.export_har(flows, types.Path(test_dir / f"data/flows/{file.stem}.har"))
+
+
+@pytest.mark.parametrize("version", ["HTTP/1.1", "HTTP/2.0"])
+def test_har_header_sizes(version):
+    flow = tflow.tflow(resp=True)
+    flow.request.http_version = flow.response.http_version = version
+    flow.request.method = "GET"
+    flow.request.authority = ""
+    flow.request.path = "/example"
+    flow.request.headers = Headers([(b"Host", b"example.org")])
+    flow.response.status_code = 200
+    flow.response.reason = "OK"
+    flow.response.headers = Headers([(b"X-Test", b"yes")])
+
+    entry = SaveHar().flow_entry(flow, set())
+    sizes = entry["request"]["headersSize"], entry["response"]["headersSize"]
+    if version == "HTTP/1.1":
+        assert sizes == (
+            len(b"GET /example HTTP/1.1\r\nHost: example.org\r\n\r\n"),
+            len(b"HTTP/1.1 200 OK\r\nX-Test: yes\r\n\r\n"),
+        )
+    else:
+        assert sizes == (-1, -1)

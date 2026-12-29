@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix incorrect request and response header sizes in HAR exports for HTTP/1.x
+  and report unavailable header sizes as `-1` for HTTP/2 and HTTP/3.
+  ([#8773](https://github.com/mitmproxy/mitmproxy/pull/8773), @DAR3D3V1L)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
