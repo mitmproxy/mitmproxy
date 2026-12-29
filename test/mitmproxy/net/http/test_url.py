@@ -70,6 +70,11 @@ def test_parse_port_range():
         url.parse("http://foo:999999")
 
 
+@pytest.mark.parametrize("path", ["//foo", "//foo/bar?a=b#c", "///foo", "//"])
+def test_parse_leading_slashes(path):
+    assert url.parse(f"http://example.com{path}")[3] == path.encode()
+
+
 def test_unparse():
     assert url.unparse("http", "foo.com", 99, "") == "http://foo.com:99"
     assert url.unparse("http", "foo.com", 80, "/bar") == "http://foo.com/bar"
