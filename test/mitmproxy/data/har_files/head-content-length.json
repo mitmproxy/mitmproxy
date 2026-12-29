@@ -81,7 +81,7 @@
         "response": {
             "http_version": "HTTP/1.1",
             "status_code": 200,
-            "reason": "OK",
+            "reason": "",
             "headers": [
                 [
                     "last-modified",

@@ -2,6 +2,7 @@
 
 import base64
 import logging
+import re
 import time
 from datetime import datetime
 
@@ -112,10 +113,17 @@ def request_to_flow(request_json: dict) -> http.HTTPFlow:
         response_content, response_headers.get("content-encoding") or "identity"
     )
 
+    # HAR may explicitly record an empty reason. Only accept valid HTTP reason bytes.
+    reason = request_json["response"].get("statusText")
+    if not isinstance(reason, str) or not re.fullmatch(
+        r"[\t\x20-\x7e\x80-\xff]*", reason
+    ):
+        reason = http.status_codes.RESPONSES.get(response_code, "")
+
     new_flow.response = http.Response(
         b"HTTP/1.1",
         response_code,
-        http.status_codes.RESPONSES.get(response_code, "").encode(),
+        reason.encode("latin-1"),
         response_headers,
         response_content,
         None,
