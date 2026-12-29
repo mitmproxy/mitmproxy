@@ -241,6 +241,21 @@ def test_dns():
         f = tflow.tdnsflow(err=True)
         d.dns_error(f)
         assert "error" in sio.getvalue()
+        sio.truncate(0)
+
+        f = tflow.tdnsflow()
+        f.request.questions = []
+        f.response = f.request.fail(response_codes.FORMERR)
+        d.dns_response(f)
+        assert "DNS QUERY" in sio.getvalue()
+        assert "FORMERR" in sio.getvalue()
+        sio.truncate(0)
+
+        f = tflow.tdnsflow(err=True)
+        f.request.questions = []
+        d.dns_error(f)
+        assert "DNS QUERY" in sio.getvalue()
+        assert "error" in sio.getvalue()
 
 
 def test_websocket():
