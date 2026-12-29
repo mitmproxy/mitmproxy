@@ -22,6 +22,7 @@ from mitmproxy.addonmanager import Loader
 from mitmproxy.connection import Server
 from mitmproxy.coretypes.multidict import _MultiDict
 from mitmproxy.log import ALERT
+from mitmproxy.net.http import http1
 from mitmproxy.utils import human
 from mitmproxy.utils import strutils
 
@@ -200,7 +201,9 @@ class SaveHar:
                     "mimeType": flow.response.headers.get("Content-Type", ""),
                 },
                 "redirectURL": flow.response.headers.get("Location", ""),
-                "headersSize": len(str(flow.response.headers)),
+                "headersSize": len(http1.assemble_response_head(flow.response))
+                if flow.response.is_http10 or flow.response.is_http11
+                else -1,
                 "bodySize": response_body_size,
             }
             if content and strutils.is_mostly_bin(content):
@@ -246,7 +249,9 @@ class SaveHar:
                 "cookies": self.format_multidict(flow.request.cookies),
                 "headers": self.format_multidict(flow.request.headers),
                 "queryString": self.format_multidict(flow.request.query),
-                "headersSize": len(str(flow.request.headers)),
+                "headersSize": len(http1.assemble_request_head(flow.request))
+                if flow.request.is_http10 or flow.request.is_http11
+                else -1,
                 "bodySize": len(flow.request.raw_content)
                 if flow.request.raw_content
                 else 0,
