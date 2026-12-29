@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix percent-encoded paths being encoded a second time for apps hosted with `asgiapp.WSGIApp` and
+  `asgiapp.ASGIApp`. For example, a Flask route now receives `me@example.org` instead of `me%40example.org`.
+  ([#8730](https://github.com/mitmproxy/mitmproxy/pull/8730), @twelfthlabor)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)

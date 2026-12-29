@@ -2,12 +2,14 @@ import asyncio
 import json
 
 import flask
+import pytest
 from flask import request
 
 from mitmproxy.addons import asgiapp
 from mitmproxy.addons import next_layer
 from mitmproxy.addons.proxyserver import Proxyserver
 from mitmproxy.test import taddons
+from mitmproxy.test import tflow
 
 tapp = flask.Flask(__name__)
 
@@ -41,6 +43,24 @@ async def errapp(scope, receive, send):
 
 async def noresponseapp(scope, receive, send):
     return
+
+
+@pytest.mark.parametrize(
+    "target,path,query_string",
+    [
+        (b"/", "/", b""),
+        (b"/user/me@example.org", "/user/me@example.org", b""),
+        (b"/J%C3%BCrgen%20M?q=%C3%BC%26", "/Jürgen M", b"q=%C3%BC%26"),
+        (b"/what%3F?a=b?c", "/what?", b"a=b?c"),
+    ],
+)
+def test_make_scope_path(target, path, query_string):
+    f = tflow.tflow()
+    f.request.data.path = target
+    with taddons.context():
+        scope = asgiapp.make_scope(f)
+    assert scope["path"] == path
+    assert scope["query_string"] == query_string
 
 
 async def test_asgi_full(caplog):
