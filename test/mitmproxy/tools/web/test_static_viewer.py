@@ -58,6 +58,44 @@ def test_save_flows_content(tmpdir):
             assert p.join("response/content/Auto.json").check(file=1)
 
 
+def test_save_flows_content_missing_body(tmp_path):
+    f = tflow.tflow(resp=True)
+    f.request.raw_content = None
+    f.response.raw_content = None
+    with taddons.context():
+        static_viewer.save_flows_content(tmp_path, [f])
+    for part in ("request", "response"):
+        path = tmp_path / "flows" / f.id / part
+        assert (path / "content.data").read_bytes() == b""
+        view = json.loads((path / "content" / "Auto.json").read_text())
+        assert view["text"] == "Content is missing."
+
+
+def test_save_flows_content_invalid_encoding(tmp_path):
+    f = tflow.tflow(resp=True)
+    f.response.headers["content-encoding"] = "gzip"
+    f.response.raw_content = b"not gzip"
+    with taddons.context():
+        static_viewer.save_flows_content(tmp_path, [f])
+    data = tmp_path / "flows" / f.id / "response" / "content.data"
+    assert data.read_bytes() == b"not gzip"
+
+
+def test_export_non_http_flows(tmp_path):
+    http_flow = tflow.tflow(resp=True)
+    flows = [
+        tflow.ttcpflow(),
+        tflow.tudpflow(),
+        tflow.tdnsflow(resp=True),
+        http_flow,
+    ]
+    with taddons.context():
+        static_viewer.StaticViewer().export(tmp_path, flows)
+    exported = json.loads((tmp_path / "flows.json").read_text())
+    assert [f["type"] for f in exported] == ["tcp", "udp", "dns", "http"]
+    assert [p.name for p in (tmp_path / "flows").iterdir()] == [http_flow.id]
+
+
 async def test_static_viewer(tmpdir):
     s = static_viewer.StaticViewer()
     rf = readfile.ReadFile()

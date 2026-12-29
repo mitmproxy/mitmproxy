@@ -50,7 +50,8 @@ def save_flows(path: pathlib.Path, flows: Iterable[flow.Flow]) -> None:
 
 def save_flows_content(path: pathlib.Path, flows: Iterable[flow.Flow]) -> None:
     for f in flows:
-        assert isinstance(f, http.HTTPFlow)
+        if not isinstance(f, http.HTTPFlow):
+            continue  # Only HTTP flows have a request and response body.
         for m in ("request", "response"):
             message = getattr(f, m)
             message_path = path / "flows" / f.id / m
@@ -59,7 +60,8 @@ def save_flows_content(path: pathlib.Path, flows: Iterable[flow.Flow]) -> None:
             with open(str(message_path / "content.data"), "wb") as content_file:
                 # don't use raw_content here as this is served with a default content type
                 if message:
-                    content_file.write(message.content)
+                    # The body is None if it has not been recorded, e.g. because it was streamed.
+                    content_file.write(message.get_content(strict=False) or b"")
                 else:
                     content_file.write(b"No content.")
 
