@@ -171,6 +171,18 @@ def test_binary_content():
     }
 
 
+def test_compressed_content():
+    resp = Response.make(200, b"foo" * 100, {"content-encoding": "gzip"})
+    wire_size = len(resp.raw_content)
+    har_resp = SaveHar().make_har([tflow.tflow(resp=resp)])["log"]["entries"][0][
+        "response"
+    ]
+    assert wire_size < 300
+    assert har_resp["bodySize"] == wire_size
+    assert har_resp["content"]["size"] == 300
+    assert har_resp["content"]["compression"] == 300 - wire_size
+
+
 @pytest.mark.parametrize(
     "log_file", [pytest.param(x, id=x.stem) for x in test_dir.glob("data/flows/*.mitm")]
 )
