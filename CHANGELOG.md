@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `cut.save` emptying the target file when the cut spec is invalid.
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
