@@ -90,14 +90,14 @@ class Save:
         if self.current_path == path:
             return
 
-        if self.stream:
-            self.stream.fo.close()
-            self.stream = None
-
         new_log_file = Path(path)
         new_log_file.parent.mkdir(parents=True, exist_ok=True)
 
         f = new_log_file.open(_mode(ctx.options.save_stream_file))
+        # Close the old file only once the new one is open, so that a bad path
+        # leaves the previous stream running.
+        if self.stream:
+            self.stream.fo.close()
         self.stream = io.FilteredFlowWriter(f, self.filt)
         self.current_path = path
 
