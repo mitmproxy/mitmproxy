@@ -9,6 +9,7 @@
 
 - Fix generated TLS certificates for QUIC/UDP connections without SNI on wildcard listeners
   (`0.0.0.0` / `::`) using the unspecified bind address instead of the local interface IP as SAN.
+  ([#8788](https://github.com/mitmproxy/mitmproxy/pull/8788), @Musaab1103)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
