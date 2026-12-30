@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Console: Fix saving from the grid editor writing the values from before your edits.
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
