@@ -191,3 +191,12 @@ def test_cut():
             tflows = [f]
             assert c.cut(tflows, ["request.method"]) == [[""]]
             assert c.cut(tflows, ["response.status"]) == [[""]]
+
+
+@pytest.mark.parametrize("cuts", [["_foo"], ["request.method", "_foo"]])
+def test_cut_save_invalid_spec_keeps_file(cuts, tmp_path):
+    path = tmp_path / "out"
+    path.write_text("keep")
+    with pytest.raises(exceptions.CommandError):
+        cut.Cut().save([tflow.tflow()], cuts, str(path))
+    assert path.read_text() == "keep"

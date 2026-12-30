@@ -122,24 +122,22 @@ class Cut:
             path = mitmproxy.types.Path(epath)
         try:
             if len(cuts) == 1 and len(flows) == 1:
+                v = extract(cuts[0], flows[0])
                 with open(path, "ab" if append else "wb") as fp:
                     if fp.tell() > 0:
                         # We're appending to a file that already exists and has content
                         fp.write(b"\n")
-                    v = extract(cuts[0], flows[0])
                     if isinstance(v, bytes):
                         fp.write(v)
                     else:
                         fp.write(v.encode("utf8"))
                 logger.log(ALERT, "Saved single cut.")
             else:
+                rows = [[extract_str(c, f) for c in cuts] for f in flows]
                 with open(
                     path, "a" if append else "w", newline="", encoding="utf8"
                 ) as tfp:
-                    writer = csv.writer(tfp)
-                    for f in flows:
-                        vals = [extract_str(c, f) for c in cuts]
-                        writer.writerow(vals)
+                    csv.writer(tfp).writerows(rows)
                 logger.log(
                     ALERT,
                     "Saved %s cuts over %d flows as CSV." % (len(cuts), len(flows)),
