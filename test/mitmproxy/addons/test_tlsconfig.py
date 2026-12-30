@@ -501,7 +501,9 @@ class TestTlsConfig:
 
             quic_tls_start = quic.QuicTlsData(ctx.server, context=ctx)
             ta.quic_start_server(quic_tls_start)
-            assert quic_tls_start.settings.ca_file == str(tmp_path / "trusted-root.crt")
+            assert (
+                Path(quic_tls_start.settings.ca_file) == tmp_path / "trusted-root.crt"
+            )
 
     def test_tls_start_server_insecure(self):
         ta = tlsconfig.TlsConfig()
