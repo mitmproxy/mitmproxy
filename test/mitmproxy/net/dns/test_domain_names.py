@@ -99,3 +99,37 @@ def test_record_data_contains_fake_pointer():
         == b"\x03ns1\x06google\x03com\x00\tdns-admin\x06google\x03com\x00&\xd2\xa2\xc2\x00\x00\x03\x84\x00\x00\x03"
         + b"\x84\x00\x00\x07\x08\x00\x00\x00<"
     )
+
+
+@pytest.mark.parametrize(
+    "wire, name",
+    [
+        (b"\x03a.b\x03com\x00", "a\\.b.com"),
+        (b"\x02a.\x00", "a\\."),
+        (b"\x01.\x00", "\\."),
+        (b"\x04a..b\x00", "a\\.\\.b"),
+        (b"\x03a\\b\x00", "a\\\\b"),
+        (b"\x02a\\\x03com\x00", "a\\\\.com"),
+    ],
+)
+def test_dots_and_backslashes_inside_labels(wire, name):
+    assert domain_names.unpack(wire) == name
+    assert domain_names.pack(name) == wire
+
+
+def test_pack_escaped_label_too_long():
+    with pytest.raises(ValueError, match="too long"):
+        domain_names.pack("a" * 40 + "\\." + "b" * 40)
+
+
+def test_pack_lone_backslash():
+    assert domain_names.pack("a\\b") == b"\x03a\\b\x00"
+
+
+def test_decompress_from_record_data_with_escaped_name():
+    # a pointer to the label "a.b", followed by two bytes of other data
+    buffer = b"\x03a.b\x00\xc0\x00\x01\x02"
+    assert (
+        domain_names.decompress_from_record_data(buffer, 5, 9, domain_names.cache())
+        == b"\x03a.b\x00\x01\x02"
+    )

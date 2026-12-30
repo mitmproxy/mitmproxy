@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix DNS names with a dot inside a label being forwarded as a different name or causing an error.
+  Such dots, and backslashes, are now shown escaped, for example `a\.b.com`.
+  ([#8786](https://github.com/mitmproxy/mitmproxy/issues/8786))
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
