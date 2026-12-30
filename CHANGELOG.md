@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - Fix the view filter not picking up WebSocket messages that arrive after a flow is listed.
+  ([#8793](https://github.com/mitmproxy/mitmproxy/pull/8793), @DagaVedant)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
