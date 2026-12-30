@@ -36,6 +36,12 @@ def test_connection_close():
     headers["connection"] = "close"
     assert connection_close(b"HTTP/1.1", headers)
 
+    headers["connection"] = "Close"
+    assert connection_close(b"HTTP/1.1", headers)
+
+    headers["connection"] = "Keep-Alive"
+    assert not connection_close(b"HTTP/1.0", headers)
+
     headers["connection"] = "foobar"
     assert connection_close(b"HTTP/1.0", headers)
     assert not connection_close(b"HTTP/1.1", headers)
