@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - Fix flow streaming silently stopping after `save_stream_file` is set to a path that cannot be opened.
+  ([#8791](https://github.com/mitmproxy/mitmproxy/pull/8791), @DagaVedant)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
