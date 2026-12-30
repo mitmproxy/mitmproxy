@@ -54,12 +54,7 @@ export default React.memo(function FlowRow({
         .concat(columns.quickactions);
 
     return (
-        <tr
-            className={className}
-            onClick={onClick}
-            aria-selected={selected}
-            style={{ height }}
-        >
+        <tr className={className} onClick={onClick} style={{ height }}>
             {displayColumns.map((Column) => (
                 <Column key={Column.name} flow={flow} rowNumber={rowNumber} />
             ))}
