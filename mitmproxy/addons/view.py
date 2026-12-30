@@ -598,6 +598,12 @@ class View(collections.abc.Sequence):
     def kill(self, f):
         self.update([f])
 
+    def websocket_message(self, f):
+        self.update([f])
+
+    def websocket_end(self, f):
+        self.update([f])
+
     def tcp_start(self, f):
         self.add([f])
 

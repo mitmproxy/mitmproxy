@@ -721,3 +721,14 @@ def test_configure():
 )
 def test_marker(marker, expected):
     assert render_marker(marker) == expected
+
+
+def test_websocket_filter():
+    v = view.View()
+    v.set_filter(flowfilter.parse("~b needle"))
+    f = tflow.twebsocketflow()
+    v.requestheaders(f)
+    assert len(v) == 0
+    f.websocket.messages[-1].content = b"needle"
+    v.websocket_message(f)
+    assert len(v) == 1
