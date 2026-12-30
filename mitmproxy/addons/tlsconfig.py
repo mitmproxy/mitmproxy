@@ -19,6 +19,7 @@ from mitmproxy import ctx
 from mitmproxy import exceptions
 from mitmproxy import http
 from mitmproxy import tls
+from mitmproxy.net import local_ip
 from mitmproxy.net import tls as net_tls
 from mitmproxy.options import CONF_BASENAME
 from mitmproxy.proxy import context
@@ -665,7 +666,7 @@ class TlsConfig:
         if conn_context.client.sni:
             altnames.append(_ip_or_dns_name(conn_context.client.sni))
         else:
-            altnames.append(_ip_or_dns_name(conn_context.client.sockname[0]))
+            altnames.append(_ip_or_dns_name(_local_addr_for_cert(conn_context.client)))
 
         # If we already know of a server address, include that in the SANs as well.
         if conn_context.server.address:
@@ -699,6 +700,35 @@ class TlsConfig:
             flow.request.host in _EMUDHRA_REVOCATION_HOSTS
         ):
             flow.kill()
+
+
+def _local_addr_for_cert(client: connection.Client) -> str:
+    """
+    Return the local address to include as a certificate SAN when no SNI is present.
+
+    UDP/QUIC servers bound to a wildcard address (0.0.0.0 or ::) report that
+    unspecified address as `client.sockname[0]`. In that case, infer the local
+    interface IP used to reach `client.peername` (without sending packets).
+    """
+    local_addr = client.sockname[0]
+    try:
+        sock_ip = ipaddress.ip_address(local_addr)
+        if not sock_ip.is_unspecified:
+            return local_addr
+        peer_ip = ipaddress.ip_address(client.peername[0])
+    except ValueError:
+        return local_addr
+
+    if isinstance(peer_ip, ipaddress.IPv6Address) and peer_ip.ipv4_mapped is None:
+        resolved = local_ip.get_local_ip6(str(peer_ip))
+    else:
+        ipv4_peer = (
+            peer_ip.ipv4_mapped
+            if isinstance(peer_ip, ipaddress.IPv6Address)
+            else peer_ip
+        )
+        resolved = local_ip.get_local_ip(str(ipv4_peer))
+    return resolved or local_addr
 
 
 def _ip_or_dns_name(val: str) -> x509.GeneralName:
