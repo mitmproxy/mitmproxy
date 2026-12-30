@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Reject negative `body_size_limit` and `stream_large_bodies` values instead of
+  accepting them and then treating every body as over the limit.
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
