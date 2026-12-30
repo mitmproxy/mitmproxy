@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Include the required content size and MIME type in HAR exports for flows without a response.
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
