@@ -13,6 +13,7 @@ from mitmproxy import connection
 from mitmproxy import options
 from mitmproxy import tls
 from mitmproxy.addons import tlsconfig
+from mitmproxy.net import local_ip
 from mitmproxy.net import tls as net_tls
 from mitmproxy.proxy import context
 from mitmproxy.proxy.layers import modes
@@ -307,6 +308,168 @@ class TestTlsConfig:
             assert san.value.get_values_for_type(x509.DNSName) == [
                 "example.mitmproxy.org"
             ]
+
+    def test_get_cert_wildcard_ipv4_quic(self, tmp_path):
+        ta = tlsconfig.TlsConfig()
+        with taddons.context(ta) as tctx:
+            ta.configure(["confdir"])
+            ctx = context.Context(
+                connection.Client(
+                    peername=("127.0.0.1", 53793),
+                    sockname=("0.0.0.0", 443),
+                    transport_protocol="udp",
+                    timestamp_start=1605699329,
+                ),
+                tctx.options,
+            )
+            ctx.server.address = ("http3.is", 443)
+
+            entry = ta.get_cert(ctx)
+            ips = entry.cert.altnames.get_values_for_type(x509.IPAddress)
+            assert ipaddress.IPv4Address("127.0.0.1") in ips
+            assert ipaddress.IPv4Address("0.0.0.0") not in ips
+
+            tls_start = quic.QuicTlsData(ctx.client, context=ctx)
+            ta.quic_start_client(tls_start)
+            assert tls_start.settings is not None
+            tls_start.settings.alpn_protocols = ["h3"]
+            tssl_server = test_quic.SSLTest(
+                server_side=True, settings=tls_start.settings
+            )
+            ca_file = tmp_path / "ca.pem"
+            ca_file.write_bytes(ta.certstore.default_ca.to_pem())
+            client_settings = quic.QuicTlsSettings(
+                alpn_protocols=["h3"],
+                ca_file=str(ca_file),
+                verify_mode=ssl.CERT_REQUIRED,
+            )
+            tssl_client = test_quic.SSLTest(sni="127.0.0.1", settings=client_settings)
+            assert self.quic_do_handshake(tssl_client, tssl_server)
+            san = tssl_client.quic.tls._peer_certificate.extensions.get_extension_for_class(
+                x509.SubjectAlternativeName
+            )
+            handshake_ips = san.value.get_values_for_type(x509.IPAddress)
+            assert ipaddress.IPv4Address("127.0.0.1") in handshake_ips
+            assert ipaddress.IPv4Address("0.0.0.0") not in handshake_ips
+
+    def test_get_cert_wildcard_ipv6(self, monkeypatch):
+        ta = tlsconfig.TlsConfig()
+        with taddons.context(ta) as tctx:
+            ta.configure(["confdir"])
+            called_with = []
+
+            def fake_get_local_ip6(reachable: str) -> str:
+                called_with.append(reachable)
+                return "::1"
+
+            monkeypatch.setattr(local_ip, "get_local_ip6", fake_get_local_ip6)
+            ctx = context.Context(
+                connection.Client(
+                    peername=("::1", 53793),
+                    sockname=("::", 443),
+                    transport_protocol="udp",
+                    timestamp_start=1605699329,
+                ),
+                tctx.options,
+            )
+
+            entry = ta.get_cert(ctx)
+            assert called_with == ["::1"]
+            assert entry.cert.altnames.get_values_for_type(x509.IPAddress) == [
+                ipaddress.IPv6Address("::1")
+            ]
+
+    def test_get_cert_wildcard_ipv4_mapped_ipv6(self, monkeypatch):
+        ta = tlsconfig.TlsConfig()
+        with taddons.context(ta) as tctx:
+            ta.configure(["confdir"])
+            called_with = []
+
+            def fake_get_local_ip(reachable: str) -> str:
+                called_with.append(reachable)
+                return "127.0.0.1"
+
+            monkeypatch.setattr(local_ip, "get_local_ip", fake_get_local_ip)
+            ctx = context.Context(
+                connection.Client(
+                    peername=("::ffff:127.0.0.1", 53793),
+                    sockname=("::", 443),
+                    transport_protocol="udp",
+                    timestamp_start=1605699329,
+                ),
+                tctx.options,
+            )
+
+            entry = ta.get_cert(ctx)
+            assert called_with == ["127.0.0.1"]
+            assert entry.cert.altnames.get_values_for_type(x509.IPAddress) == [
+                ipaddress.IPv4Address("127.0.0.1")
+            ]
+
+    def test_get_cert_wildcard_fallbacks_and_sni_precedence(self, monkeypatch):
+        ta = tlsconfig.TlsConfig()
+        with taddons.context(ta) as tctx:
+            ta.configure(["confdir"])
+
+            # local_ip returns None -> falls back to original unspecified sockname
+            monkeypatch.setattr(local_ip, "get_local_ip", lambda reachable: None)
+            ctx_none = context.Context(
+                connection.Client(
+                    peername=("127.0.0.1", 53793),
+                    sockname=("0.0.0.0", 443),
+                    transport_protocol="udp",
+                    timestamp_start=1605699329,
+                ),
+                tctx.options,
+            )
+            assert ta.get_cert(ctx_none).cert.altnames.get_values_for_type(
+                x509.IPAddress
+            ) == [ipaddress.IPv4Address("0.0.0.0")]
+
+            # non-IP sockname -> returned directly without raising
+            ctx_non_ip_sock = context.Context(
+                connection.Client(
+                    peername=("127.0.0.1", 53793),
+                    sockname=("localhost", 443),
+                    transport_protocol="udp",
+                    timestamp_start=1605699329,
+                ),
+                tctx.options,
+            )
+            assert ta.get_cert(ctx_non_ip_sock).cert.altnames.get_values_for_type(
+                x509.DNSName
+            ) == ["localhost"]
+
+            # non-IP peername with wildcard sockname -> falls back cleanly
+            ctx_non_ip_peer = context.Context(
+                connection.Client(
+                    peername=("client", 53793),
+                    sockname=("0.0.0.0", 443),
+                    transport_protocol="udp",
+                    timestamp_start=1605699329,
+                ),
+                tctx.options,
+            )
+            assert ta.get_cert(ctx_non_ip_peer).cert.altnames.get_values_for_type(
+                x509.IPAddress
+            ) == [ipaddress.IPv4Address("0.0.0.0")]
+
+            # explicit SNI still takes precedence over wildcard sockname
+            ctx_sni = context.Context(
+                connection.Client(
+                    peername=("127.0.0.1", 53793),
+                    sockname=("0.0.0.0", 443),
+                    transport_protocol="udp",
+                    sni="example.test",
+                    timestamp_start=1605699329,
+                ),
+                tctx.options,
+            )
+            entry_sni = ta.get_cert(ctx_sni)
+            assert entry_sni.cert.altnames.get_values_for_type(x509.DNSName) == [
+                "example.test"
+            ]
+            assert entry_sni.cert.altnames.get_values_for_type(x509.IPAddress) == []
 
     @pytest.mark.parametrize(
         ["opts", "trusted_root"],
