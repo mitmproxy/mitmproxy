@@ -37,6 +37,7 @@
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 - Fix HAR exports reporting the compressed size of a response as `content.size`. It is now the size
   of the uncompressed content.
+  ([#8789](https://github.com/mitmproxy/mitmproxy/pull/8789), @ahad-hossin)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
