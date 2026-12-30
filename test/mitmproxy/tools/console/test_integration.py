@@ -25,3 +25,17 @@ def test_replay_count(console):
 def test_command_returning_empty_list(console):
     console.type(":cut @all request.host<enter>")
     assert "Data viewer" in console.screen_contents()
+
+
+def test_grideditor_save_writes_edits(tmp_path):
+    from unittest import mock
+
+    from mitmproxy.tools.console.consoleaddons import ConsoleAddon
+
+    addon = ConsoleAddon(mock.Mock())
+    editor = mock.Mock(value=[[b"old"]])
+    editor.walker.lst = [[[b"new"], set()], [[b""], set()]]
+    addon._grideditor = lambda: editor
+    path = tmp_path / "out.csv"
+    addon.grideditor_save(str(path))
+    assert path.read_text() == "new\n"
