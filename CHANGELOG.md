@@ -8,6 +8,7 @@
 ## Unreleased: mitmproxy next
 
 - Fix `cut.save` emptying the target file when the cut spec is invalid.
+  ([#8797](https://github.com/mitmproxy/mitmproxy/pull/8797), @DagaVedant)
 - Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
   ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.
