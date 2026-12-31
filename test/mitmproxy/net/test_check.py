@@ -33,6 +33,11 @@ def test_is_valid_host():
     assert not check.is_valid_host(b"@.example.com")
     assert not check.is_valid_host(b"!.example.com")
 
+    # A trailing newline is not part of a valid label
+    assert not check.is_valid_host(b"example.com\n")
+    assert not check.is_valid_host(b"example\n.com")
+    assert not check.is_valid_host("example.com\n")
+
     # Every label must be between 1 and 63 chars
     assert not check.is_valid_host(b".tld")
     assert check.is_valid_host(b"x" * 1 + b".tld")
