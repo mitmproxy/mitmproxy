@@ -732,3 +732,13 @@ def test_websocket_filter():
     f.websocket.messages[-1].content = b"needle"
     v.websocket_message(f)
     assert len(v) == 1
+
+
+def test_websocket_end():
+    v = view.View()
+    v.set_filter(flowfilter.parse("~b needle"))
+    f = tflow.twebsocketflow()
+    v.requestheaders(f)
+    f.websocket.messages[-1].content = b"needle"
+    v.websocket_end(f)
+    assert len(v) == 1
