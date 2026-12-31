@@ -13,6 +13,7 @@
   ([#8799](https://github.com/mitmproxy/mitmproxy/pull/8799), @RahifMansoor)
 - Fix `block_list` accepting status codes that are not three digits, which produced an invalid
   HTTP status line. Such values are now rejected when the option is configured.
+  ([#8803](https://github.com/mitmproxy/mitmproxy/pull/8803), @AdityaxDeore)
 - Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
   ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.
