@@ -267,7 +267,6 @@ export default class FilterInput extends Component<
         return (
             <div
                 className={classnames("filter-input icon-input", {
-                    // The committed filter (prop) is what affects the flow list, not the draft being typed.
                     "is-active": !!this.props.value,
                     "has-error":
                         validation.status === "invalid" ||
