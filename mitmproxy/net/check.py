@@ -5,7 +5,7 @@ from typing import AnyStr
 # Allow underscore in host name
 # Note: This could be a DNS label, a hostname, a FQDN, or an IP
 
-_label_valid = re.compile(rb"[A-Z\d\-_]{1,63}$", re.IGNORECASE)
+_label_valid = re.compile(rb"[A-Z\d\-_]{1,63}\Z", re.IGNORECASE)
 
 
 def is_valid_host(host: AnyStr) -> bool:

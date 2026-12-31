@@ -8,6 +8,10 @@
 ## Unreleased: mitmproxy next
 
 - Fix `cut.save` emptying the target file when the cut spec is invalid.
+- Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
+  ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
+- mitmweb: Add a main landmark for screen reader navigation.
+  ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)

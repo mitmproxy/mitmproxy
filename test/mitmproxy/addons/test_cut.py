@@ -136,6 +136,18 @@ def test_cut_save(tmpdir):
         assert qr(f).splitlines() == [b"GET,b'content'", b"GET,b'content'"]
 
 
+def test_cut_save_non_utf8(tmp_path):
+    f = tmp_path / "path"
+    flow = tflow.tflow()
+    flow.request.data.path = b"/\xff"
+    c = cut.Cut()
+    with taddons.context(c):
+        c.save([flow], ["request.path"], str(f))
+        assert f.read_bytes() == b"/\xff"
+        c.save([flow, flow], ["request.path"], str(f))
+        assert f.read_bytes().splitlines() == [b"/\xff", b"/\xff"]
+
+
 @pytest.mark.parametrize(
     "exception, log_message",
     [

@@ -123,19 +123,23 @@ class Cut:
         try:
             if len(cuts) == 1 and len(flows) == 1:
                 v = extract(cuts[0], flows[0])
+                # encode before opening, so that an error cannot empty the file
+                if isinstance(v, str):
+                    v = v.encode("utf8", "surrogateescape")
                 with open(path, "ab" if append else "wb") as fp:
                     if fp.tell() > 0:
                         # We're appending to a file that already exists and has content
                         fp.write(b"\n")
-                    if isinstance(v, bytes):
-                        fp.write(v)
-                    else:
-                        fp.write(v.encode("utf8"))
+                    fp.write(v)
                 logger.log(ALERT, "Saved single cut.")
             else:
                 rows = [[extract_str(c, f) for c in cuts] for f in flows]
                 with open(
-                    path, "a" if append else "w", newline="", encoding="utf8"
+                    path,
+                    "a" if append else "w",
+                    newline="",
+                    encoding="utf8",
+                    errors="surrogateescape",
                 ) as tfp:
                     csv.writer(tfp).writerows(rows)
                 logger.log(
