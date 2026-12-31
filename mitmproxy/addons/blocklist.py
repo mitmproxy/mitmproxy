@@ -31,6 +31,8 @@ def parse_spec(option: str) -> BlockSpec:
         status_code = int(status)
     except ValueError:
         raise ValueError(f"Invalid HTTP status code: {status}")
+    if not 100 <= status_code <= 999:
+        raise ValueError(f"Invalid HTTP status code: {status}")
     flow_filter = flowfilter.parse(flow_patt)
 
     return BlockSpec(matches=flow_filter, status_code=status_code)
