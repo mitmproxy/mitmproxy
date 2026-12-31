@@ -1,3 +1,6 @@
+from mitmproxy.test import tflow
+
+
 def test_integration(tdata, console):
     console.type(
         f":view.flows.load {tdata.path('mitmproxy/data/dumpfile-7.mitm')}<enter>"
@@ -27,15 +30,18 @@ def test_command_returning_empty_list(console):
     assert "Data viewer" in console.screen_contents()
 
 
-def test_grideditor_save_writes_edits(tmp_path):
-    from unittest import mock
+def test_grideditor_save_writes_edits(console, tmp_path):
+    f = tflow.tflow()
+    f.request.headers.clear()
+    f.request.headers["keep"] = "1"
+    f.request.headers["drop"] = "2"
+    console.view.add([f])
+    console.type("<enter>")
+    console.commands.execute("console.edit.focus request-headers")
 
-    from mitmproxy.tools.console.consoleaddons import ConsoleAddon
+    console.type("<down>d")  # delete the "drop" row
+    console.type("anew<tab>3<esc>")  # add a row and fill both cells
 
-    addon = ConsoleAddon(mock.Mock())
-    editor = mock.Mock(value=[[b"old"]])
-    editor.walker.lst = [[[b"new"], set()], [[b""], set()]]
-    addon._grideditor = lambda: editor
     path = tmp_path / "out.csv"
-    addon.grideditor_save(str(path))
-    assert path.read_text() == "new\n"
+    console.commands.execute(f"console.grideditor.save {path}")
+    assert path.read_text() == "keep,1\nnew,3\n"
