@@ -9,6 +9,8 @@
 
 - Include the required content size and MIME type in HAR exports for flows without a response.
   ([#8799](https://github.com/mitmproxy/mitmproxy/pull/8799), @RahifMansoor)
+- Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
+  ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.
   ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
