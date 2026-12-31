@@ -10,12 +10,18 @@
 - Document that the standalone binaries do not include the full Python standard library, and link
   directly to the PyPI installation instructions when an addon import fails, also on Python 3.15.
   ([#8670](https://github.com/mitmproxy/mitmproxy/pull/8670), @ZainnQureshii)
+- Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
+  ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
+- mitmweb: Add a main landmark for screen reader navigation.
+  ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
 - Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
   with a zero. The name was shorter than the 8 digits Android expects.
   ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
+- Fix the `view.order` command returning an empty string until the order has been changed.
+  ([#8755](https://github.com/mitmproxy/mitmproxy/pull/8755), @DagaVedant)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
@@ -26,6 +32,16 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
+  list order is reversed.
+  ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
+- Console: Fix a crash when a command returns an empty list, such as `cut` with a filter that matches
+  no flows.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Console: Fix a crash when editing a TCP, UDP or WebSocket flow that has no messages yet.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
+  ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
