@@ -7,6 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix `WSGIApp` and `ASGIApp` passing a double-percent-encoded path to the hosted app.
+  The ASGI scope now carries the decoded `path`, the raw path bytes without the query string
+  as `raw_path`, and the raw query as `query_string`.
+  ([#8781](https://github.com/mitmproxy/mitmproxy/pull/8781), @llnzfr)
 - Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
   ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.
