@@ -8,8 +8,12 @@
 ## Unreleased: mitmproxy next
 
 - Fix flow filters rejecting escaped parentheses in unquoted regexes, so that
-  e.g. `~u \.sign\(` can be entered interactively.
+  e.g. `~u \\.sign\\(` can be entered interactively.
   ([#8727](https://github.com/mitmproxy/mitmproxy/pull/8727), @DhyeyPatel007)
+- Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
+  ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
+- mitmweb: Add a main landmark for screen reader navigation.
+  ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
@@ -28,6 +32,16 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
+  list order is reversed.
+  ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
+- Console: Fix a crash when a command returns an empty list, such as `cut` with a filter that matches
+  no flows.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Console: Fix a crash when editing a TCP, UDP or WebSocket flow that has no messages yet.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
+  ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
