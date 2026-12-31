@@ -11,6 +11,9 @@
   ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.
   ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
+- Fix modified WebSocket text messages longer than 4000 bytes getting corrupted when a multi-byte
+  character was split across fragments.
+  ([#8798](https://github.com/mitmproxy/mitmproxy/issues/8798))
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)

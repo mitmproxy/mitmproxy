@@ -468,6 +468,16 @@ class TestFragmentizer:
             wsproto.events.BytesMessage(b"ar", message_finished=True),
         ]
 
+    def test_rechunk_text_multibyte(self):
+        content = ("a" + "\u00e9" * 3000).encode()
+        f = websocket.Fragmentizer([b"foo"], True)
+        messages = list(f(content))
+        assert len(messages) > 1
+        assert "".join(m.data for m in messages) == content.decode()
+        assert [m.message_finished for m in messages] == [False] * (
+            len(messages) - 1
+        ) + [True]
+
 
 def test_inject_message(ws_testdata):
     tctx, playbook, flow = ws_testdata
