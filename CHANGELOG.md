@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
 - mitmweb: Add a main landmark for screen reader navigation.
   ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
