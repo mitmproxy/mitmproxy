@@ -39,6 +39,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Report HTTP/2 flows as `HTTP/2` instead of `HTTP/2.0`. `HTTP/2.0` is still accepted by `is_http2`
+  for flows recorded with older versions.
+  ([#8780](https://github.com/mitmproxy/mitmproxy/pull/8780), @exploitbey)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

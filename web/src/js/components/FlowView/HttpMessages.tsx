@@ -99,22 +99,23 @@ function ResponseLine({ flow }: ResponseLineProps) {
                 isValid={(code) => /^\d+$/.test(code)}
                 selectAllOnClick={true}
             />
-            {flow.response.http_version !== "HTTP/2.0" && (
-                <>
-                    &nbsp;
-                    <ValueEditor
-                        content={flow.response.reason}
-                        onEditDone={(reason) =>
-                            dispatch(
-                                flowActions.update(flow, {
-                                    response: { reason },
-                                }),
-                            )
-                        }
-                        selectAllOnClick={true}
-                    />
-                </>
-            )}
+            {flow.response.http_version !== "HTTP/2" &&
+                flow.response.http_version !== "HTTP/2.0" && (
+                    <>
+                        &nbsp;
+                        <ValueEditor
+                            content={flow.response.reason}
+                            onEditDone={(reason) =>
+                                dispatch(
+                                    flowActions.update(flow, {
+                                        response: { reason },
+                                    }),
+                                )
+                            }
+                            selectAllOnClick={true}
+                        />
+                    </>
+                )}
         </div>
     );
 }

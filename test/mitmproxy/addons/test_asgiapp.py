@@ -8,6 +8,8 @@ from mitmproxy.addons import asgiapp
 from mitmproxy.addons import next_layer
 from mitmproxy.addons.proxyserver import Proxyserver
 from mitmproxy.test import taddons
+from mitmproxy.test import tflow
+from mitmproxy.test import tutils
 
 tapp = flask.Flask(__name__)
 
@@ -123,3 +125,9 @@ async def test_asgi_full(caplog):
 
         tctx.configure(ps, server=False)
         assert await ps.setup_servers()
+
+
+def test_make_scope_http2():
+    for version in (b"HTTP/2", b"HTTP/2.0"):
+        flow = tflow.tflow(req=tutils.treq(http_version=version))
+        assert asgiapp.make_scope(flow)["http_version"] == "2"
