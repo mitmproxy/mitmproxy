@@ -29,6 +29,7 @@ from mitmproxy.utils import arg_check
             "--wfile is deprecated.\nPlease use `--save-stream-file` instead.",
         ),
         (["--eventlog"], "--eventlog has been removed."),
+        ([""], ""),
         (
             ["--nonanonymous"],
             "--nonanonymous is deprecated.\n"

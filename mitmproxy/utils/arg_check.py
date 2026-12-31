@@ -131,7 +131,7 @@ def check():
                 "for LDAP authentication.".format(option)
             )
 
-    for option in REPLACED.splitlines():
+    for option in REPLACED.split():
         if option in args:
             r = REPLACEMENTS.get(option)
             if isinstance(r, list):
@@ -144,7 +144,7 @@ def check():
                 )
             )
 
-    for option in DEPRECATED.splitlines():
+    for option in DEPRECATED.split():
         if option in args:
             print(
                 "{} is deprecated.\n"
