@@ -223,8 +223,18 @@ body.resizing-columns {
         line-height: inherit;
     }
 
+    // Each column sets its default width in --col-width; columns without one, such as path, stay flexible.
+    // The first column, whichever it is, also carries the edge padding its cells get.
+    col {
+        width: var(--col-width);
+    }
+
+    col:first-child {
+        width: calc(var(--col-width) + @edge-padding);
+    }
+
     .col-tls {
-        width: 56px;
+        --col-width: 56px;
     }
 
     td.col-tls {
@@ -235,13 +245,13 @@ body.resizing-columns {
         }
     }
 
-    // Five digits, plus a little room so rounding never cuts the last one off. The column picker puts it first, so it carries the edge padding.
+    // Five digits, plus a little room so rounding never cuts the last one off.
     .col-index {
-        width: calc(5ch + 2px + @edge-padding + @cell-padding);
+        --col-width: calc(5ch + 2px + @cell-padding);
     }
 
     .col-icon {
-        width: 56px;
+        --col-width: 56px;
     }
 
     td.col-icon {
@@ -273,31 +283,31 @@ body.resizing-columns {
     }
 
     .col-method {
-        width: 72px;
+        --col-width: 72px;
     }
 
     .col-version {
-        width: 80px;
+        --col-width: 80px;
     }
 
     .col-status {
-        width: 64px;
+        --col-width: 64px;
     }
 
     .col-size {
-        width: 76px;
+        --col-width: 76px;
     }
 
     .col-time {
-        width: 60px;
+        --col-width: 60px;
     }
 
     .col-timestamp {
-        width: 190px;
+        --col-width: 190px;
     }
 
     .col-comment {
-        width: 150px;
+        --col-width: 150px;
     }
 
     col.col-quickactions {
