@@ -439,3 +439,73 @@ def test_server_playback_response_deleted():
         f1.response = f2.response = None
         assert not sp.next_flow(f1)
         assert not sp.flowmap
+
+
+def test_server_playback_closest():
+    s = serverplayback.ServerPlayback()
+    with taddons.context(s) as tctx:
+        tctx.configure(s, server_replay_extra="closest")
+
+        items = tflow.tflow()
+        items.request.path = "/api/items?page=1"
+        items.response = mitmproxy.test.tutils.tresp(content=b"items-page-1")
+
+        orders = tflow.tflow()
+        orders.request.path = "/api/orders?page=1"
+        orders.response = mitmproxy.test.tutils.tresp(content=b"orders-page-1")
+
+        post_items = tflow.tflow()
+        post_items.request.method = "POST"
+        post_items.request.path = "/api/items?page=2"
+        post_items.response = mitmproxy.test.tutils.tresp(content=b"post-items")
+
+        s.load_flows([items, orders, post_items])
+
+        req = tflow.tflow()
+        req.request.path = "/api/items?page=2"
+        s.request(req)
+        assert req.response
+        assert req.response.content == b"items-page-1"
+        assert req.is_replay == "response"
+        assert s.count() == 2
+
+
+def test_server_playback_closest_reuse():
+    s = serverplayback.ServerPlayback()
+    with taddons.context(s) as tctx:
+        tctx.configure(s, server_replay_extra="closest", server_replay_reuse=True)
+
+        recorded = tflow.tflow()
+        recorded.request.path = "/v1/users/10"
+        recorded.response = mitmproxy.test.tutils.tresp(content=b"user-10")
+
+        no_resp = tflow.tflow()
+        no_resp.request.path = "/v1/users/11"
+        no_resp.response = None
+
+        s.load_flows([no_resp, recorded])
+
+        req = tflow.tflow()
+        req.request.path = "/v1/users/12"
+        s.request(req)
+        assert req.response
+        assert req.response.content == b"user-10"
+        assert s.count() == 2
+
+
+def test_server_playback_closest_no_response():
+    s = serverplayback.ServerPlayback()
+    with taddons.context(s) as tctx:
+        tctx.configure(s, server_replay_extra="closest")
+
+        no_resp = tflow.tflow()
+        no_resp.request.path = "/v1/users/10"
+        no_resp.response = None
+
+        s.load_flows([no_resp])
+
+        req = tflow.tflow()
+        req.request.path = "/v1/users/12"
+        s.request(req)
+        assert req.response is None
+        assert s.closest_flow(req) is None
