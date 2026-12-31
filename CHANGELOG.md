@@ -39,6 +39,8 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix `Client.mitmcert` always being `None`. It now holds the certificate mitmproxy presented to the client.
+  ([#8539](https://github.com/mitmproxy/mitmproxy/pull/8539), @junkerderprovinz)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
