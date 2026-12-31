@@ -10,6 +10,10 @@
 - Reject negative `body_size_limit` and `stream_large_bodies` values instead of
   accepting them and then treating every body as over the limit.
   ([#8785](https://github.com/mitmproxy/mitmproxy/pull/8785), @DhyeyPatel007)
+- Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
+  ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
+- mitmweb: Add a main landmark for screen reader navigation.
+  ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
