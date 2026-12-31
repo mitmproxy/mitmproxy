@@ -85,7 +85,7 @@ class NTLMUpstreamAuth:
             flow = extract_flow_from_context(context)
             if not flow:
                 logging.error("failed to build connect flow")
-                raise
+                raise RuntimeError("failed to build connect flow")
             flow.request.content = b""  # we should send empty content for handshake
             header_name, header_value = connect_header
             flow.request.headers.add(header_name, header_value)
