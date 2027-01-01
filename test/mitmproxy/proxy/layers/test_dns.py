@@ -11,7 +11,10 @@ from ..tutils import Placeholder
 from ..tutils import Playbook
 from ..tutils import reply
 from mitmproxy.dns import DNSFlow
+from mitmproxy.dns import DNSMessage
+from mitmproxy.dns import ResourceRecord
 from mitmproxy.net.dns import response_codes
+from mitmproxy.net.dns import types
 from mitmproxy.proxy.commands import CloseConnection
 from mitmproxy.proxy.commands import Log
 from mitmproxy.proxy.commands import OpenConnection
@@ -478,3 +481,62 @@ def test_invalid_tcp_message_length(tctx):
         << CloseConnection(tctx.client)
         >> ConnectionClosed(tctx.client)
     )
+
+
+@pytest.mark.parametrize("transport_protocol", ["tcp", "udp"])
+def test_oversized_name(tctx, transport_protocol):
+    """A small message must not expand into a large one by repeatedly pointing to an oversized name."""
+    tctx.client.transport_protocol = transport_protocol
+    tctx.server.transport_protocol = transport_protocol
+
+    count = 1000
+    name = (b"\x3f" + b"a" * 63) * 200 + b"\x00"
+    data = (
+        struct.pack("!HHHHHH", 42, 0x0100, count, 0, 0, 0)
+        + name
+        + struct.pack("!HH", 1, 1)
+        + struct.pack("!HHH", 0xC00C, 1, 1) * (count - 1)
+    )
+    if transport_protocol == "tcp":
+        data = struct.pack("!H", len(data)) + data
+
+    assert (
+        Playbook(dns.DNSLayer(tctx))
+        >> DataReceived(tctx.client, data)
+        << Log(
+            "Client(client:1234, state=open) sent an invalid message: "
+            "question #0: unpack encountered a domain name longer than 255 bytes"
+        )
+        << CloseConnection(tctx.client)
+        >> ConnectionClosed(tctx.client)
+    )
+
+
+@pytest.mark.parametrize("transport_protocol", ["tcp", "udp"])
+def test_long_pointer_chain(tctx, transport_protocol):
+    """Long chains of compression pointers must not crash the layer with a RecursionError."""
+    tctx.client.transport_protocol = transport_protocol
+    tctx.server.transport_protocol = transport_protocol
+
+    # The first record's data is a chain of pointers, the second record's name is its end.
+    start = DNSMessage.HEADER.size + 1 + ResourceRecord.HEADER.size
+    pointers = [0xC000 | (start + 2 * i) for i in range(1200)]
+    data = (
+        DNSMessage.HEADER.pack(42, 0x0100, 0, 0, 0, 2)
+        + b"\x00"
+        + ResourceRecord.HEADER.pack(types.OPT, 1, 0, 2 * len(pointers))
+        + b"\x00\x00"
+        + struct.pack(f"!{len(pointers)}H", *pointers)
+        + ResourceRecord.HEADER.pack(types.A, 1, 0, 4)
+        + b"\x01\x02\x03\x04"
+    )
+    if transport_protocol == "tcp":
+        data = struct.pack("!H", len(data)) + data
+
+    f = Placeholder(DNSFlow)
+    assert (
+        Playbook(dns.DNSLayer(tctx))
+        >> DataReceived(tctx.client, data)
+        << dns.DnsRequestHook(f)
+    )
+    assert [rr.name for rr in f().request.additionals] == ["", ""]
