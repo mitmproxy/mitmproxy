@@ -180,6 +180,7 @@ class Http2Connection(HttpConnection):
                                 | ErrorCode.DESTINATION_UNKNOWN
                                 | ErrorCode.REQUEST_VALIDATION_FAILED
                                 | ErrorCode.RESPONSE_VALIDATION_FAILED
+                                | ErrorCode.CONNECTION_LOST
                             ):
                                 error_code = h2.errors.ErrorCodes.INTERNAL_ERROR
                             case other:  # pragma: no cover
@@ -261,7 +262,7 @@ class Http2Connection(HttpConnection):
                     case h2.errors.ErrorCodes.HTTP_1_1_REQUIRED:
                         err_code = ErrorCode.HTTP_1_1_REQUIRED
                     case _:
-                        err_code = self.ReceiveProtocolError.code
+                        err_code = ErrorCode.CONNECTION_LOST
                 yield ReceiveHttp(
                     self.ReceiveProtocolError(
                         event.stream_id,
@@ -319,16 +320,14 @@ class Http2Connection(HttpConnection):
         yield Log(f"{human.format_address(self.conn.peername)}: {message}")
         self.h2_conn.close_connection(error_code, message.encode())
         yield SendData(self.conn, self.h2_conn.data_to_send())
-        yield from self.close_connection(message)
+        yield from self.close_connection(message, self.ReceiveProtocolError.code)
 
-    def close_connection(self, msg: str) -> CommandGenerator[None]:
+    def close_connection(
+        self, msg: str, code: ErrorCode = ErrorCode.CONNECTION_LOST
+    ) -> CommandGenerator[None]:
         yield CloseConnection(self.conn)
         for stream_id in self.streams:
-            yield ReceiveHttp(
-                self.ReceiveProtocolError(
-                    stream_id, msg, self.ReceiveProtocolError.code
-                )
-            )
+            yield ReceiveHttp(self.ReceiveProtocolError(stream_id, msg, code))
         self.streams.clear()
         self._handle_event = self.done  # type: ignore
 
