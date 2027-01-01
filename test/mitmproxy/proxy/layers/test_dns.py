@@ -1,3 +1,4 @@
+import ipaddress
 import struct
 import time
 
@@ -11,7 +12,11 @@ from ..tutils import Placeholder
 from ..tutils import Playbook
 from ..tutils import reply
 from mitmproxy.dns import DNSFlow
+from mitmproxy.dns import Question
+from mitmproxy.dns import ResourceRecord
+from mitmproxy.net.dns import classes
 from mitmproxy.net.dns import response_codes
+from mitmproxy.net.dns import types
 from mitmproxy.proxy.commands import CloseConnection
 from mitmproxy.proxy.commands import Log
 from mitmproxy.proxy.commands import OpenConnection
@@ -330,6 +335,90 @@ def test_reverse_with_query_resend(tctx, transport_protocol):
     resp.timestamp = f().response.timestamp
     assert f().request == req2
     assert f().response == resp
+
+
+@pytest.mark.parametrize("transport_protocol", ["tcp", "udp"])
+def test_reverse_with_reused_id(tctx, transport_protocol):
+    """A new query may reuse the ID of a query that has already been answered."""
+    tctx.client.transport_protocol = transport_protocol
+    tctx.server.transport_protocol = transport_protocol
+
+    f1 = Placeholder(DNSFlow)
+    f2 = Placeholder(DNSFlow)
+    layer = dns.DNSLayer(tctx)
+    layer.context.server.address = ("8.8.8.8", 53)
+
+    req1 = tdnsreq()
+    resp1 = tdnsresp()
+    req2 = tdnsreq(questions=[Question("example.org", types.A, classes.IN)])
+    resp2 = req2.succeed(
+        [ResourceRecord.A("example.org", ipaddress.IPv4Address("192.0.2.1"))]
+    )
+
+    assert (
+        Playbook(layer)
+        >> DataReceived(tctx.client, dns.pack_message(req1, transport_protocol))
+        << dns.DnsRequestHook(f1)
+        >> reply()
+        << OpenConnection(tctx.server)
+        >> reply(None)
+        << SendData(tctx.server, dns.pack_message(req1, transport_protocol))
+        >> DataReceived(tctx.server, dns.pack_message(resp1, transport_protocol))
+        << dns.DnsResponseHook(f1)
+        >> reply()
+        << SendData(tctx.client, dns.pack_message(resp1, transport_protocol))
+        >> DataReceived(tctx.client, dns.pack_message(req2, transport_protocol))
+        << dns.DnsRequestHook(f2)
+        >> reply()
+        << SendData(tctx.server, dns.pack_message(req2, transport_protocol))
+        >> DataReceived(tctx.server, dns.pack_message(resp2, transport_protocol))
+        << dns.DnsResponseHook(f2)
+        >> reply()
+        << SendData(tctx.client, dns.pack_message(resp2, transport_protocol))
+        >> ConnectionClosed(tctx.client)
+        << CloseConnection(tctx.server)
+        << None
+    )
+    assert f1() is not f2()
+    assert f1().request.questions == req1.questions
+    assert f1().response.answers == resp1.answers
+    assert f2().request.questions == req2.questions
+    assert f2().response.answers == resp2.answers
+    assert not f1().live
+    assert not f2().live
+
+
+def test_reverse_retry_after_error(tctx):
+    """A query is sent upstream again if the client retries it after an error."""
+    f1 = Placeholder(DNSFlow)
+    f2 = Placeholder(DNSFlow)
+    layer = dns.DNSLayer(tctx)
+    layer.context.server.address = ("8.8.8.8", 53)
+
+    req = tdnsreq()
+
+    assert (
+        Playbook(layer)
+        >> DataReceived(tctx.client, dns.pack_message(req, "tcp"))
+        << dns.DnsRequestHook(f1)
+        >> reply()
+        << OpenConnection(tctx.server)
+        >> reply("Connection refused")
+        << dns.DnsErrorHook(f1)
+        >> reply()
+        << SendData(
+            tctx.client, dns.pack_message(req.fail(response_codes.SERVFAIL), "tcp")
+        )
+        >> DataReceived(tctx.client, dns.pack_message(req, "tcp"))
+        << dns.DnsRequestHook(f2)
+        >> reply()
+        << OpenConnection(tctx.server)
+        >> reply(None)
+        << SendData(tctx.server, dns.pack_message(req, "tcp"))
+    )
+    assert f1().error
+    assert not f1().live
+    assert not f2().error
 
 
 def test_tcp_message_over_multiple_events(tctx):

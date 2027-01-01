@@ -160,9 +160,13 @@ class DNSLayer(layer.Layer):
                 self._handle_event = self.state_done
             else:
                 for msg in msgs:
-                    try:
-                        flow = self.flows[msg.id]
-                    except KeyError:
+                    flow = self.flows.get(msg.id)
+                    if from_client and flow and (flow.response or flow.error):
+                        # The previous query with this ID is done, so this is a new query
+                        # and not a retransmission.
+                        flow.live = False
+                        flow = None
+                    if flow is None:
                         flow = dns.DNSFlow(
                             self.context.client, self.context.server, live=True
                         )
