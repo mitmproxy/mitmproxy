@@ -43,6 +43,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- mitmweb: Text and number fields in the Options editor now apply on blur or Enter instead of on every keystroke,
+  so `save_stream_file` no longer creates an empty file for every prefix of the typed path.
+  ([#7655](https://github.com/mitmproxy/mitmproxy/issues/7655), @Cassian433)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
