@@ -158,6 +158,15 @@ def test_request_post_data(method, body):
         assert entry["request"]["postData"]["text"] == body.decode()
 
 
+@pytest.mark.parametrize("error", [False, True])
+def test_content_without_response(error):
+    flow = tflow.tflow(err=error)
+    response = SaveHar().flow_entry(flow, set())["response"]
+
+    assert response["content"] == {"size": 0, "mimeType": ""}
+    assert response["bodySize"] == -1
+
+
 def test_binary_content():
     resp_content = SaveHar().make_har(
         [tflow.tflow(resp=tutils.tresp(content=b"foo" + b"\xff" * 10))]
