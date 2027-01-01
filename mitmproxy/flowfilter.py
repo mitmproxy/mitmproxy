@@ -747,7 +747,9 @@ def _make():
 
     # This is a bit of a hack to simulate Word(pyparsing_unicode.printables),
     # which has a horrible performance with len(pyparsing.pyparsing_unicode.printables) == 1114060
-    unicode_words = pp.CharsNotIn("()~'\"" + pp.ParserElement.DEFAULT_WHITE_CHARS)
+    # Bare parentheses are reserved for grouping, but escaped parentheses
+    # (\( and \)) are part of the regex, so that e.g. ~u \.sign\( works.
+    unicode_words = pp.Regex(r"(?:\\[()]|[^()~'\"\s])+")
     unicode_words.skipWhitespace = True
     regex = (
         unicode_words

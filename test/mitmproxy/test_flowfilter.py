@@ -63,6 +63,24 @@ class TestParsing:
         a = flowfilter.parse(r'~u "foo \'bar"')
         assert a.expr == "foo 'bar"
 
+    def test_escaped_parentheses(self):
+        # Escaped parentheses are part of the regex, not grouping (#6688).
+        a = flowfilter.parse(r"~u \.sign\(")
+        assert a.expr == r"\.sign\("
+
+        a = flowfilter.parse(r"~b foo\(bar\)")
+        assert a.expr == r"foo\(bar\)"
+
+        a = flowfilter.parse(r"\(foo\)")
+        assert a.expr == r"\(foo\)"
+
+        # Escaped parentheses compose with grouping and operators.
+        a = flowfilter.parse(r"(~u foo\(bar\)) & ~s")
+        assert a.lst[0].expr == r"foo\(bar\)"
+
+        a = flowfilter.parse(r"~u foo\)bar ~s")
+        assert a.lst[0].expr == r"foo\)bar"
+
     def test_nesting(self):
         a = flowfilter.parse("(~u foobar & ~h voing)")
         assert a.lst[0].expr == "foobar"
