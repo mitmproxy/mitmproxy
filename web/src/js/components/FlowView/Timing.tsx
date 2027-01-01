@@ -9,12 +9,12 @@ export type TimeStampProps = {
 };
 
 export function TimeStamp({ t, deltaTo, title }: TimeStampProps) {
-    return t ? (
+    return t != null ? (
         <tr>
             <td>{title}:</td>
             <td>
                 {formatTimeStamp(t)}
-                {deltaTo && (
+                {deltaTo != null && (
                     <span className="text-muted">
                         ({formatTimeDelta(1000 * (t - deltaTo))})
                     </span>
@@ -103,7 +103,7 @@ export default function Timing({ flow }: { flow: Flow }) {
             <table className="timing-table">
                 <tbody>
                     {timestamps
-                        .filter((v): v is TimeStampProps => !!v.t)
+                        .filter((v): v is TimeStampProps => v.t != null)
                         .sort((a, b) => a.t - b.t)
                         .map(({ title, t, deltaTo }) => (
                             <TimeStamp

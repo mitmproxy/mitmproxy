@@ -1,6 +1,6 @@
 import * as React from "react";
 import FlowColumns from "../../../components/FlowTable/FlowColumns";
-import { TFlow, TTCPFlow } from "../../ducks/tutils";
+import { TFlow, TTCPFlow, TUDPFlow } from "../../ducks/tutils";
 import { render } from "../../test-utils";
 import type { Flow } from "../../../flow";
 
@@ -138,6 +138,70 @@ describe("Flowcolumns Components", () => {
         testFlowColumn(
             <FlowColumns.time flow={noResponseFlow} rowNumber={0} />,
         );
+    });
+
+    describe("timestamps", () => {
+        const renderCells = (flow: Flow) => {
+            const { container } = render(
+                <table>
+                    <tbody>
+                        <tr>
+                            <FlowColumns.timestamp flow={flow} rowNumber={0} />
+                            <FlowColumns.time flow={flow} rowNumber={0} />
+                        </tr>
+                    </tbody>
+                </table>,
+            );
+            return Array.from(container.querySelectorAll("td")).map(
+                (td) => td.textContent,
+            );
+        };
+
+        // The backend sends null for missing timestamps.
+        it.each([
+            ["zero start", 0, 1, "1970-01-01 00:00:00.000", "1s"],
+            ["zero start and end", 0, 0, "1970-01-01 00:00:00.000", "0ms"],
+            ["zero end", -1, 0, "1969-12-31 23:59:59.000", "1s"],
+            ["zero duration", 1, 1, "1970-01-01 00:00:01.000", "0ms"],
+            ["positive timestamps", 1, 4, "1970-01-01 00:00:01.000", "3s"],
+            ["undefined start", undefined, 1, "...", "..."],
+            ["null start", null, 1, "...", "..."],
+            ["undefined end", 0, undefined, "1970-01-01 00:00:00.000", "..."],
+            ["null end", 0, null, "1970-01-01 00:00:00.000", "..."],
+        ])("should render %s", (_, start, end, timestamp, time) => {
+            const flow = { ...TFlow(), websocket: undefined };
+            flow.request.timestamp_start = start as number;
+            flow.response.timestamp_end = end as number;
+            expect(renderCells(flow)).toEqual([timestamp, time]);
+        });
+
+        it("should render TCP and UDP flows with zero start", () => {
+            const tcpFlow = TTCPFlow();
+            tcpFlow.client_conn.timestamp_start = 0;
+            tcpFlow.server_conn!.timestamp_end = 2;
+            const udpFlow = TUDPFlow();
+            udpFlow.client_conn.timestamp_start = 0;
+            udpFlow.messages_meta.timestamp_last = 2;
+            for (const flow of [tcpFlow, udpFlow]) {
+                expect(renderCells(flow)).toEqual([
+                    "1970-01-01 00:00:00.000",
+                    "2s",
+                ]);
+            }
+        });
+
+        it("should render a flow without a response", () => {
+            const flow = {
+                ...TFlow(),
+                websocket: undefined,
+                response: undefined,
+            };
+            flow.request.timestamp_start = 0;
+            expect(renderCells(flow)).toEqual([
+                "1970-01-01 00:00:00.000",
+                "...",
+            ]);
+        });
     });
 
     it("should render CommentColumn", () => {

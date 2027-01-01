@@ -151,9 +151,9 @@ export function endTime(flow: Flow): number | undefined {
     switch (flow.type) {
         case "http":
             if (flow.websocket) {
-                if (flow.websocket.timestamp_end)
+                if (flow.websocket.timestamp_end != null)
                     return flow.websocket.timestamp_end;
-                if (flow.websocket.messages_meta.timestamp_last)
+                if (flow.websocket.messages_meta.timestamp_last != null)
                     return flow.websocket.messages_meta.timestamp_last;
             }
             if (flow.response) {
@@ -327,7 +327,8 @@ export const sortFunctions = {
     time: (flow: Flow) => {
         const start = startTime(flow);
         const end = endTime(flow);
-        return start && end && end - start;
+        // Unlike undefined, null can be ordered relative to numbers.
+        return start != null && end != null ? end - start : null;
     },
     timestamp: startTime,
     quickactions: () => 0,

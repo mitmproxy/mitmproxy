@@ -1,4 +1,5 @@
 import * as utils from "../../flow/utils";
+import { makeSort } from "../../ducks/flows";
 import { TFlow, TTCPFlow, TUDPFlow } from "../ducks/tutils";
 import { TDNSFlow, THTTPFlow } from "../ducks/_tflow";
 import type { HTTPFlow, HTTPHeader, HTTPMessage } from "../../flow";
@@ -117,6 +118,84 @@ it("should be possible to get an end time", () => {
     expect(utils.endTime(TTCPFlow())).toEqual(946681205);
     expect(utils.endTime(TUDPFlow())).toEqual(946681204.5);
     expect(utils.endTime(TDNSFlow())).toEqual(946681201);
+});
+
+it("should not treat a start time of zero as missing", () => {
+    for (const f of [TTCPFlow(), TUDPFlow()]) {
+        f.client_conn.timestamp_start = 0;
+        expect(utils.startTime(f)).toEqual(0);
+        expect(utils.sortFunctions.time(f)).toEqual(utils.endTime(f));
+    }
+});
+
+it("should not treat an end time of zero as missing", () => {
+    const f: HTTPFlow = THTTPFlow();
+    f.websocket!.messages_meta.timestamp_last = 0;
+    f.websocket!.timestamp_end = undefined;
+    expect(utils.endTime(f)).toEqual(0);
+    f.websocket!.messages_meta.timestamp_last = 1;
+    f.websocket!.timestamp_end = 0;
+    expect(utils.endTime(f)).toEqual(0);
+});
+
+// The backend sends null for missing timestamps.
+it.each([undefined, null])(
+    "should fall back if a websocket end time is %s",
+    (missing) => {
+        const f: HTTPFlow = THTTPFlow();
+        f.websocket!.timestamp_end = missing as undefined;
+        f.websocket!.messages_meta.timestamp_last = 1;
+        expect(utils.endTime(f)).toEqual(1);
+        f.websocket!.messages_meta.timestamp_last = missing as undefined;
+        expect(utils.endTime(f)).toEqual(946681203);
+    },
+);
+
+describe("sorting by time", () => {
+    // The backend sends null for missing timestamps.
+    const httpFlow = (start?: number | null, end?: number | null): HTTPFlow => {
+        const flow: HTTPFlow = THTTPFlow();
+        flow.websocket = undefined;
+        flow.request.timestamp_start = start as number;
+        flow.response!.timestamp_end = end as number;
+        return flow;
+    };
+
+    it.each([
+        ["zero start", 0, 1, 1],
+        ["zero start and end", 0, 0, 0],
+        ["zero end", -1, 0, 1],
+        ["zero duration", 946681200, 946681200, 0],
+        ["positive timestamps", 946681200, 946681203, 3],
+        ["undefined start", undefined, 1, null],
+        ["undefined end", 0, undefined, null],
+        ["null start", null, 1, null],
+        ["null end", 0, null, null],
+    ])("uses the duration as sort key: %s", (_, start, end, expected) => {
+        expect(utils.sortFunctions.time(httpFlow(start, end))).toBe(expected);
+    });
+
+    it("orders flows by duration", () => {
+        const streaming = httpFlow(3, null);
+        const noResponse = { ...httpFlow(4), response: undefined };
+        const short = httpFlow(5, 5.5);
+        const zeroStart = httpFlow(0, 1);
+        const long = httpFlow(3, 5);
+
+        const sort = (flows: HTTPFlow[], desc: boolean) =>
+            [...flows].sort(makeSort({ column: "time", desc }));
+        for (const pending of [streaming, noResponse]) {
+            const ascending = [pending, short, zeroStart, long];
+            for (const flows of [
+                [long, pending, short, zeroStart],
+                [zeroStart, long, pending, short],
+                [short, zeroStart, long, pending],
+            ]) {
+                expect(sort(flows, false)).toEqual(ascending);
+                expect(sort(flows, true)).toEqual(ascending.toReversed());
+            }
+        }
+    });
 });
 
 it("should be possible to get a total size", () => {

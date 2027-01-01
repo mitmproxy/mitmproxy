@@ -158,7 +158,9 @@ export const time: FlowColumn = ({ flow }) => {
     const end = endTime(flow);
     return (
         <td className="col-time">
-            {start && end ? formatTimeDelta(1000 * (end - start)) : "..."}
+            {start != null && end != null
+                ? formatTimeDelta(1000 * (end - start))
+                : "..."}
         </td>
     );
 };
@@ -168,7 +170,7 @@ export const timestamp: FlowColumn = ({ flow }) => {
     const start = startTime(flow);
     return (
         <td className="col-timestamp">
-            {start ? formatTimeStamp(start) : "..."}
+            {start != null ? formatTimeStamp(start) : "..."}
         </td>
     );
 };
