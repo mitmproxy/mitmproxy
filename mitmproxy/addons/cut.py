@@ -69,6 +69,8 @@ def extract(cut: str, f: flow.Flow) -> str | bytes:
                 # TODO: currently this extracts only the very first cert as PEM-encoded string.
                 return part[0].to_pem().decode("ascii")
         current = part
+    if isinstance(current, (int, float)):
+        return str(current)
     return str(current or "")
 
 

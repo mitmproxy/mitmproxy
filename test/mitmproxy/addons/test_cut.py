@@ -76,6 +76,14 @@ def test_extract_str():
     assert cut.extract_str("request.raw_content", tf) == r"b'\xff'"
 
 
+def test_extract_zero_values():
+    tf = tflow.tflow(resp=True)
+    tf.response.status_code = 0
+    tf.request.timestamp_start = 0.0
+    assert cut.extract("response.status_code", tf) == "0"
+    assert cut.extract("request.timestamp_start", tf) == "0.0"
+
+
 def test_headername():
     with pytest.raises(exceptions.CommandError):
         cut.headername("header[foo.")
