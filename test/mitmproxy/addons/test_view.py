@@ -426,6 +426,38 @@ def test_order():
         v.set_order("not_an_order")
 
 
+def test_order_changed_while_inactive():
+    """Flows that change while another order is active must be sorted by their new value."""
+    v = view.View()
+    first, second = tft(method="a", start=1), tft(method="b", start=2)
+    v.set_order("method")
+    v.add([first, second])
+    assert list(v) == [first, second]
+
+    v.set_order("time")
+    first.request.method = "c"
+    v.update([first])
+
+    v.set_order("method")
+    assert list(v) == [second, first]
+
+
+def test_order_changed_while_hidden():
+    """Flows that change while the filter hides them must be sorted by their new value."""
+    v = view.View()
+    first, second = tft(method="a", start=1), tft(method="b", start=2)
+    v.set_order("method")
+    v.add([first, second])
+
+    v.set_filter(flowfilter.parse("~m b"))
+    assert list(v) == [second]
+    first.request.method = "c"
+    v.update([first])
+
+    v.set_filter(None)
+    assert list(v) == [second, first]
+
+
 def test_reversed():
     v = view.View()
     v.requestheaders(tft(start=1))

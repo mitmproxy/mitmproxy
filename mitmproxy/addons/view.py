@@ -244,7 +244,8 @@ class View(collections.abc.Sequence):
         return "_order_%s" % id(self.order_key)
 
     def _base_add(self, f):
-        self.settings[f][self._order_key_name()] = self.order_key(f)
+        # Don't use the cached value, the flow may have changed while it was hidden.
+        self.settings[f][self._order_key_name()] = self.order_key.generate(f)
         self._view.add(f)
 
     def _refilter(self):
@@ -322,6 +323,10 @@ class View(collections.abc.Sequence):
             raise exceptions.CommandError("Unknown flow order: %s" % order_key)
         key = self.orders[order_key]
         self.order_key = key
+        # Flows may have changed since this order was last used, and only the values
+        # for the active order are kept up to date.
+        for f in self._view:
+            self.settings[f][self._order_key_name()] = key.generate(f)
         newview = sortedcontainers.SortedListWithKey(key=key)
         newview.update(self._view)
         self._view = newview
