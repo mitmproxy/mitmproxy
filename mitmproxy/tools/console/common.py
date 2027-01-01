@@ -168,6 +168,14 @@ def render_marker(marker: str) -> str:
     return rendered[0]
 
 
+def encode_for_canvas(text: str) -> bytes:
+    """
+    Flow data may contain surrogate escapes for bytes which are not UTF-8.
+    These cannot be encoded strictly, so we show "?" just like urwid.Text does.
+    """
+    return text.encode("utf-8", "replace")
+
+
 class TruncatedText(urwid.Widget):
     def __init__(self, text, attr, align="left"):
         self.text = text
@@ -208,19 +216,19 @@ class TruncatedText(urwid.Widget):
             if trim[3] == 1:
                 visible_text += " "
             c_text = visible_text + SYMBOL_ELLIPSIS
-            c_attr = urwid.util.rle_subseg(attr, 0, len(visible_text.encode())) + [
-                ("focus", len(SYMBOL_ELLIPSIS.encode()))
-            ]
+            c_attr = urwid.util.rle_subseg(
+                attr, 0, len(encode_for_canvas(visible_text))
+            ) + [("focus", len(SYMBOL_ELLIPSIS.encode()))]
 
         if self.align == "right":
             c_text = c_text[::-1]
             c_attr = c_attr[::-1]
 
-        return urwid.TextCanvas([c_text.encode()], [c_attr], maxcol=width)
+        return urwid.TextCanvas([encode_for_canvas(c_text)], [c_attr], maxcol=width)
 
 
 def truncated_plain(text, attr, align="left"):
-    return TruncatedText(text, [(attr, len(text.encode()))], align)
+    return TruncatedText(text, [(attr, len(encode_for_canvas(text)))], align)
 
 
 # Work around https://github.com/urwid/urwid/pull/330
@@ -267,7 +275,7 @@ def colorize_host(host: str):
             style = "url_extension"
         else:
             style = "text"
-        rle_append_beginning_modify(attr, (style, len(character.encode())))
+        rle_append_beginning_modify(attr, (style, len(encode_for_canvas(character))))
     return attr
 
 
@@ -306,7 +314,7 @@ def colorize_req(s: str):
             a = "url_filename"
         else:
             a = "text"
-        urwid.util.rle_append_modify(attr, (a, len(c.encode())))
+        urwid.util.rle_append_modify(attr, (a, len(encode_for_canvas(c))))
     return attr
 
 

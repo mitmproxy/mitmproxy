@@ -33,6 +33,9 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Fix the console flow list no longer updating once a flow has bytes which are not UTF-8 in its
+  request path, host or response content type. Such bytes are now shown as `?`.
+  ([#8737](https://github.com/mitmproxy/mitmproxy/pull/8737), @Capacitator)
 - Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
   list order is reversed.
   ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
