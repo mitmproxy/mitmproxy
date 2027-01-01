@@ -24,6 +24,10 @@ def test_parse_size():
         human.parse_size("1f")
     with pytest.raises(ValueError):
         human.parse_size("ak")
+    with pytest.raises(ValueError):
+        human.parse_size("-1")
+    with pytest.raises(ValueError):
+        human.parse_size("-1k")
     assert human.parse_size(None) is None
 
 

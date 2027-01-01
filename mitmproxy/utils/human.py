@@ -37,17 +37,19 @@ def parse_size(s: str | None) -> int | None:
     """
     if s is None:
         return None
+    size = None
     try:
-        return int(s)
+        size = int(s)
     except ValueError:
-        pass
-    for i in SIZE_UNITS.keys():
-        if s.endswith(i):
-            try:
-                return int(s[:-1]) * SIZE_UNITS[i]
-            except ValueError:
-                break
-    raise ValueError("Invalid size specification.")
+        for i in SIZE_UNITS.keys():
+            if s.endswith(i):
+                try:
+                    size = int(s[:-1]) * SIZE_UNITS[i]
+                except ValueError:
+                    break
+    if size is None or size < 0:
+        raise ValueError("Invalid size specification.")
+    return size
 
 
 def pretty_duration(secs: float | None) -> str:
