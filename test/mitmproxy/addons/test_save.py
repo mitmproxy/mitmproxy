@@ -197,3 +197,15 @@ def test_disk_full(tmp_path, monkeypatch, capsys):
             sa.response(f)
 
         assert "Error while writing" in capsys.readouterr().err
+
+
+def test_bad_path_keeps_stream(tmp_path):
+    sa = save.Save()
+    with taddons.context(sa) as tctx:
+        p = str(tmp_path / "flows")
+        tctx.configure(sa, save_stream_file=p)
+        with pytest.raises(exceptions.OptionsError):
+            tctx.configure(sa, save_stream_file=str(tmp_path))
+        sa.response(tflow.tflow(resp=True))
+        sa.done()
+        assert len(rd(p)) == 1
