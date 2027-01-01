@@ -9,6 +9,10 @@
 
 - Fix flow streaming silently stopping after `save_stream_file` is set to a path that cannot be opened.
   ([#8791](https://github.com/mitmproxy/mitmproxy/pull/8791), @DagaVedant)
+- Console: Fix saving from the grid editor writing the values from before your edits.
+  ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
+- Include the required content size and MIME type in HAR exports for flows without a response.
+  ([#8799](https://github.com/mitmproxy/mitmproxy/pull/8799), @RahifMansoor)
 - Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
   ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.
