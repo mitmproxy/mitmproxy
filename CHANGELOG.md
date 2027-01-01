@@ -39,6 +39,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix DNS unpacking corrupting some TXT and HINFO records. Bytes of 192 or more could be mistaken
+  for domain name compression pointers, even though these record types never contain domain names.
+  ([#8757](https://github.com/mitmproxy/mitmproxy/pull/8757), @ebubekirrcihangirr6060)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
