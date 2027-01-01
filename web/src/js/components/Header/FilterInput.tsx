@@ -266,22 +266,25 @@ export default class FilterInput extends Component<
         const { value, validation, focus, mousefocus } = this.state;
         return (
             <div
-                className={classnames("filter-input input-group", {
+                className={classnames("filter-input icon-input", {
+                    "is-active": !!this.props.value,
                     "has-error":
                         validation.status === "invalid" ||
                         validation.status === "error",
                 })}
+                style={{ "--filter-color": color } as React.CSSProperties}
             >
-                <span className="input-group-addon">
-                    <span style={{ color }}>
-                        <Icon name={icon} strokeWidth={2.5} />
-                    </span>
+                <span className="icon-input-icon">
+                    <Icon name={icon} strokeWidth={2.5} />
                 </span>
                 <input
                     type="text"
                     ref={this.inputRef}
                     placeholder={placeholder}
-                    className="input"
+                    aria-label={placeholder}
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="icon-input-field"
                     value={value}
                     onChange={this.onChange}
                     onFocus={this.onFocus}
@@ -291,7 +294,7 @@ export default class FilterInput extends Component<
                 {value && (
                     <button
                         type="button"
-                        className="filter-input-clear"
+                        className="icon-input-clear"
                         aria-label="Clear filter"
                         title="Clear filter"
                         onMouseDown={(e) => e.preventDefault()}

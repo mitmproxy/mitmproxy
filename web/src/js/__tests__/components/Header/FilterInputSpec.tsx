@@ -83,6 +83,22 @@ describe("FilterInput Component", () => {
         expect(getByDisplayValue("bar")).toBeInTheDocument();
     });
 
+    it("marks the field active only while a filter is committed", () => {
+        const props = {
+            icon: FilterIcon.SEARCH,
+            color: "red",
+            placeholder: "",
+            onChange: () => null,
+        };
+        const { container, rerender } = render(
+            <FilterInput {...props} value="" />,
+        );
+        const root = container.querySelector(".filter-input")!;
+        expect(root).not.toHaveClass("is-active");
+        rerender(<FilterInput {...props} value="~u foo" />);
+        expect(root).toHaveClass("is-active");
+    });
+
     it("preserves user-typed text when the parent re-renders with an unchanged value prop", () => {
         jest.useFakeTimers();
         const onChange = jest.fn();
@@ -421,7 +437,7 @@ describe("FilterInput Component", () => {
         const input = filterInput.inputRef.current!;
         input.focus = jest.fn();
         const clearBtn = document.querySelector(
-            ".filter-input-clear",
+            ".icon-input-clear",
         ) as HTMLButtonElement;
         expect(clearBtn).toBeInTheDocument();
         act(() => {
@@ -437,7 +453,7 @@ describe("FilterInput Component", () => {
             description: "",
         });
         expect(
-            document.querySelector(".filter-input-clear"),
+            document.querySelector(".icon-input-clear"),
         ).not.toBeInTheDocument();
     });
 

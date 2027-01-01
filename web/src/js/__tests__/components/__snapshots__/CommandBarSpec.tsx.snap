@@ -35,10 +35,10 @@ exports[`CommandBar 1`] = `
       </div>
     </div>
     <div
-      class="command-input input-group"
+      class="command-input icon-input"
     >
       <span
-        class="input-group-addon"
+        class="icon-input-icon"
       >
         <svg
           aria-hidden="true"
@@ -62,7 +62,8 @@ exports[`CommandBar 1`] = `
         </svg>
       </span>
       <input
-        class="input"
+        aria-label="Enter command"
+        class="icon-input-field"
         placeholder="Enter command"
         type="text"
         value=""
@@ -107,10 +108,10 @@ exports[`CommandBar 2`] = `
       </div>
     </div>
     <div
-      class="command-input input-group"
+      class="command-input icon-input"
     >
       <span
-        class="input-group-addon"
+        class="icon-input-icon"
       >
         <svg
           aria-hidden="true"
@@ -134,7 +135,8 @@ exports[`CommandBar 2`] = `
         </svg>
       </span>
       <input
-        class="input"
+        aria-label="Enter command"
+        class="icon-input-field"
         placeholder="Enter command"
         type="text"
         value=""

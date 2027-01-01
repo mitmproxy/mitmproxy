@@ -78,7 +78,7 @@ export function ResumeAll() {
     const dispatch = useAppDispatch();
     return (
         <Button
-            className="btn-sm"
+            className="btn-sm filter-menu-action"
             title="[a]ccept all"
             icon="resumeAll"
             iconClassName="text-success"

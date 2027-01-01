@@ -24,63 +24,180 @@ exports[`FilterDocs Component 1`] = `
 
 exports[`FilterDocs Component 2`] = `
 <DocumentFragment>
-  <table
-    class="table table-condensed"
+  <div
+    class="filter-docs"
   >
-    <tbody>
-      <tr>
-        <td>
-          cmd1
-        </td>
-        <td>
-          foo
-        </td>
-      </tr>
-      <tr>
-        <td>
-          cmd2
-        </td>
-        <td>
-          bar
-        </td>
-      </tr>
-      <tr>
-        <td
-          colspan="2"
+    <section
+      class="filter-docs-section"
+    >
+      <h4
+        class="filter-docs-heading"
+      >
+        Host & URL
+      </h4>
+      <button
+        class="filter-docs-item"
+        type="button"
+      >
+        <span
+          class="filter-docs-syntax"
         >
-          <a
-            href="https://mitmproxy.org/docs/latest/concepts-filters/"
-            rel="noreferrer"
-            target="_blank"
+          <code
+            class="filter-docs-code"
           >
-            <svg
-              aria-hidden="true"
-              class="lucide lucide-external-link icon icon-external"
-              fill="none"
-              height="16"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M15 3h6v6"
-              />
-              <path
-                d="M10 14 21 3"
-              />
-              <path
-                d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
-              />
-            </svg>
-              mitmproxy docs
-          </a>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+            ~u
+          </code>
+          <span
+            class="filter-docs-arg"
+          >
+            regex
+          </span>
+        </span>
+        <span
+          class="filter-docs-help"
+        >
+          URL
+        </span>
+      </button>
+    </section>
+    <section
+      class="filter-docs-section"
+    >
+      <h4
+        class="filter-docs-heading"
+      >
+        Content type
+      </h4>
+      <button
+        class="filter-docs-item"
+        type="button"
+      >
+        <span
+          class="filter-docs-syntax"
+        >
+          <code
+            class="filter-docs-code"
+          >
+            ~a
+          </code>
+        </span>
+        <span
+          class="filter-docs-help"
+        >
+          Match asset in response: CSS, JavaScript, images, fonts.
+        </span>
+      </button>
+    </section>
+    <section
+      class="filter-docs-section"
+    >
+      <h4
+        class="filter-docs-heading"
+      >
+        Other
+      </h4>
+      <button
+        class="filter-docs-item"
+        type="button"
+      >
+        <span
+          class="filter-docs-syntax"
+        >
+          <code
+            class="filter-docs-code"
+          >
+            ~new
+          </code>
+          <span
+            class="filter-docs-arg"
+          >
+            regex
+          </span>
+        </span>
+        <span
+          class="filter-docs-help"
+        >
+          Some filter added later
+        </span>
+      </button>
+    </section>
+    <section
+      class="filter-docs-section"
+    >
+      <h4
+        class="filter-docs-heading"
+      >
+        Operators
+      </h4>
+      <div
+        class="filter-docs-chips"
+      >
+        <button
+          class="filter-docs-chip"
+          type="button"
+        >
+          <code
+            class="filter-docs-code"
+          >
+            !
+          </code>
+          unary not
+        </button>
+        <button
+          class="filter-docs-chip"
+          type="button"
+        >
+          <code
+            class="filter-docs-code"
+          >
+            &
+          </code>
+          and
+        </button>
+        <button
+          class="filter-docs-chip"
+          type="button"
+        >
+          <code
+            class="filter-docs-code"
+          >
+            (...)
+          </code>
+          grouping
+        </button>
+      </div>
+    </section>
+    <a
+      class="filter-docs-link"
+      href="https://mitmproxy.org/docs/latest/concepts-filters/"
+      rel="noreferrer"
+      target="_blank"
+    >
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-external-link icon icon-external"
+        fill="none"
+        height="16"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="16"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M15 3h6v6"
+        />
+        <path
+          d="M10 14 21 3"
+        />
+        <path
+          d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+        />
+      </svg>
+        mitmproxy docs
+    </a>
+  </div>
 </DocumentFragment>
 `;

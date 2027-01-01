@@ -166,7 +166,7 @@ function PureOption({ choices, type, value, onChange, name, error }) {
 
     return (
         <div className={classnames({ "has-error": error })}>
-            <Opt name={name} onKeyDown={stopPropagation} {...props} />
+            <Opt id={name} name={name} onKeyDown={stopPropagation} {...props} />
         </div>
     );
 }
