@@ -92,4 +92,4 @@ def decode(ct, content):  # pragma: no cover
         DeprecationWarning,
         stacklevel=2,
     )
-    return encode_multipart(ct, content)
+    return decode_multipart(ct, content)

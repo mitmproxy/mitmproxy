@@ -27,6 +27,19 @@ def test_decode():
     assert multipart.decode_multipart("", content) == []
 
 
+def test_decode_deprecated():
+    boundary = "somefancyboundary"
+    content = (
+        "--{0}\n"
+        'Content-Disposition: form-data; name="field1"\n\n'
+        "value1\n"
+        "--{0}--".format(boundary).encode()
+    )
+    with pytest.warns(DeprecationWarning, match=r"multipart\.decode is deprecated"):
+        form = multipart.decode(f"multipart/form-data; {boundary=!s}", content)
+    assert form == [(b"field1", b"value1")]
+
+
 def test_encode():
     data = [(b"file", b"shell.jpg"), (b"file_size", b"1000")]
     content = multipart.encode_multipart(
