@@ -1,3 +1,4 @@
+import codecs
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -245,10 +246,12 @@ class Fragmentizer:
     def __init__(self, fragments: list[bytes], is_text: bool):
         self.fragment_lengths = [len(x) for x in fragments]
         self.is_text = is_text
+        self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
 
     def msg(self, data: bytes, message_finished: bool):
         if self.is_text:
-            data_str = data.decode(errors="replace")
+            # Fragment boundaries may split a multi-byte character.
+            data_str = self._decoder.decode(data, final=message_finished)
             return wsproto.events.TextMessage(
                 data_str, message_finished=message_finished
             )
@@ -256,6 +259,7 @@ class Fragmentizer:
             return wsproto.events.BytesMessage(data, message_finished=message_finished)
 
     def __call__(self, content: bytes) -> Iterator[wsproto.events.Message]:
+        self._decoder.reset()
         if len(content) == sum(self.fragment_lengths):
             # message has the same length, we can reuse the same sizes
             offset = 0
