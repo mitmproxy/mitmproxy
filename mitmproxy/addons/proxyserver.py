@@ -385,8 +385,16 @@ class Proxyserver(ServerManager):
             for listen_host, listen_port, *_ in server.listen_addrs:
                 self_connect = (
                     connect_port == listen_port
-                    and connect_host in ("localhost", "127.0.0.1", "::1", listen_host)
                     and server.mode.transport_protocol == data.server.transport_protocol
+                    and _normalize_host(connect_host)
+                    in (
+                        "localhost",
+                        "127.0.0.1",
+                        "::1",
+                        "0.0.0.0",
+                        "::",
+                        _normalize_host(listen_host),
+                    )
                 )
                 if self_connect:
                     data.server.error = (
@@ -394,3 +402,13 @@ class Proxyserver(ServerManager):
                         "Unable to figure out where this request should be forwarded to."
                     )
                     return
+
+
+def _normalize_host(host: str) -> str:
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return host.removesuffix(".").lower()
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        return str(addr.ipv4_mapped)
+    return str(addr).partition("%")[0]
