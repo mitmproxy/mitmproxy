@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- Document that the standalone binaries do not include the full Python standard library, and link
+  directly to the PyPI installation instructions when an addon import fails, also on Python 3.15.
+  ([#8670](https://github.com/mitmproxy/mitmproxy/pull/8670), @ZainnQureshii)
 - Console: Fix saving from the grid editor writing the values from before your edits.
   ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
 - Include the required content size and MIME type in HAR exports for flows without a response.
