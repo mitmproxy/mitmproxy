@@ -287,6 +287,24 @@ def test_fragmented(ws_testdata):
     assert flow.websocket.messages[-1].content == b"foobar"
 
 
+def test_partial_frame(ws_testdata):
+    """A frame that arrives in several pieces is forwarded as a single frame."""
+    tctx, playbook, flow = ws_testdata
+    assert (
+        playbook
+        << websocket.WebsocketStartHook(flow)
+        >> reply()
+        >> DataReceived(tctx.server, b"\x82\x06foo")
+        >> DataReceived(tctx.server, b"bar")
+        << websocket.WebsocketMessageHook(flow)
+        >> reply()
+        << SendData(tctx.client, b"\x82\x06foobar")
+    )
+    content = flow.websocket.messages[-1].content
+    assert content == b"foobar"
+    assert isinstance(content, bytes)
+
+
 def test_unfragmented(ws_testdata):
     tctx, playbook, flow = ws_testdata
     assert (

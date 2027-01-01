@@ -1,5 +1,6 @@
 import time
 from collections.abc import Iterator
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import wsproto.extensions
@@ -67,12 +68,12 @@ class WebsocketConnection(wsproto.Connection):
     """
 
     conn: connection.Connection
-    frame_buf: list[bytes]
+    frame_buf: list[bytearray]
 
     def __init__(self, *args, conn: connection.Connection, **kwargs):
         super().__init__(*args, **kwargs)
         self.conn = conn
-        self.frame_buf = [b""]
+        self.frame_buf = [bytearray()]
 
     def send2(self, event: wsproto.events.Event) -> commands.SendData:
         data = self.send(event)
@@ -178,7 +179,7 @@ class WebsocketLayer(layer.Layer):
                     content = b"".join(src_ws.frame_buf)
 
                     fragmentizer = Fragmentizer(src_ws.frame_buf, is_text)
-                    src_ws.frame_buf = [b""]
+                    src_ws.frame_buf = [bytearray()]
 
                     message = websocket.WebSocketMessage(
                         typ, from_client, content, injected=injected
@@ -191,7 +192,7 @@ class WebsocketLayer(layer.Layer):
                             yield dst_ws.send2(msg)
 
                 elif ws_event.frame_finished:
-                    src_ws.frame_buf.append(b"")
+                    src_ws.frame_buf.append(bytearray())
 
             elif isinstance(ws_event, (wsproto.events.Ping, wsproto.events.Pong)):
                 yield commands.Log(
@@ -242,7 +243,7 @@ class Fragmentizer:
     # A bit less than 4kb to accommodate for headers.
     FRAGMENT_SIZE = 4000
 
-    def __init__(self, fragments: list[bytes], is_text: bool):
+    def __init__(self, fragments: Sequence[bytes | bytearray], is_text: bool):
         self.fragment_lengths = [len(x) for x in fragments]
         self.is_text = is_text
 
