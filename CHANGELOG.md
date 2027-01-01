@@ -43,6 +43,8 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix client replay crashing in upstream proxy mode when the flow was recorded in a different mode.
+  ([#8750](https://github.com/mitmproxy/mitmproxy/pull/8750), @harithnabilf)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

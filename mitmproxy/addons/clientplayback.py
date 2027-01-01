@@ -97,6 +97,8 @@ class ReplayHandler(server.ConnectionHandler):
         if options.mode and options.mode[0].startswith("upstream:"):
             mode = UpstreamMode.parse(options.mode[0])
             assert isinstance(mode, UpstreamMode)  # remove once mypy supports Self.
+            # The flow may have been recorded in a different mode.
+            client.proxy_mode = mode
             context.server.via = flow.server_conn.via = (mode.scheme, mode.address)
 
         super().__init__(context)
