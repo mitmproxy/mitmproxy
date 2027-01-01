@@ -27,6 +27,14 @@ Larry
         == "submit-name: Larry\n"
     )
 
+    assert (
+        multipart.prettify(
+            v.replace(b"Larry", "Zoé".encode()),
+            meta("multipart/form-data; boundary=AaB03x"),
+        )
+        == "submit-name: Zoé\n"
+    )
+
     with pytest.raises(ValueError):
         assert not multipart.prettify(v, Metadata())
 

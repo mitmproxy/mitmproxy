@@ -112,3 +112,6 @@ def test_merge_repeated_keys():
 def test_byte_pairs_to_str_pairs():
     assert list(byte_pairs_to_str_pairs([(b"foo", b"bar")])) == [("foo", "bar")]
     assert list(byte_pairs_to_str_pairs([(b"\xfa", b"\xff")])) == [(r"\xfa", r"\xff")]
+    assert list(byte_pairs_to_str_pairs([("prénom".encode(), "Zoé\n\\".encode())])) == [
+        ("prénom", r"Zoé\n\\")
+    ]
