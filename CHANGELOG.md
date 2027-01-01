@@ -7,6 +7,9 @@
 
 ## Unreleased: mitmproxy next
 
+- mitmweb: Fix the flow table and the Timing tab treating a timestamp of zero as missing, and fix flows
+  without a response being sorted inconsistently by duration.
+  ([#8813](https://github.com/mitmproxy/mitmproxy/pull/8813), @Shrek696)
 - Console: Fix saving from the grid editor writing the values from before your edits.
   ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
 - Include the required content size and MIME type in HAR exports for flows without a response.
