@@ -337,6 +337,13 @@ class TestRequestUtils:
         assert request.query["foo"] == "bar"
         assert request.path == "/path?foo=bar"
 
+    def test_leading_slashes(self):
+        request = treq(path=b"//foo?a=b")
+        request.query["a"] = "c"
+        assert request.path == "//foo?a=c"
+        request.url = request.url
+        assert request.path == "//foo?a=c"
+
     def test_get_cookies_none(self):
         request = treq()
         request.headers = Headers()

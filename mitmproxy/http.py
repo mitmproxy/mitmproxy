@@ -846,7 +846,7 @@ class Request(Message):
     def _set_query(self, query_data):
         query = url.encode(query_data)
         _, _, path, params, _, fragment = urllib.parse.urlparse(self.url)
-        self.path = urllib.parse.urlunparse(["", "", path, params, query, fragment])
+        self.path = url.unparse_path(path, params, query, fragment)
 
     @property
     def query(self) -> multidict.MultiDictView[str, str]:
@@ -898,7 +898,7 @@ class Request(Message):
         components = map(lambda x: url.quote(x, safe=""), components)
         path = "/" + "/".join(components)
         _, _, _, params, query, fragment = urllib.parse.urlparse(self.url)
-        self.path = urllib.parse.urlunparse(["", "", path, params, query, fragment])
+        self.path = url.unparse_path(path, params, query, fragment)
 
     def anticache(self) -> None:
         """

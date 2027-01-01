@@ -63,8 +63,8 @@ def parse(url: str | bytes) -> tuple[bytes, bytes, int, bytes]:
     if not port:
         port = 443 if parsed_b.scheme == b"https" else 80
 
-    full_path: bytes = urllib.parse.urlunparse(
-        (b"", b"", parsed_b.path, parsed_b.params, parsed_b.query, parsed_b.fragment)  # type: ignore
+    full_path: bytes = unparse_path(
+        parsed_b.path, parsed_b.params, parsed_b.query, parsed_b.fragment
     )
     if not full_path.startswith(b"/"):
         full_path = b"/" + full_path  # type: ignore
@@ -73,6 +73,20 @@ def parse(url: str | bytes) -> tuple[bytes, bytes, int, bytes]:
         raise ValueError("Invalid Host")
 
     return parsed_b.scheme, host, port, full_path
+
+
+def unparse_path(
+    path: AnyStr, params: AnyStr, query: AnyStr, fragment: AnyStr
+) -> AnyStr:
+    """
+    Returns the request path (including query and fragment), constructed from the specified components.
+    """
+    # Python adds an empty authority ("//") in front of paths that start with two slashes.
+    # Use a leading "." so that the path is left as-is, and remove it again.
+    dot, empty = (b".", b"") if isinstance(path, bytes) else (".", "")
+    return urllib.parse.urlunparse(
+        (empty, empty, dot + path, params, query, fragment)  # type: ignore
+    )[1:]
 
 
 @overload
