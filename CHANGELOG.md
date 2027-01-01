@@ -41,6 +41,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix HTTP requests being treated as raw TCP when their first line does not fit in the first packet,
+  for example because of a long URL.
+  ([#8784](https://github.com/mitmproxy/mitmproxy/pull/8784), @ebubekirrcihangirr6060)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
