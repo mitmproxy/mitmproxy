@@ -136,6 +136,18 @@ def test_cut_save(tmpdir):
         assert qr(f).splitlines() == [b"GET,b'content'", b"GET,b'content'"]
 
 
+def test_cut_save_non_utf8(tmp_path):
+    f = tmp_path / "path"
+    flow = tflow.tflow()
+    flow.request.data.path = b"/\xff"
+    c = cut.Cut()
+    with taddons.context(c):
+        c.save([flow], ["request.path"], str(f))
+        assert f.read_bytes() == b"/\xff"
+        c.save([flow, flow], ["request.path"], str(f))
+        assert f.read_bytes().splitlines() == [b"/\xff", b"/\xff"]
+
+
 @pytest.mark.parametrize(
     "exception, log_message",
     [
@@ -191,3 +203,12 @@ def test_cut():
             tflows = [f]
             assert c.cut(tflows, ["request.method"]) == [[""]]
             assert c.cut(tflows, ["response.status"]) == [[""]]
+
+
+@pytest.mark.parametrize("cuts", [["_foo"], ["request.method", "_foo"]])
+def test_cut_save_invalid_spec_keeps_file(cuts, tmp_path):
+    path = tmp_path / "out"
+    path.write_text("keep")
+    with pytest.raises(exceptions.CommandError):
+        cut.Cut().save([tflow.tflow()], cuts, str(path))
+    assert path.read_text() == "keep"
