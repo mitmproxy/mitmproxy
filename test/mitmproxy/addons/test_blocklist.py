@@ -12,11 +12,22 @@ from mitmproxy.test import tflow
         ("/~u index.html/TOOMANY/300", "Invalid number of parameters"),
         (":~d ~d ~d:200", "Invalid filter"),
         ("/~u index.html/abc", "Invalid HTTP status code"),
+        ("/~u index.html/99", "Invalid HTTP status code"),
+        ("/~u index.html/0", "Invalid HTTP status code"),
+        ("/~u index.html/-1", "Invalid HTTP status code"),
+        ("/~u index.html/1000", "Invalid HTTP status code"),
+        ("/~u index.html/10000", "Invalid HTTP status code"),
     ],
 )
 def test_parse_spec_err(filter, err):
     with pytest.raises(ValueError, match=err):
         blocklist.parse_spec(filter)
+
+
+@pytest.mark.parametrize("status_code", [100, 200, 444, 999])
+def test_parse_spec_valid_status_codes(status_code):
+    spec = blocklist.parse_spec(f"/~u index.html/{status_code}")
+    assert spec.status_code == status_code
 
 
 class TestBlockList:
