@@ -9,9 +9,35 @@ exports[`FlowRow 1`] = `
         style="height: 32px;"
       >
         <td
-          class="col-tls col-tls-https"
+          class="col-tls"
           title="TLS encrypted"
-        />
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-lock icon icon-lock"
+            fill="none"
+            height="14"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="14"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect
+              height="11"
+              rx="2"
+              ry="2"
+              width="18"
+              x="3"
+              y="11"
+            />
+            <path
+              d="M7 11V7a5 5 0 0 1 10 0v4"
+            />
+          </svg>
+        </td>
         <td
           class="col-icon"
           title="websocket"
@@ -171,9 +197,35 @@ exports[`FlowRow 1`] = `
         style="height: 32px;"
       >
         <td
-          class="col-tls col-tls-https"
+          class="col-tls"
           title="TLS encrypted"
-        />
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-lock icon icon-lock"
+            fill="none"
+            height="14"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="14"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect
+              height="11"
+              rx="2"
+              ry="2"
+              width="18"
+              x="3"
+              y="11"
+            />
+            <path
+              d="M7 11V7a5 5 0 0 1 10 0v4"
+            />
+          </svg>
+        </td>
         <td
           class="col-icon"
           title="dns"

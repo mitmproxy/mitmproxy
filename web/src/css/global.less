@@ -72,19 +72,14 @@
     --mitmweb-first-line-bg: #337ab7;
     --mitmweb-first-line-fg: #fff;
 
-    // Flow table header cell the flows are sorted by, one shade off the header row
-    --mitmweb-th-sorted-bg: #fafafa;
+    // Flow table header: the divider between columns
+    --mitmweb-col-divider: #c4c4c4;
 
-    // Flow table column resize handle under the cursor
-    --mitmweb-col-resize-hover: rgba(0, 0, 0, 15%);
-
-    // Flow table row states (base rows reuse --mitmweb-bg / --mitmweb-bg-alt; -alt is the even-row shade)
-    --mitmweb-row-highlight: hsl(48, 100%, 80%);
-    --mitmweb-row-highlight-alt: hsl(48, 100%, 75%);
-    --mitmweb-row-selected: hsl(209, 51%, 92%);
-    --mitmweb-row-selected-alt: hsl(209, 51%, 86%);
-    --mitmweb-row-selected-highlight: hsl(209, 96%, 74%);
-    --mitmweb-row-selected-highlight-alt: hsl(209, 96%, 68%);
+    // Flow table rows: how much the even rows shade towards the text colour, and the background of each state (base rows use --mitmweb-bg)
+    --mitmweb-row-stripe: 3%;
+    --mitmweb-row-highlight: hsl(48, 100%, 87%);
+    --mitmweb-row-selected: hsl(209, 70%, 93%);
+    --mitmweb-row-selected-highlight: hsl(209, 75%, 84%);
 
     // Alert
     --mitmweb-alert-warning-bg: #fcf8e3;
@@ -164,19 +159,14 @@
     --mitmweb-first-line-bg: #1c3a5e;
     --mitmweb-first-line-fg: #dbe9fa;
 
-    // Flow table header cell the flows are sorted by, one shade off the header row
-    --mitmweb-th-sorted-bg: #2d2d2d;
+    // Flow table header: the divider between columns
+    --mitmweb-col-divider: #4d4d4d;
 
-    // Flow table column resize handle under the cursor
-    --mitmweb-col-resize-hover: rgba(255, 255, 255, 25%);
-
-    // Flow table row states (base rows reuse --mitmweb-bg / --mitmweb-bg-alt; -alt is the even-row shade)
-    --mitmweb-row-highlight: hsl(48, 60%, 26%);
-    --mitmweb-row-highlight-alt: hsl(48, 60%, 22%);
-    --mitmweb-row-selected: hsl(209, 45%, 26%);
-    --mitmweb-row-selected-alt: hsl(209, 45%, 22%);
-    --mitmweb-row-selected-highlight: hsl(209, 55%, 34%);
-    --mitmweb-row-selected-highlight-alt: hsl(209, 55%, 30%);
+    // Flow table rows: dark surfaces need a little more shading for the stripe to register
+    --mitmweb-row-stripe: 4%;
+    --mitmweb-row-highlight: hsl(48, 45%, 22%);
+    --mitmweb-row-selected: hsl(209, 40%, 24%);
+    --mitmweb-row-selected-highlight: hsl(209, 50%, 32%);
 
     // Alert
     --mitmweb-alert-warning-bg: #4d4327;

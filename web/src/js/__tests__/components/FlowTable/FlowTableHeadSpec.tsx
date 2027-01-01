@@ -377,35 +377,6 @@ test("FlowTableHead double-click shrinks a column wider than its content, and ag
     offsetWidth.mockRestore();
 });
 
-test("FlowTableHead double-click leaves a sorted column room for its sort indicator", () => {
-    const offsetWidth = stubColumnWidth(200);
-    const store = TStore();
-    const onResizeEnd = jest.fn();
-    const { container } = render(
-        <Provider store={store}>
-            <table>
-                <thead>
-                    <FlowTableHead
-                        onResize={jest.fn()}
-                        onResizeEnd={onResizeEnd}
-                    />
-                </thead>
-            </table>
-        </Provider>,
-    );
-
-    const th = container.querySelector("th.col-size") as HTMLElement;
-    th.style.paddingRight = "18px";
-    stubNaturalWidth(th.querySelector(".th-content")!, 40);
-
-    fireEvent.doubleClick(th.querySelector(".col-resize-handle")!);
-
-    expect(onResizeEnd).toHaveBeenCalledWith(
-        expect.objectContaining({ size: 58 }),
-    );
-    offsetWidth.mockRestore();
-});
-
 test("FlowTableHead double-click does nothing when no rows are rendered to measure", () => {
     const offsetWidth = stubColumnWidth(70);
     const store = TStore();

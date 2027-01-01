@@ -36,16 +36,12 @@ interface FlowColumn {
 export const tls: FlowColumn = ({ flow }) => {
     const secure = flow.client_conn.tls_established;
     return (
-        <td
-            className={classnames(
-                "col-tls",
-                secure ? "col-tls-https" : "col-tls-http",
-            )}
-            title={secure ? "TLS encrypted" : "Plaintext"}
-        />
+        <td className="col-tls" title={secure ? "TLS encrypted" : "Plaintext"}>
+            <Icon name={secure ? "lock" : "lockOpen"} size={14} />
+        </td>
     );
 };
-tls.headerName = "";
+tls.headerName = "TLS";
 
 export const index: FlowColumn = ({ rowNumber }) => {
     return <td className="col-index">{rowNumber + 1}</td>;
@@ -75,7 +71,7 @@ export const icon: FlowColumn = ({ flow }) => {
         </td>
     );
 };
-icon.headerName = "";
+icon.headerName = "Type";
 
 export const path: FlowColumn = ({ flow }) => {
     let err;
@@ -129,9 +125,16 @@ export const method: FlowColumn = ({ flow }) => (
 );
 method.headerName = "Method";
 
-export const version: FlowColumn = ({ flow }) => (
-    <td className="col-http-version">{getVersion(flow)}</td>
-);
+export const version: FlowColumn = ({ flow }) => {
+    const httpVersion = getVersion(flow);
+    return (
+        <td className="col-version">
+            {httpVersion && (
+                <Badge className="version-badge">{httpVersion}</Badge>
+            )}
+        </td>
+    );
+};
 version.headerName = "Version";
 
 export const status: FlowColumn = ({ flow }) => {

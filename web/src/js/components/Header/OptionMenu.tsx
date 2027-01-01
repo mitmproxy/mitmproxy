@@ -19,9 +19,8 @@ const TOGGLEABLE_COLUMNS = (
     Object.keys(sortFunctions) as (keyof typeof sortFunctions)[]
 ).filter((col) => col !== "quickactions");
 
-// The table always shows these blank in the header; a text label is more useful here than an empty one.
+// A fuller name than the narrow header has room for.
 const COLUMN_LABELS: Partial<Record<keyof typeof sortFunctions, string>> = {
-    tls: "TLS",
     icon: "Resource Type",
 };
 

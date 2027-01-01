@@ -32,24 +32,37 @@ body.resizing-columns {
         border-spacing: 0;
     }
 
+    @head-height: 32px;
+    @edge-padding: 12px;
+    @row-accent-width: 3px;
+    @interceptorange: hsl(30, 100%, 50%);
+
     thead tr {
+        height: @head-height;
         background-color: var(--mitmweb-bg-alt);
         border-bottom: solid var(--mitmweb-border) 1px;
-        line-height: 23px;
     }
 
     th {
-        font-weight: normal;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--mitmweb-fg-muted);
         text-align: left;
-        vertical-align: bottom;
+        vertical-align: middle;
         position: relative !important;
         padding: 0;
+        cursor: pointer;
         .user-select(none);
 
+        &.col-quickactions,
+        &.col-filler {
+            cursor: default;
+        }
+
+        &:hover:not(:has(.col-resize-handle:hover)),
         &.sort-asc,
         &.sort-desc {
-            background-color: var(--mitmweb-th-sorted-bg);
-            padding-right: 18px;
+            color: var(--mitmweb-fg);
         }
 
         .col-resize-handle {
@@ -62,67 +75,115 @@ body.resizing-columns {
             z-index: 1;
             // Keep touch drags from panning the table instead of resizing.
             touch-action: none;
-        }
 
-        .col-resize-handle:hover {
-            background-color: var(--mitmweb-col-resize-hover);
+            &::after {
+                content: "";
+                position: absolute;
+                top: 25%;
+                right: 0;
+                width: 1px;
+                height: 50%;
+                background-color: var(--mitmweb-col-divider);
+            }
+
+            &:hover::after,
+            &:active::after {
+                top: 0;
+                width: 2px;
+                height: 100%;
+                background-color: var(--mitmweb-accent);
+            }
         }
 
         .th-content {
-            display: block;
-            min-height: 23px;
+            display: flex;
+            align-items: center;
             padding: 0 @cell-padding;
-            // A label wider than its column would otherwise spill past the table and scroll it sideways.
+            padding-right: 6px;
             overflow: hidden;
             white-space: nowrap;
+        }
+
+        .th-label {
+            min-width: 0;
+            margin-right: 2px;
+            overflow: hidden;
             text-overflow: ellipsis;
         }
 
         .sort-indicator {
-            position: absolute;
-            right: 3px;
-            top: 4px;
-            width: 14px;
-            height: 14px;
-            background-color: color-mix(
-                in srgb,
-                var(--mitmweb-th-sorted-bg) 80%,
-                transparent
-            );
+            flex-shrink: 0;
+            width: 12px;
+            height: 12px;
+            margin-left: auto;
+            color: var(--mitmweb-accent);
+        }
+
+        .sort-indicator-idle {
+            visibility: hidden;
+            color: inherit;
+        }
+
+        &:hover:not(:has(.col-resize-handle:hover)) .sort-indicator-idle {
+            visibility: visible;
         }
     }
 
-    tr {
+    th:first-child .th-content {
+        padding-left: @edge-padding;
+    }
+
+    td.col-index,
+    td.col-size,
+    td.col-time,
+    td.col-timestamp {
+        font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+        --row-bg: var(--mitmweb-bg);
+        --row-accent: transparent;
+        --row-stripe: 0%;
+        --row-hover: 0%;
+        background-color: color-mix(
+            in srgb,
+            var(--row-bg),
+            var(--mitmweb-fg) calc(var(--row-stripe) + var(--row-hover))
+        );
         cursor: pointer;
 
-        & {
-            background-color: var(--mitmweb-bg);
-            &:nth-child(even) {
-                background-color: var(--mitmweb-bg-alt);
-            }
+        &:nth-child(even) {
+            --row-stripe: var(--mitmweb-row-stripe);
+        }
+
+        &:hover {
+            --row-hover: 5%;
+        }
+
+        &.intercepted {
+            --row-bg: color-mix(
+                in srgb,
+                var(--mitmweb-bg) 92%,
+                @interceptorange
+            );
+            --row-accent: @interceptorange;
         }
 
         &.highlighted {
-            background-color: var(--mitmweb-row-highlight);
-            &:nth-child(even) {
-                background-color: var(--mitmweb-row-highlight-alt);
-            }
+            --row-bg: var(--mitmweb-row-highlight);
         }
 
         &.selected {
-            background-color: var(--mitmweb-row-selected) !important;
-            &:nth-child(even) {
-                background-color: var(--mitmweb-row-selected-alt) !important;
-            }
+            --row-bg: var(--mitmweb-row-selected);
+            --row-accent: var(--mitmweb-accent);
         }
 
         &.selected.highlighted {
-            background-color: var(--mitmweb-row-selected-highlight) !important;
-            &:nth-child(even) {
-                background-color: var(
-                    --mitmweb-row-selected-highlight-alt
-                ) !important;
-            }
+            --row-bg: var(--mitmweb-row-selected-highlight);
+        }
+
+        &.selected.intercepted {
+            --row-accent: @interceptorange;
         }
     }
 
@@ -133,15 +194,15 @@ body.resizing-columns {
         text-overflow: ellipsis;
     }
 
-    // These hold a colour or an icon rather than text, and are sized to fit it exactly.
-    td.col-tls,
-    td.col-icon,
+    td:first-child {
+        padding-left: @edge-padding;
+        box-shadow: inset @row-accent-width 0 0 var(--row-accent);
+    }
+
     td.col-quickactions,
     td.col-filler {
         padding: 0;
     }
-
-    @interceptorange: hsl(30, 100%, 50%);
 
     tr.intercepted:not(.has-response) {
         .col-path,
@@ -162,32 +223,46 @@ body.resizing-columns {
         line-height: inherit;
     }
 
+    // Each column sets its default width in --col-width; columns without one, such as path, stay flexible.
+    // The first column, whichever it is, also carries the edge padding its cells get.
+    col {
+        width: var(--col-width);
+    }
+
+    col:first-child {
+        width: calc(var(--col-width) + @edge-padding);
+    }
+
     .col-tls {
-        width: 10px;
+        --col-width: 56px;
     }
 
-    .col-tls-https {
-        background-color: rgba(0, 185, 0, 0.5);
-    }
-
-    .col-index {
-        width: calc(4ch + 2 * @cell-padding);
-    }
-
-    .col-icon {
-        width: 24px;
+    td.col-tls {
         color: var(--mitmweb-fg-muted);
 
         .icon {
             display: block;
-            margin: 0 auto;
         }
     }
 
-    .col-path {
-        .marker {
-        }
+    // Five digits, plus a little room so rounding never cuts the last one off.
+    .col-index {
+        --col-width: calc(5ch + 2px + @cell-padding);
+    }
 
+    .col-icon {
+        --col-width: 56px;
+    }
+
+    td.col-icon {
+        color: var(--mitmweb-fg-muted);
+
+        .icon {
+            display: block;
+        }
+    }
+
+    td.col-path {
         .icon {
             margin-left: 0;
             font-size: 16px;
@@ -208,40 +283,37 @@ body.resizing-columns {
     }
 
     .col-method {
-        width: 60px;
+        --col-width: 72px;
     }
 
     .col-version {
-        width: 80px;
+        --col-width: 80px;
     }
 
     .col-status {
-        width: 80px;
+        --col-width: 64px;
     }
 
     .col-size {
-        width: 70px;
+        --col-width: 76px;
     }
 
     .col-time {
-        width: 50px;
+        --col-width: 60px;
     }
 
     .col-timestamp {
-        width: 170px;
+        --col-width: 190px;
     }
 
     .col-comment {
-        width: 150px;
+        --col-width: 150px;
     }
 
-    // Collapsed for good: its buttons overflow into the row on hover.
-    // As with the filler, the width may only sit on the col.
     col.col-quickactions {
         width: 0;
     }
 
-    // Only the cells: the icon sizing and the right-to-left flow are for the buttons, not for the header label.
     td.col-quickactions {
         direction: rtl;
         * {
@@ -277,7 +349,6 @@ body.resizing-columns {
         }
     }
 
-    // A gutter that keeps the last resize handle clear of the scrollbar, until it becomes the column taking the slack.
     col.col-filler {
         width: 12px;
     }
