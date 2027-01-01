@@ -39,6 +39,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix sizes and durations right below a unit boundary being shown as e.g. `1024k`, `1000ms` or `10.00s`
+  instead of `1.0m`, `1.00s` and `10.0s`.
+  ([#8498](https://github.com/mitmproxy/mitmproxy/pull/8498), @qodelicious)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
