@@ -90,8 +90,15 @@ class StickyCookie:
                     if all(match):
                         cookie_list.extend(c.items())
             if cookie_list:
+                # Keep the other cookies sent by the client as they are.
+                sticky_names = {name for name, _ in cookie_list}
+                pairs = [
+                    pair
+                    for header in flow.request.headers.get_all("cookie")
+                    for pair in map(str.strip, header.split(";"))
+                    if pair and pair.partition("=")[0] not in sticky_names
+                ]
+                pairs.append(cookies.format_cookie_header(cookie_list))
                 # FIXME: we need to formalise this...
                 flow.metadata["stickycookie"] = True
-                flow.request.headers["cookie"] = cookies.format_cookie_header(
-                    cookie_list
-                )
+                flow.request.headers["cookie"] = "; ".join(pairs)

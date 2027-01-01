@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the `stickycookie` option dropping the other cookies a client sends. The cookies set by the
+  server are now added to the `Cookie` header instead of replacing it.
 - Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
   ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.

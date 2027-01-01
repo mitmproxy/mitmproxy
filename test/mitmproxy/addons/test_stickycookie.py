@@ -136,3 +136,23 @@ class TestStickyCookie:
             assert "cookie" not in f.request.headers
             sc.request(f)
             assert "cookie" in f.request.headers
+
+    @pytest.mark.parametrize(
+        "sent,expected",
+        [
+            (["lang=en"], "lang=en; SSID=mooo"),
+            (["lang=en; SSID=old; theme=dark"], "lang=en; theme=dark; SSID=mooo"),
+            (["lang=en", "theme=dark"], "lang=en; theme=dark; SSID=mooo"),
+            (['prefs={"a": 1}'], 'prefs={"a": 1}; SSID=mooo'),
+            (["SSID=old"], "SSID=mooo"),
+        ],
+    )
+    def test_request_keeps_other_cookies(self, sent, expected):
+        sc = stickycookie.StickyCookie()
+        with taddons.context(sc) as tctx:
+            tctx.configure(sc, stickycookie=".*")
+
+            f = self._response(sc, "SSID=mooo", "www.google.com")
+            f.request.headers.set_all("cookie", sent)
+            sc.request(f)
+            assert f.request.headers.get_all("cookie") == [expected]
