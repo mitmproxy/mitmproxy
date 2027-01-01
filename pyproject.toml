@@ -82,8 +82,8 @@ dev = [
     {include-group = "ruff"},
 ]
 tox = [
-    "tox==4.67.16",
-    "tox-uv==1.37.9",
+    "tox==4.71.1",
+    "tox-uv==1.40.1",
 ]
 ruff = [
     "ruff==0.17.6",
