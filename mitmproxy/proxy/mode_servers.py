@@ -266,7 +266,7 @@ class AsyncioServerInstance(ServerInstance[M], metaclass=ABCMeta):
             raise OSError(e.errno, message, e.filename) from e
 
     async def _stop(self) -> None:
-        assert self._servers
+        # There is nothing to close if the server failed to start.
         try:
             for s in self._servers:
                 s.close()
@@ -463,7 +463,8 @@ class LocalRedirectorInstance(ServerInstance[mode_specs.LocalMode]):
         cls._server.set_intercept(spec)
 
     async def _stop(self) -> None:
-        assert self._instance
+        if self._instance is not self:
+            return  # failed to start, don't stop the redirector of another instance
         assert self._server
         self.__class__._instance = None
         # We're not shutting down the server because we want to avoid additional UAC prompts.
@@ -533,7 +534,8 @@ class TunInstance(ServerInstance[mode_specs.TunMode]):
         logger.info(f"TUN interface created: {self._server.tun_name()}")
 
     async def _stop(self) -> None:
-        assert self._server is not None
+        if self._server is None:
+            return  # failed to start
         try:
             self._server.close()
             await self._server.wait_closed()

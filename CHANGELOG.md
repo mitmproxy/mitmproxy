@@ -23,6 +23,10 @@
   ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
 - Fix the `view.order` command returning an empty string until the order has been changed.
   ([#8755](https://github.com/mitmproxy/mitmproxy/pull/8755), @DagaVedant)
+- Fix an `AssertionError`, logged as an empty error, when removing a proxy mode whose server failed
+  to start (for example because the port was in use). Removing a second local redirector which
+  failed to start no longer stops the running one.
+  ([#8748](https://github.com/mitmproxy/mitmproxy/pull/8748), @nirravv)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
