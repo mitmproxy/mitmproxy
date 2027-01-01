@@ -7,6 +7,8 @@
 
 ## Unreleased: mitmproxy next
 
+- Fix the view filter not picking up WebSocket messages that arrive after a flow is listed.
+  ([#8793](https://github.com/mitmproxy/mitmproxy/pull/8793), @DagaVedant)
 - Console: Fix saving from the grid editor writing the values from before your edits.
   ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
 - Include the required content size and MIME type in HAR exports for flows without a response.
