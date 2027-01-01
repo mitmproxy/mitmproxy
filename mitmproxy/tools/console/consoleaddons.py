@@ -613,7 +613,7 @@ class ConsoleAddon:
         """
         Save data to file as a CSV.
         """
-        rows = self._grideditor().value
+        rows = [r for r, _ in self._grideditor().walker.lst if any(r)]
         try:
             with open(path, "w", newline="", encoding="utf8") as fp:
                 writer = csv.writer(fp)

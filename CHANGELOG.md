@@ -7,9 +7,10 @@
 
 ## Unreleased: mitmproxy next
 
-- Fix the console flow list no longer updating once a flow has bytes which are not UTF-8 in its
-  request path, host or response content type. Such bytes are now shown as `?`.
-  ([#8737](https://github.com/mitmproxy/mitmproxy/pull/8737), @Capacitator)
+- Console: Fix saving from the grid editor writing the values from before your edits.
+  ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
+- Include the required content size and MIME type in HAR exports for flows without a response.
+  ([#8799](https://github.com/mitmproxy/mitmproxy/pull/8799), @RahifMansoor)
 - Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
   ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
 - mitmweb: Add a main landmark for screen reader navigation.
@@ -32,6 +33,9 @@
 - Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
   curl treated them as glob patterns and failed or sent different requests.
   ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Fix the console flow list no longer updating once a flow has bytes which are not UTF-8 in its
+  request path, host or response content type. Such bytes are now shown as `?`.
+  ([#8737](https://github.com/mitmproxy/mitmproxy/pull/8737), @Capacitator)
 - Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
   list order is reversed.
   ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
