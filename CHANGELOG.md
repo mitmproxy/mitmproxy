@@ -21,6 +21,9 @@
 - Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
   with a zero. The name was shorter than the 8 digits Android expects.
   ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
+- Fix server replay failing to refresh responses with far future dates, such as cookies that expire
+  in the year 9999. The original value is now kept.
+  ([#8611](https://github.com/mitmproxy/mitmproxy/pull/8611), @Dio77799)
 - Fix the `view.order` command returning an empty string until the order has been changed.
   ([#8755](https://github.com/mitmproxy/mitmproxy/pull/8755), @DagaVedant)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
