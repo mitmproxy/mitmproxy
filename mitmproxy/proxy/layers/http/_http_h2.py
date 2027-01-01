@@ -163,7 +163,11 @@ class BufferedH2Connection(h2.connection.H2Connection):
 
         available_window = self.local_flow_control_window(stream_id)
         sent_any_data = False
-        while available_window > 0 and stream_id in self.stream_buffers:
+        while stream_id in self.stream_buffers and (
+            available_window > 0
+            # Empty frames, such as a final END_STREAM, need no window.
+            or (available_window == 0 and not self.stream_buffers[stream_id][0].data)
+        ):
             chunk: SendH2Data = self.stream_buffers[stream_id].popleft()
             if len(chunk.data) > available_window:
                 # We can't send the entire chunk, so we have to put some bytes back into the buffer.
