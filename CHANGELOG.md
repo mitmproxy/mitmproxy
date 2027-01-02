@@ -43,6 +43,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Fix DNS queries being answered with the response to an earlier query if the client uses the same
+  transaction ID again on the same connection.
+  ([#8823](https://github.com/mitmproxy/mitmproxy/pull/8823), @ychampion)
 
 ## 15 December 2026: mitmproxy 12.3.2
 
