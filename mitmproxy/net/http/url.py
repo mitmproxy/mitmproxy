@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import re
 import urllib.parse
 from collections.abc import Sequence
@@ -15,7 +16,7 @@ from mitmproxy.utils.strutils import always_str
 # Handles the edge case of IPv6 addresses containing colons.
 # https://bugzilla.mozilla.org/show_bug.cgi?id=45891
 
-_authority_re = re.compile(r"^(?P<host>[^:]+|\[.+\])(?::(?P<port>\d+))?$")
+_authority_re = re.compile(r"^(?P<host>[^:]+|\[.+\])(?::(?P<port>[0-9]+))?\Z")
 
 
 def parse(url: str | bytes) -> tuple[bytes, bytes, int, bytes]:
@@ -182,6 +183,7 @@ def parse_authority(authority: AnyStr, check: bool) -> tuple[str, int | None]:
 
         if host.startswith("[") and host.endswith("]"):
             host = host[1:-1]
+            ipaddress.IPv6Address(host)
         if not is_valid_host(host):
             raise ValueError
 

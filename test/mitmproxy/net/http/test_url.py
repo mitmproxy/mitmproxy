@@ -186,6 +186,13 @@ def test_default_port():
         ["foo:bar", False, ("foo:bar", None)],
         [b"foo:bar", False, ("foo:bar", None)],
         ["foo:999999999", False, ("foo:999999999", None)],
+        ["foo:42\n", False, ("foo:42\n", None)],
+        [b"foo:42\n", False, ("foo:42\n", None)],
+        ["[::1]:443\n", False, ("[::1]:443\n", None)],
+        ["[::1]\n", False, ("[::1]\n", None)],
+        ["foo:٤٢", False, ("foo:٤٢", None)],
+        ["[example.com]:80", False, ("[example.com]:80", None)],
+        ["[127.0.0.1]:80", False, ("[127.0.0.1]:80", None)],
         [b"\xff", False, ("\udcff", None)],
     ],
 )
