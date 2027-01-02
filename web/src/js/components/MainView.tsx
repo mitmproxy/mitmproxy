@@ -15,7 +15,7 @@ export default function MainView() {
     const currentTab = useAppSelector((state) => state.ui.tabs.current);
 
     return (
-        <div className="main-view">
+        <main className="main-view">
             {currentTab === Tab.Capture ? (
                 <Modes />
             ) : (
@@ -29,6 +29,6 @@ export default function MainView() {
                     )}
                 </>
             )}
-        </div>
+        </main>
     );
 }
