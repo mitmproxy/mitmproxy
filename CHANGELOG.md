@@ -7,36 +7,81 @@
 
 ## Unreleased: mitmproxy next
 
+- Console: Fix saving from the grid editor writing the values from before your edits.
+  ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
+- Include the required content size and MIME type in HAR exports for flows without a response.
+  ([#8799](https://github.com/mitmproxy/mitmproxy/pull/8799), @RahifMansoor)
+- Fix hostname validation accepting labels that end in a newline, such as an SNI of `example.com\n`.
+  ([#8802](https://github.com/mitmproxy/mitmproxy/pull/8802), @Marzykun)
+- mitmweb: Add a main landmark for screen reader navigation.
+  ([#8723](https://github.com/mitmproxy/mitmproxy/pull/8723), @anuragg-pixel)
+- Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
+  the two-byte length prefix used by DNS over TCP.
+  ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
+- Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
+  with a zero. The name was shorter than the 8 digits Android expects.
+  ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
+- Fix the `view.order` command returning an empty string until the order has been changed.
+  ([#8755](https://github.com/mitmproxy/mitmproxy/pull/8755), @DagaVedant)
 - Fix `UpdateAltSvc` corrupting IPv6 host literals in `Alt-Svc` response headers.
   ([#8690](https://github.com/mitmproxy/mitmproxy/pull/8690), @Manoj7ar)
-- Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
-  ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
+- Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
+  a comma, such as `request.method, request.url`.
+  ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
+- Console: Highlight the background of the focused row in the flow list.
+  ([#8752](https://github.com/mitmproxy/mitmproxy/pull/8752), @SICG1)
+- Console: Fix intercepted DNS flows not being colored in the flow list.
+  ([#8752](https://github.com/mitmproxy/mitmproxy/pull/8752), @SICG1)
+- Fix curl exports of URLs that contain brackets or braces, such as `?filter[name]=foo` or `?id={1,2}`.
+  curl treated them as glob patterns and failed or sent different requests.
+  ([#8753](https://github.com/mitmproxy/mitmproxy/pull/8753), @naitik2608)
+- Console: Fix the focus jumping to a distant flow when the focused flow is deleted while the flow
+  list order is reversed.
+  ([#8732](https://github.com/mitmproxy/mitmproxy/pull/8732), @harithnabilf)
+- Console: Fix a crash when a command returns an empty list, such as `cut` with a filter that matches
+  no flows.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Console: Fix a crash when editing a TCP, UDP or WebSocket flow that has no messages yet.
+  ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
+- Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
+  ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+
+## 15 December 2026: mitmproxy 12.3.2
+
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation
   packet are handled as RFC 9000 requires, and ACK frames with many ranges cost less CPU to parse.
   ([#8679](https://github.com/mitmproxy/mitmproxy/pull/8679), @jlaine)
-- mitmweb: Add a search input to the Options modal to filter options by name and description.
-  ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
 - Update aioquic to 1.9.0, which adds post-quantum key exchange and HelloRetryRequest support to
   QUIC. Cancelling an HTTP/3 request no longer cuts off a complete response the client has not
   acknowledged yet, and requests to an HTTP/3 server which sent GOAWAY fail straight away.
   ([#8642](https://github.com/mitmproxy/mitmproxy/pull/8642), @jlaine)
-- mitmweb: Add a clear button to the filter inputs (`Search`, `Highlight`, `Intercept`).
-  ([#8626](https://github.com/mitmproxy/mitmproxy/pull/8626), @Anto1368)
-- Show the traceback when client replay crashes.
-  ([#8614](https://github.com/mitmproxy/mitmproxy/pull/8614), @Giardi77)
-- Speed up addon event dispatch by skipping addons that don't implement the event.
-  This saves work on every flow and makes plain HTTP proxying noticeably faster.
-  ([#8577](https://github.com/mitmproxy/mitmproxy/pull/8577), @b84330808)
+- Update aioquic to 1.8.0. HTTP/3 interim (1xx) responses are no longer mistaken for the final
+  response's trailers, QUIC connections report their cipher suite by its IANA name, and QUIC
+  datagrams which the peer cannot receive are dropped.
+  ([#8593](https://github.com/mitmproxy/mitmproxy/pull/8593), @jlaine)
 - Fix a crash when an addon or `modify_headers` sets an HTTP/3 header name or value longer than
   65,535 bytes, which QPACK cannot encode. The client now receives a 502 error instead, or a stream
   reset if the response was already partly sent.
   ([#8596](https://github.com/mitmproxy/mitmproxy/pull/8596), @jlaine)
 - Fix a crash in raw QUIC mode when a peer stops reading a stream.
   ([#8594](https://github.com/mitmproxy/mitmproxy/pull/8594), @jlaine)
-- Update aioquic to 1.8.0. HTTP/3 interim (1xx) responses are no longer mistaken for the final
-  response's trailers, QUIC connections report their cipher suite by its IANA name, and QUIC
-  datagrams which the peer cannot receive are dropped.
-  ([#8593](https://github.com/mitmproxy/mitmproxy/pull/8593), @jlaine)
+- mitmweb: Validate flow filters on the backend and remove the duplicate frontend flow-filter parser.
+  ([#8331](https://github.com/mitmproxy/mitmproxy/pull/8331), @lups2000)
+- Speed up addon event dispatch by skipping addons that don't implement the event.
+  This saves work on every flow and makes plain HTTP proxying noticeably faster.
+  ([#8577](https://github.com/mitmproxy/mitmproxy/pull/8577), @b84330808)
+- mitmweb: Use relative URLs when downloading flows from the File menu so saving works under a subpath.
+  ([#8694](https://github.com/mitmproxy/mitmproxy/pull/8694), @Anurag-tiwaricodes)
+- Omit HAR request payloads when the body was unavailable. Captured empty bodies still export as empty strings.
+  ([#8700](https://github.com/mitmproxy/mitmproxy/pull/8700), @vincentkoc)
+- Fix the `ntlm_upstream_proxy.py` example failing to load with an `ImportError`.
+  ([#8683](https://github.com/mitmproxy/mitmproxy/pull/8683), @kayaal34)
+- mitmweb: Add a search input to the Options modal to filter options by name and description.
+  ([#8635](https://github.com/mitmproxy/mitmproxy/pull/8635), @Anto1368)
+- mitmweb: Add a clear button to the filter inputs (`Search`, `Highlight`, `Intercept`).
+  ([#8626](https://github.com/mitmproxy/mitmproxy/pull/8626), @Anto1368)
+- Show the traceback when client replay crashes.
+  ([#8614](https://github.com/mitmproxy/mitmproxy/pull/8614), @Giardi77)
 - mitmweb: Add a quiet zone around the WireGuard QR code so that it can be scanned in dark mode.
   ([#8585](https://github.com/mitmproxy/mitmproxy/pull/8585), @yldrmzffr)
 - Expand `~` in the `hardump` option, like other file path options. Previously, the HAR file
@@ -45,8 +90,8 @@
 - Fix filter expressions where a filter without an argument is followed by a closing bracket,
   e.g. `!(~s)` or `(~q & ~s)`, which were rejected as invalid.
   ([#8537](https://github.com/mitmproxy/mitmproxy/pull/8537), @qodelicious)
-- mitmweb: Validate flow filters on the backend and remove the duplicate frontend flow-filter parser.
-  ([#8331](https://github.com/mitmproxy/mitmproxy/pull/8331), @lups2000)
+- Drop support for Intel macOS (x86_64). Precompiled macOS binaries are now only published for Apple Silicon (arm64).
+  ([#8706](https://github.com/mitmproxy/mitmproxy/pull/8706), @mhils)
 
 ## 25 October 2026: mitmproxy 12.3.1
 
