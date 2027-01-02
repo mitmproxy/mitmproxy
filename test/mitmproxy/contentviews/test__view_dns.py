@@ -2,9 +2,11 @@ import struct
 
 import pytest
 
+from mitmproxy import http
 from mitmproxy.contentviews import Metadata
 from mitmproxy.contentviews._view_dns import dns
 from mitmproxy.tcp import TCPMessage
+from mitmproxy.test import tutils
 
 DNS_HTTPS_RECORD_RESPONSE = bytes.fromhex(
     "00008180000100010000000107746c732d656368036465760000410001c00c004100010000003c00520001000005004b0049fe0d00"
@@ -13,6 +15,8 @@ DNS_HTTPS_RECORD_RESPONSE = bytes.fromhex(
 )
 DNS_A_QUERY = bytes.fromhex("002a0100000100000000000003646e7306676f6f676c650000010001")
 TCP_MESSAGE = struct.pack("!H", len(DNS_A_QUERY)) + DNS_A_QUERY
+DOH_REQUEST = http.Request.make("POST", "https://example.com/dns-query", DNS_A_QUERY)
+DOH_RESPONSE = http.Response.make(200, tutils.tdnsresp().packed)
 
 
 def test_simple():
@@ -61,6 +65,19 @@ def test_tcp():
     assert "type: A" in dns.prettify(
         TCP_MESSAGE, Metadata(tcp_message=TCPMessage(False, TCP_MESSAGE, 946681204.2))
     )
+
+
+@pytest.mark.parametrize("message", [DOH_REQUEST, DOH_RESPONSE])
+def test_doh_prettify(message):
+    meta = Metadata(http_message=message)
+    assert "name: dns.google" in dns.prettify(message.content, meta)
+
+
+@pytest.mark.parametrize("message", [DOH_REQUEST, DOH_RESPONSE])
+def test_doh_reencode(message):
+    prettified = dns.prettify(message.content, Metadata())
+    meta = Metadata(http_message=message)
+    assert dns.reencode(prettified, meta) == message.content
 
 
 def test_roundtrip():

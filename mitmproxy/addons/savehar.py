@@ -219,7 +219,7 @@ class SaveHar:
                 "httpVersion": "",
                 "headers": [],
                 "cookies": [],
-                "content": {},
+                "content": {"size": 0, "mimeType": ""},
                 "redirectURL": "",
                 "headersSize": -1,
                 "bodySize": -1,
