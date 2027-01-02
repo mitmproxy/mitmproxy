@@ -7,6 +7,7 @@
 
 ## Unreleased: mitmproxy next
 
+- Fold multiple `Cookie` request headers with `; ` instead of `, ` when accessed through `Headers`, matching RFC 6265.
 - Console: Fix saving from the grid editor writing the values from before your edits.
   ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
 - Include the required content size and MIME type in HAR exports for flows without a response.

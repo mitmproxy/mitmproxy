@@ -87,7 +87,8 @@ class Headers(multidict.MultiDict):  # type: ignore
     >>> h.fields
 
     Caveats:
-     - For use with the "Set-Cookie" and "Cookie" headers, either use `Response.cookies` or see `Headers.get_all`.
+     - For use with the "Set-Cookie" headers, either use `Response.cookies` or see `Headers.get_all`.
+       Multiple "Cookie" headers are folded with "; " as required by RFC 6265.
     """
 
     def __init__(self, fields: Iterable[tuple[bytes, bytes]] = (), **headers):
@@ -133,6 +134,14 @@ class Headers(multidict.MultiDict):  # type: ignore
             return b"\r\n".join(b": ".join(field) for field in self.fields) + b"\r\n"
         else:
             return b""
+
+    def __getitem__(self, key: str | bytes) -> str:
+        if _always_bytes(key).lower() == b"cookie":
+            values = self.get_all(key)
+            if not values:
+                raise KeyError(key)
+            return "; ".join(values)
+        return super().__getitem__(key)  # type: ignore[no-any-return]
 
     def __delitem__(self, key: str | bytes) -> None:
         key = _always_bytes(key)

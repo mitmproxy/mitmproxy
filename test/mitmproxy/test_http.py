@@ -889,6 +889,25 @@ class TestHeaders:
             ("Accept", "text/plain"),
         ]
 
+    def test_cookie_items(self):
+        headers = Headers(
+            [
+                (b"Cookie", b"NSID=abc"),
+                (b"Cookie", b"NSID_EXISTS=1"),
+                (b"Accept", b"text/plain"),
+            ]
+        )
+        assert headers["Cookie"] == "NSID=abc; NSID_EXISTS=1"
+        assert headers[b"cookie"] == "NSID=abc; NSID_EXISTS=1"
+        assert list(headers.items()) == [
+            ("Cookie", "NSID=abc; NSID_EXISTS=1"),
+            ("Accept", "text/plain"),
+        ]
+        assert headers.get_all("Cookie") == ["NSID=abc", "NSID_EXISTS=1"]
+
+        with pytest.raises(KeyError):
+            _ = Headers()["Cookie"]
+
 
 def _test_passthrough_attr(message: Message, attr: str, value: Any = b"foo") -> None:
     assert getattr(message, attr) == getattr(message.data, attr)
