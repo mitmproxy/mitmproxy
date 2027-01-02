@@ -62,7 +62,7 @@ exports[`RegularSpec 1`] = `
           >
             <span
               class="inline-input mode-input"
-              placeholder="(all interfaces)"
+              placeholder="All interfaces"
               tabindex="0"
             />
           </div>
@@ -169,7 +169,7 @@ exports[`RegularSpec 2`] = `
           >
             <span
               class="inline-input mode-input"
-              placeholder="(all interfaces)"
+              placeholder="All interfaces"
               tabindex="0"
             />
           </div>

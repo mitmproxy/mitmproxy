@@ -493,9 +493,13 @@
         transition:
             background-color 120ms ease-in-out,
             color 120ms ease-in-out;
-        &:hover {
+        &:hover:not(:disabled) {
             background-color: var(--mitmweb-bg-hover);
             color: var(--mitmweb-fg);
+        }
+        &:disabled {
+            cursor: default;
+            opacity: 0.5;
         }
     }
 
@@ -522,7 +526,12 @@
 
     .mode-select {
         .mode-control();
-        padding-right: calc(4 * var(--s));
+        appearance: none;
+        padding-right: calc(32 * var(--s));
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right calc(10 * var(--s)) center;
+        background-size: calc(14 * var(--s));
         cursor: pointer;
     }
 
@@ -636,7 +645,6 @@
         .mode-control();
         width: 100%;
         gap: calc(8 * var(--s));
-        padding-right: 0;
         cursor: text;
         input {
             flex: 1;
@@ -649,6 +657,16 @@
     }
 
     .process-picker-search-icon {
+        color: var(--mitmweb-fg-muted);
+    }
+
+    .process-list-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: calc(-6 * var(--s));
+        font-size: calc(12 * var(--s));
+        font-weight: 500;
         color: var(--mitmweb-fg-muted);
     }
 

@@ -84,7 +84,7 @@ export function ListenFields({
                 <ValueEditor
                     className="mode-input"
                     content={server.listen_host || ""}
-                    placeholder="(all interfaces)"
+                    placeholder="All interfaces"
                     onEditDone={(value) =>
                         dispatch(setListenHost({ server, value }))
                     }

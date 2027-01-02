@@ -98,17 +98,24 @@ export default function ProcessPicker({ server }: { server: LocalState }) {
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={onKeyDown}
                 />
+            </div>
+
+            <div className="process-list-header">
+                <span>
+                    Running applications
+                    {!isLoading && ` (${unique.length})`}
+                </span>
                 <button
                     type="button"
                     className="mode-icon-button"
                     title="Refresh application list"
                     aria-label="Refresh application list"
+                    disabled={isLoading}
                     onClick={() => dispatch(fetchProcesses())}
                 >
                     <Icon name="refresh" />
                 </button>
             </div>
-
             <ul className="process-list" role="listbox" aria-multiselectable>
                 {!search && (
                     <li
