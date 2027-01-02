@@ -46,6 +46,11 @@ def test_assemble_content_type():
         # content-type charset
         ("text/html; charset=latin1", b"\xc3\xbc", "latin1"),
         ("text/html; charset=utf8", b"\xc3\xbc", "utf8"),
+        ("text/html; charset=euc-kr", b"", "cp949"),
+        ("text/html; charset=Shift_JIS", b"", "cp932"),
+        ("text/html; charset=shift-jis", b"", "cp932"),
+        ("text/html; charset=sjis", b"", "cp932"),
+        ("text/html; charset=x-sjis", b"", "cp932"),
         # json
         ("application/json", b'"\xc3\xbc"', "utf8"),
         # html meta charset
@@ -62,6 +67,26 @@ def test_assemble_content_type():
         ),
         (
             "text/html",
+            b'<meta charset="euc-kr">\xbc\x84',
+            "cp949",
+        ),
+        (
+            "text/html",
+            b'<meta charset="EUC-KR">\xbc\x84',
+            "cp949",
+        ),
+        (
+            "text/html",
+            b'<meta charset="ks_c_5601-1987">\xbc\x84',
+            "cp949",
+        ),
+        (
+            "text/html",
+            b'<meta charset="shift_jis">\x87\x8a',
+            "cp932",
+        ),
+        (
+            "text/html",
             b"<html></html>",
             "utf8",
         ),
@@ -71,6 +96,16 @@ def test_assemble_content_type():
             b'<?xml version="1.0" encoding="gb2312"?>'
             b"<root>\xe6\x98\x8e\xe4\xbc\xaf</root>",
             "gb18030",
+        ),
+        (
+            "application/xml",
+            b'<?xml version="1.0" encoding="euc-kr"?><root>\xbc\x84</root>',
+            "cp949",
+        ),
+        (
+            "application/xml",
+            b'<?xml version="1.0" encoding="shift_jis"?><root>\x87\x8a</root>',
+            "cp932",
         ),
         (
             "application/xml",
