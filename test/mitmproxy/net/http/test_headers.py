@@ -46,6 +46,9 @@ def test_assemble_content_type():
         # content-type charset
         ("text/html; charset=latin1", b"\xc3\xbc", "latin1"),
         ("text/html; charset=utf8", b"\xc3\xbc", "utf8"),
+        ("text/html; charset=EUC-KR", b"\x8cc", "cp949"),
+        ("text/html; charset=ks_c_5601-1987", b"\x8cc", "cp949"),
+        ("text/html; charset=windows-949", b"\x8cc", "cp949"),
         # json
         ("application/json", b'"\xc3\xbc"', "utf8"),
         # html meta charset
@@ -59,6 +62,11 @@ def test_assemble_content_type():
             b'<meta http-equiv="content-type" '
             b'content="text/html;charset=gb2312">\xe6\x98\x8e\xe4\xbc\xaf',
             "gb18030",
+        ),
+        (
+            "text/html",
+            b'<meta charset="euc-kr">\x8cc',
+            "cp949",
         ),
         (
             "text/html",
