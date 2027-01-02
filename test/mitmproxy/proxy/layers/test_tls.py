@@ -329,13 +329,17 @@ class TestServerTLS:
 
         with pytest.raises(ssl.SSLWantReadError):
             tssl.obj.unwrap()
+        close_notify = tutils.Placeholder(bytes)
         assert (
             playbook
             >> events.DataReceived(tctx.server, tssl.bio_read())
+            << commands.SendData(tctx.server, close_notify)
             << commands.CloseConnection(tctx.server)
             >> events.ConnectionClosed(tctx.server)
             << None
         )
+        tssl.bio_write(close_notify())
+        tssl.obj.unwrap()
 
     def test_untrusted_cert(self, tctx):
         """If the certificate is not trusted, we should fail."""
@@ -567,6 +571,120 @@ class TestClientTLS:
             >> events.DataReceived(other_server, b"Plaintext")
             << commands.SendData(other_server, b"plaintext")
         )
+
+    def test_send_close_sends_close_notify(self, tctx: context.Context):
+        """Closing an established TLS connection sends a TLS close_notify alert once."""
+
+        class CloseLayer(layer.Layer):
+            def _handle_event(
+                self, event: events.Event
+            ) -> layer.CommandGenerator[None]:
+                if isinstance(event, events.DataReceived):
+                    yield commands.CloseTcpConnection(
+                        self.context.client, half_close=True
+                    )
+                    yield commands.CloseConnection(self.context.client)
+
+        playbook, client_layer, tssl_client = make_client_tls_layer(tctx)
+        data = tutils.Placeholder(bytes)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, tssl_client.bio_read())
+            << tls.TlsClienthelloHook(tutils.Placeholder())
+            >> tutils.reply()
+            << tls.TlsStartClientHook(tutils.Placeholder())
+            >> reply_tls_start_client()
+            << commands.SendData(tctx.client, data)
+        )
+        tssl_client.bio_write(data())
+        tssl_client.do_handshake()
+        finish_handshake(playbook, tctx.client, tssl_client)
+        client_layer.child_layer = CloseLayer(tctx)
+
+        tssl_client.obj.write(b"ping")
+        close_notify = tutils.Placeholder(bytes)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, tssl_client.bio_read())
+            << commands.SendData(tctx.client, close_notify)
+            << commands.CloseTcpConnection(tctx.client, half_close=True)
+            << commands.CloseConnection(tctx.client)
+        )
+        tssl_client.bio_write(close_notify())
+        assert tssl_client.obj.read() == b""
+
+    def test_send_close_before_handshake(self, tctx: context.Context):
+        """Closing before TLS is established does not fail or send TLS records."""
+        playbook, client_layer, tssl_client = make_client_tls_layer(tctx)
+        assert playbook
+        close_cmd = commands.CloseConnection(tctx.client)
+        # Before start_tls() (self.tls is None)
+        assert list(client_layer.send_close(close_cmd)) == [close_cmd]
+
+        # Mid-handshake (self.tls is initialized, but handshake is not complete)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, tssl_client.bio_read())
+            << tls.TlsClienthelloHook(tutils.Placeholder())
+            >> tutils.reply()
+            << tls.TlsStartClientHook(tutils.Placeholder())
+            >> reply_tls_start_client()
+            << commands.SendData(tctx.client, tutils.Placeholder(bytes))
+        )
+        assert client_layer.tls is not None
+        assert not tctx.client.tls_established
+        assert list(client_layer.send_close(close_cmd)) == [close_cmd]
+
+    def test_send_close_tls_over_tls_outer_layer(self, tctx: context.Context):
+        """Outer TLSLayer still sends close_notify even if inner TLS resets conn.timestamp_tls_setup."""
+        playbook, client_layer, tssl_client = make_client_tls_layer(tctx)
+        data = tutils.Placeholder(bytes)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, tssl_client.bio_read())
+            << tls.TlsClienthelloHook(tutils.Placeholder())
+            >> tutils.reply()
+            << tls.TlsStartClientHook(tutils.Placeholder())
+            >> reply_tls_start_client()
+            << commands.SendData(tctx.client, data)
+        )
+        tssl_client.bio_write(data())
+        tssl_client.do_handshake()
+        finish_handshake(playbook, tctx.client, tssl_client)
+
+        # Simulate an inner ClientTLSLayer.__init__ resetting shared client.timestamp_tls_setup
+        tctx.client.timestamp_tls_setup = None
+        close_cmd = commands.CloseConnection(tctx.client)
+        cmds = list(client_layer.send_close(close_cmd))
+        assert len(cmds) == 2
+        assert isinstance(cmds[0], commands.SendData)
+        assert cmds[1] == close_cmd
+        tssl_client.bio_write(cmds[0].data)
+        assert tssl_client.obj.read() == b""
+
+    def test_send_close_ssl_error(self, tctx: context.Context, monkeypatch):
+        """An SSL.Error during TLS shutdown still closes the underlying connection."""
+        playbook, client_layer, tssl_client = make_client_tls_layer(tctx)
+        data = tutils.Placeholder(bytes)
+        assert (
+            playbook
+            >> events.DataReceived(tctx.client, tssl_client.bio_read())
+            << tls.TlsClienthelloHook(tutils.Placeholder())
+            >> tutils.reply()
+            << tls.TlsStartClientHook(tutils.Placeholder())
+            >> reply_tls_start_client()
+            << commands.SendData(tctx.client, data)
+        )
+        tssl_client.bio_write(data())
+        tssl_client.do_handshake()
+        finish_handshake(playbook, tctx.client, tssl_client)
+
+        def fail_shutdown():
+            raise SSL.Error("shutdown failed")
+
+        monkeypatch.setattr(client_layer.tls, "shutdown", fail_shutdown)
+        close_cmd = commands.CloseConnection(tctx.client)
+        assert list(client_layer.send_close(close_cmd)) == [close_cmd]
 
     @pytest.mark.parametrize("server_state", ["open", "closed"])
     def test_server_required(self, tctx, server_state):
