@@ -242,6 +242,7 @@ class TlsFailedServerHook(StartHook):
 class TLSLayer(tunnel.TunnelLayer):
     tls: SSL.Connection = None  # type: ignore
     """The OpenSSL connection object"""
+    _tls_established: bool = False
 
     def __init__(self, context: context.Context, conn: connection.Connection):
         super().__init__(
@@ -376,6 +377,7 @@ class TLSLayer(tunnel.TunnelLayer):
                 else:
                     self.conn.certificate_list.append(parsed_cert)
 
+            self._tls_established = True
             self.conn.timestamp_tls_setup = time.time()
             self.conn.alpn = self.tls.get_alpn_proto_negotiated()
             self.conn.cipher = self.tls.get_cipher_name()
@@ -460,7 +462,16 @@ class TLSLayer(tunnel.TunnelLayer):
     def send_close(
         self, command: commands.CloseConnection
     ) -> layer.CommandGenerator[None]:
-        # We should probably shutdown the TLS connection properly here.
+        if (
+            self.tls
+            and self._tls_established
+            and not (self.tls.get_shutdown() & SSL.SENT_SHUTDOWN)
+        ):
+            try:
+                self.tls.shutdown()
+            except SSL.Error:
+                pass
+            yield from self.tls_interact()
         yield from super().send_close(command)
 
 
