@@ -9,6 +9,7 @@
 
 - Decode `euc-kr` and `windows-949` bodies as cp949, as browsers do. Korean pages were garbled if they
   contained a character outside of KS X 1001 or declared their charset as `windows-949`.
+  ([#8829](https://github.com/mitmproxy/mitmproxy/pull/8829), @danny-secnews)
 - Console: Fix saving from the grid editor writing the values from before your edits.
   ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
 - Include the required content size and MIME type in HAR exports for flows without a response.
