@@ -1945,8 +1945,6 @@ def test_non_websocket_ws_scheme_rejected(tctx, scheme):
             b"Host: example.com\r\n"
             b"\r\n",
         )
-        << SendData(
-            tctx.client, BytesMatching(b"Invalid request scheme: " + scheme)
-        )
+        << SendData(tctx.client, BytesMatching(b"Invalid request scheme: " + scheme))
         << CloseConnection(tctx.client)
     )
