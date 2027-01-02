@@ -44,6 +44,10 @@
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
 
+- Expand `~` in the `ssl_verify_upstream_trusted_ca` and `ssl_verify_upstream_trusted_confdir`
+  options, like other file path options.
+  ([#8699](https://github.com/mitmproxy/mitmproxy/pull/8699), @ynaamane)
+
 ## 15 December 2026: mitmproxy 12.3.2
 
 - Update aioquic to 1.9.3. Connections to QUIC servers which send a Retry or a Version Negotiation

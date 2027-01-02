@@ -1,5 +1,6 @@
 import ipaddress
 import logging
+import shutil
 import ssl
 import time
 from pathlib import Path
@@ -477,6 +478,41 @@ class TestTlsConfig:
                 server_side=True, sni=hostname.encode(), alpn=["h3"]
             )
             assert self.quic_do_handshake(tssl_client, tssl_server)
+
+    @pytest.mark.parametrize("use_quic", [False, True])
+    @pytest.mark.parametrize(
+        "option, path",
+        [
+            ("ssl_verify_upstream_trusted_ca", "~/certs/trusted-root.crt"),
+            ("ssl_verify_upstream_trusted_confdir", "~/certs"),
+        ],
+    )
+    def test_start_server_verify_expanduser(
+        self, use_quic, option, path, tdata, tmp_path, monkeypatch
+    ):
+        certs = tdata.path("mitmproxy/net/data/verificationcerts")
+        shutil.copytree(certs, tmp_path / "certs")
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        ta = tlsconfig.TlsConfig()
+        with taddons.context(ta) as tctx:
+            ctx = _ctx(tctx.options)
+            ctx.server.address = ("example.mitmproxy.org", 443)
+            tctx.configure(ta, **{option: path})
+
+            sni = b"example.mitmproxy.org"
+            if use_quic:
+                quic_start = quic.QuicTlsData(ctx.server, context=ctx)
+                ta.quic_start_server(quic_start)
+                quic_start.settings.alpn_protocols = ["h3"]
+                quic_client = test_quic.SSLTest(settings=quic_start.settings)
+                quic_server = test_quic.SSLTest(server_side=True, sni=sni, alpn=["h3"])
+                assert self.quic_do_handshake(quic_client, quic_server)
+            else:
+                tls_start = tls.TlsData(ctx.server, context=ctx)
+                ta.tls_start_server(tls_start)
+                tls_server = test_tls.SSLTest(server_side=True, sni=sni)
+                assert self.do_handshake(tls_start.ssl_conn, tls_server)
 
     def test_tls_start_server_insecure(self):
         ta = tlsconfig.TlsConfig()
