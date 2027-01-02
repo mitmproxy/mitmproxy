@@ -106,6 +106,12 @@ class TestExportCurlCommand:
         result = """curl -H 'header: qvalue' -X PATCH 'http://address:22/path?query=param' -d content"""
         assert export_curl(patch_request) == result
 
+    def test_empty_header(self, export_curl, get_request):
+        get_request.request.headers["header"] = ""
+        get_request.request.headers["accept"] = ""
+        result = """curl -H 'header;' -H 'accept;' 'http://address:22/path?a=foo&a=bar&b=baz'"""
+        assert export_curl(get_request) == result
+
     def test_tcp(self, export_curl, tcp_flow):
         with pytest.raises(exceptions.CommandError):
             export_curl(tcp_flow)

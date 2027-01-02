@@ -80,8 +80,11 @@ def curl_command(f: flow.Flow) -> str:
     for k, v in request.headers.items(multi=True):
         if k.lower() == "accept-encoding":
             args.append("--compressed")
-        else:
+        elif v:
             args += ["-H", f"{k}: {v}"]
+        else:
+            # "name:" makes curl remove the header, "name;" sends it with an empty value.
+            args += ["-H", f"{k};"]
 
     if request.method != "GET":
         if not request.content:
