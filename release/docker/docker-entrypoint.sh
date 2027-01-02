@@ -12,9 +12,14 @@ if [ -f "$MITMPROXY_PATH/mitmproxy-ca.pem" ]; then
 else
   f="$MITMPROXY_PATH"
 fi
+gid=$(stat -c "%g" "$f")
+if ! getent group "$gid" >/dev/null; then
+  # `usermod -g` only accepts existing groups, so give the mitmproxy group this id first.
+  groupmod -g "$gid" mitmproxy
+fi
 usermod -o \
     -u $(stat -c "%u" "$f") \
-    -g $(stat -c "%g" "$f") \
+    -g "$gid" \
     mitmproxy \
     >/dev/null  # hide "usermod: no changes"
 
