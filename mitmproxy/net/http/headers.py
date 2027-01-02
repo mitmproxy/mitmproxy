@@ -110,4 +110,21 @@ def infer_content_encoding(content_type: str, content: bytes = b"") -> str:
     if enc.lower() in ("gb2312", "gbk"):
         enc = "gb18030"
 
+    # Browsers treat all of these labels as windows-949 (cp949), a superset of EUC-KR.
+    # Python's euc_kr codec is stricter, and some of the labels are unknown to Python.
+    # Ref: https://encoding.spec.whatwg.org/#names-and-labels
+    if enc.lower() in (
+        "cseuckr",
+        "csksc56011987",
+        "euc-kr",
+        "iso-ir-149",
+        "korean",
+        "ks_c_5601-1987",
+        "ks_c_5601-1989",
+        "ksc5601",
+        "ksc_5601",
+        "windows-949",
+    ):
+        enc = "cp949"
+
     return enc

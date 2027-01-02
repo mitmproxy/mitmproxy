@@ -1168,6 +1168,15 @@ class TestMessageText:
         # "鏄庝集" is decoded form of \xe6\x98\x8e\xe4\xbc\xaf in gb18030
         assert "鏄庝集" in r.text
 
+    def test_euc_kr(self):
+        r = tresp(content=b"\x8cc")
+        r.headers["content-type"] = "text/html; charset=euc-kr"
+        # "똠" is part of windows-949, but not of Python's stricter euc_kr codec.
+        assert r.text == "똠"
+        r.text = "펲"
+        assert r.raw_content == b"\xbc\x84"
+        assert r.headers["content-type"] == "text/html; charset=euc-kr"
+
     def test_guess_latin_1(self):
         r = tresp(content=b"\xf0\xe2")
         assert r.text == "ðâ"
