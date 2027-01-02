@@ -1896,3 +1896,55 @@ def test_drop_stream_with_paused_events(tctx):
         << SendData(tctx.client, BytesMatching(b"502 Bad Gateway.+Connection killed"))
         << CloseConnection(tctx.client)
     )
+
+
+@pytest.mark.parametrize(
+    "target,expected_scheme,expected_port",
+    [
+        (b"ws://example.com/ws", "http", 80),
+        (b"ws://example.com:8080/ws", "http", 8080),
+        (b"wss://example.com/ws", "https", 443),
+        (b"wss://example.com:8443/ws", "https", 8443),
+    ],
+)
+def test_websocket_scheme_normalized(tctx, target, expected_scheme, expected_port):
+    """Absolute-form ws:// and wss:// WebSocket upgrade requests (e.g. from iOS) should be normalized."""
+    server = Placeholder(Server)
+    http_flow = Placeholder(HTTPFlow)
+    playbook = Playbook(http.HttpLayer(tctx, HTTPMode.regular))
+    assert (
+        playbook
+        >> DataReceived(
+            tctx.client,
+            b"GET " + target + b" HTTP/1.1\r\n"
+            b"Host: example.com\r\n"
+            b"Connection: Upgrade\r\n"
+            b"Upgrade: websocket\r\n"
+            b"Sec-WebSocket-Version: 13\r\n"
+            b"\r\n",
+        )
+        << http.HttpRequestHeadersHook(http_flow)
+        >> reply()
+        << http.HttpRequestHook(http_flow)
+        >> reply()
+        << OpenConnection(server)
+    )
+    assert http_flow().request.scheme == expected_scheme
+    assert http_flow().request.port == expected_port
+    assert server().address == ("example.com", expected_port)
+
+
+@pytest.mark.parametrize("scheme", [b"ws", b"wss"])
+def test_non_websocket_ws_scheme_rejected(tctx, scheme):
+    """ws:// and wss:// requests without Upgrade: websocket should still be rejected."""
+    assert (
+        Playbook(http.HttpLayer(tctx, HTTPMode.regular), hooks=False)
+        >> DataReceived(
+            tctx.client,
+            b"GET " + scheme + b"://example.com:80/ HTTP/1.1\r\n"
+            b"Host: example.com\r\n"
+            b"\r\n",
+        )
+        << SendData(tctx.client, BytesMatching(b"Invalid request scheme: " + scheme))
+        << CloseConnection(tctx.client)
+    )

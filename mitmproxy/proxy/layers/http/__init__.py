@@ -215,6 +215,18 @@ class HttpStream(layer.Layer):
         self.flow.request = event.request
         self.flow.live = True
 
+        # Some clients (e.g. iOS WebKit/Chrome) send absolute-form ws:// or wss://
+        # URLs on WebSocket upgrade requests in regular/upstream proxy mode.
+        # Normalize them to http/https so request validation and downstream
+        # connection handling keep their existing scheme invariants.
+        if (
+            self.flow.request.scheme in ("ws", "wss")
+            and self.flow.request.headers.get("upgrade", "").lower() == "websocket"
+        ):
+            self.flow.request.scheme = (
+                "https" if self.flow.request.scheme == "wss" else "http"
+            )
+
         if (yield from self.check_invalid(True)):
             return
 

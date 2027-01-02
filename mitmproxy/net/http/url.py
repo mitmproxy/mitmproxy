@@ -61,7 +61,7 @@ def parse(url: str | bytes) -> tuple[bytes, bytes, int, bytes]:
 
     port = parsed_b.port
     if not port:
-        port = 443 if parsed_b.scheme == b"https" else 80
+        port = 443 if parsed_b.scheme in (b"https", b"wss") else 80
 
     full_path: bytes = urllib.parse.urlunparse(
         (b"", b"", parsed_b.path, parsed_b.params, parsed_b.query, parsed_b.fragment)  # type: ignore
@@ -159,6 +159,10 @@ def default_port(scheme: AnyStr) -> int | None:
         b"http": 80,
         "https": 443,
         b"https": 443,
+        "ws": 80,
+        b"ws": 80,
+        "wss": 443,
+        b"wss": 443,
     }.get(scheme, None)
 
 
