@@ -219,12 +219,31 @@ def test_read_request_line():
         b"HTTP/1.1",
     )
 
+    assert t(b"GET ws://example.com/ HTTP/1.1") == (
+        "example.com",
+        80,
+        b"GET",
+        b"ws",
+        b"example.com",
+        b"/",
+        b"HTTP/1.1",
+    )
+    assert t(b"GET wss://example.com/ HTTP/1.1") == (
+        "example.com",
+        443,
+        b"GET",
+        b"wss",
+        b"example.com",
+        b"/",
+        b"HTTP/1.1",
+    )
+
     with pytest.raises(ValueError):
         t(b"GET / WTF/1.1")
     with pytest.raises(ValueError):
         t(b"CONNECT example.com HTTP/1.1")  # port missing
     with pytest.raises(ValueError):
-        t(b"GET ws://example.com/ HTTP/1.1")  # port missing
+        t(b"GET qux://example.com/ HTTP/1.1")  # port missing
     with pytest.raises(ValueError):
         t(b"this is not http")
     with pytest.raises(ValueError):

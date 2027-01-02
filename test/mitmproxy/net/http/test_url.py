@@ -34,6 +34,12 @@ def test_parse():
     s, h, po, pa = url.parse(b"https://foo")
     assert po == 443
 
+    s, h, po, pa = url.parse(b"ws://foo")
+    assert po == 80
+
+    s, h, po, pa = url.parse(b"wss://foo")
+    assert po == 443
+
     with pytest.raises(ValueError):
         url.parse(b"https://foo:bar")
 
@@ -169,6 +175,10 @@ def test_hostport():
 def test_default_port():
     assert url.default_port("http") == 80
     assert url.default_port(b"https") == 443
+    assert url.default_port("ws") == 80
+    assert url.default_port(b"ws") == 80
+    assert url.default_port("wss") == 443
+    assert url.default_port(b"wss") == 443
     assert url.default_port(b"qux") is None
 
 
