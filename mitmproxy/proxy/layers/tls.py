@@ -472,9 +472,17 @@ class ServerTLSLayer(TLSLayer):
     wait_for_clienthello: bool = False
 
     def __init__(self, context: context.Context, conn: connection.Server | None = None):
-        super().__init__(context, conn or context.server)
+        conn = conn or context.server
+        if conn._tls_disabled:
+            super().__init__(context, connection.Server(address=None))
+        else:
+            super().__init__(context, conn)
 
     def start_handshake(self) -> layer.CommandGenerator[None]:
+        if not self.conn.tls:
+            self.conn = self.tunnel_connection = connection.Server(address=None)
+            yield from self._handshake_finished(None)
+            return
         wait_for_clienthello = (
             # if command_to_reply_to is set, we've been instructed to open the connection from the child layer.
             # in that case any potential ClientHello is already parsed (by the ClientTLS child layer).
@@ -553,7 +561,10 @@ class ClientTLSLayer(TLSLayer):
             context.client.cipher_list = []
 
         super().__init__(context, context.client)
-        self.server_tls_available = isinstance(self.context.layers[-2], ServerTLSLayer)
+        self.server_tls_available = (
+            isinstance(self.context.layers[-2], ServerTLSLayer)
+            and self.context.layers[-2].conn == context.server
+        )
         self.recv_buffer = bytearray()
 
     def start_handshake(self) -> layer.CommandGenerator[None]:

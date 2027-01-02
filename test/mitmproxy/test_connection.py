@@ -92,3 +92,18 @@ class TestServer:
             s.address = ("example.com", 80)
         # No-op assignment, allowed because it might be triggered by a Server.set_state() call.
         s.address = ("example.com", 443)
+
+    def test_tls_disabled(self):
+        s = Server(address=("example.com", 443))
+        assert not s.tls
+        assert not s._tls_disabled
+
+        s.tls = False
+        assert not s.tls
+        assert s._tls_disabled
+        assert "_tls_disabled" not in repr(s)
+        assert "_tls_disabled" not in s.get_state()
+
+        s.tls = True
+        assert s.tls
+        assert not s._tls_disabled

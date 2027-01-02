@@ -151,6 +151,8 @@ class Connection(serializable.SerializableDataclass, metaclass=ABCMeta):
             "address": None,
         }
         for f in dataclasses.fields(self):
+            if not f.repr:
+                continue
             val = getattr(self, f.name)
             if val != f.default:
                 if f.name == "cipher_list":
@@ -293,6 +295,14 @@ class Server(Connection):
     via: server_spec.ServerSpec | None = None
     """An optional proxy server specification via which the connection should be established."""
 
+    _tls_disabled: bool = field(
+        default=False,
+        init=False,
+        repr=False,
+        compare=False,
+        metadata={"serialize": False},
+    )
+
     def __str__(self):
         if self.alpn:
             tls_state = f", alpn={self.alpn.decode(errors='replace')}"
@@ -318,6 +328,8 @@ class Server(Connection):
             attr_changed = self.__dict__.get(name) != value
             if connection_open and attr_changed:
                 raise RuntimeError(f"Cannot change server.{name} on open connection.")
+        elif name == "tls" and "tls" in self.__dict__:
+            super().__setattr__("_tls_disabled", not value)
         return super().__setattr__(name, value)
 
     @property
