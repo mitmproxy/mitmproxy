@@ -507,6 +507,33 @@ async def test_local_redirector(patched_local_redirector, caplog_async):
         inst.make_top_layer(MagicMock())
 
 
+async def test_local_redirector_starting_is_not_running(patched_local_redirector):
+    started = asyncio.Event()
+    finish_start = asyncio.Event()
+
+    async def delayed_start(*args):
+        started.set()
+        await finish_start.wait()
+        return Mock()
+
+    patched_local_redirector.side_effect = delayed_start
+
+    with taddons.context():
+        inst = ServerInstance.make("local", MagicMock())
+        start_task = asyncio.create_task(inst.start())
+        await started.wait()
+
+        assert not inst.is_running
+        assert not inst.to_json()["is_running"]
+
+        finish_start.set()
+        await start_task
+
+        assert inst.is_running
+        assert inst.to_json()["is_running"]
+        await inst.stop()
+
+
 async def test_local_redirector_startup_err(patched_local_redirector):
     patched_local_redirector.side_effect = RuntimeError(
         "Local redirector startup error"

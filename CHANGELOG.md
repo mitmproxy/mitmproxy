@@ -6,6 +6,8 @@
 -->
 
 ## Unreleased: mitmproxy next
+- Local capture no longer reports itself as running while the redirector is still starting.
+  ([#8687](https://github.com/mitmproxy/mitmproxy/pull/8687), @ImmortalWhiteIsBack)
 
 - Console: Fix saving from the grid editor writing the values from before your edits.
   ([#8795](https://github.com/mitmproxy/mitmproxy/pull/8795), @DagaVedant)
