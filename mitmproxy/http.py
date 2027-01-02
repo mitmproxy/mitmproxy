@@ -408,7 +408,13 @@ class Message(serializable.Serializable):
         if text is None:
             self.content = None
             return
-        enc = infer_content_encoding(self.headers.get("content-type", ""))
+        # The charset may be declared in the content itself, e.g. <meta charset>.
+        enc = infer_content_encoding(
+            self.headers.get("content-type", ""), text.encode("ascii", "replace")
+        )
+        if enc.lower() in ("utf-16", "utf-32"):
+            # These codecs write a BOM of their own.
+            text = text.removeprefix("\ufeff")
 
         try:
             self.content = cast(bytes, encoding.encode(text, enc))

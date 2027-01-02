@@ -93,14 +93,14 @@ def request_to_flow(request_json: dict) -> http.HTTPFlow:
         response_content = base64.b64decode(response_content)
     elif isinstance(response_content, str):
         # Convert text to bytes, as in `Response.set_text`
+        enc = content_encoding or infer_content_encoding(
+            response_headers.get("content-type", ""),
+            response_content.encode("ascii", "replace"),
+        )
+        if enc.lower() in ("utf-16", "utf-32"):
+            response_content = response_content.removeprefix("\ufeff")
         try:
-            response_content = http.encoding.encode(
-                response_content,
-                (
-                    content_encoding
-                    or infer_content_encoding(response_headers.get("content-type", ""))
-                ),
-            )
+            response_content = http.encoding.encode(response_content, enc)
         except ValueError:
             # Fallback to UTF-8
             response_content = response_content.encode(
