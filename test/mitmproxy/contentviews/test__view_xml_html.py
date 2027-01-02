@@ -20,6 +20,13 @@ def test_simple(tdata):
     assert str(next(tokens)) == "Tag(<!DOCTYPE html>)"
 
 
+def test_nested_no_indent_tag_preserves_indent():
+    data = b"<div><xml><span>x</span></xml><p>hi</p></div>"
+    assert xml_html.prettify(data, Metadata()) == (
+        "<div>\n  <xml>\n  <span>x</span>\n  </xml>\n  <p>hi</p>\n</div>\n"
+    )
+
+
 def test_use_text():
     meta1 = Metadata()
     meta2 = Metadata(

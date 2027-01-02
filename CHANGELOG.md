@@ -18,6 +18,8 @@
 - Fix the DNS contentview failing to parse DNS-over-HTTPS messages. They were treated as if they had
   the two-byte length prefix used by DNS over TCP.
   ([#8739](https://github.com/mitmproxy/mitmproxy/pull/8739), @stredevirad)
+- Fix XML/HTML contentview losing surrounding indentation after closing a nested `html`, `xml`, or `doctype` tag.
+  ([#8691](https://github.com/mitmproxy/mitmproxy/pull/8691), @Manoj7ar)
 - Fix the certificate file name in the Magisk module for CA certificates whose subject hash starts
   with a zero. The name was shorter than the 8 digits Android expects.
   ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)

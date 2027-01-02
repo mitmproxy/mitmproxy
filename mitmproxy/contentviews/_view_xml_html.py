@@ -201,7 +201,8 @@ class ElementStack:
                     remove_indent += INDENT
                 if t == tag:
                     break
-            self.indent = self.indent[:-remove_indent]
+            if remove_indent:
+                self.indent = self.indent[:-remove_indent]
         else:
             pass  # this closing tag has no start tag. let's keep indentation as-is.
 
