@@ -422,11 +422,13 @@ class ConsoleAddon:
             raise exceptions.CommandError("No flow selected.")
 
         if isinstance(flow, tcp.TCPFlow):
-            focus_options.append("tcp-message")
-            add_message_edit_option("tcp-message", flow.messages[-1])
+            if flow.messages:
+                focus_options.append("tcp-message")
+                add_message_edit_option("tcp-message", flow.messages[-1])
         elif isinstance(flow, udp.UDPFlow):
-            focus_options.append("udp-message")
-            add_message_edit_option("udp-message", flow.messages[-1])
+            if flow.messages:
+                focus_options.append("udp-message")
+                add_message_edit_option("udp-message", flow.messages[-1])
         elif isinstance(flow, http.HTTPFlow):
             focus_options.extend(
                 [
@@ -448,7 +450,7 @@ class ConsoleAddon:
             )
             add_message_edit_option("request-body", flow.request)
             add_message_edit_option("response-body", flow.response)
-            if flow.websocket:
+            if flow.websocket and flow.websocket.messages:
                 add_message_edit_option(
                     "websocket-message", flow.websocket.messages[-1]
                 )
@@ -611,7 +613,7 @@ class ConsoleAddon:
         """
         Save data to file as a CSV.
         """
-        rows = self._grideditor().value
+        rows = [r for r, _ in self._grideditor().walker.lst if any(r)]
         try:
             with open(path, "w", newline="", encoding="utf8") as fp:
                 writer = csv.writer(fp)
