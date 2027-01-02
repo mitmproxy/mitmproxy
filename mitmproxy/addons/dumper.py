@@ -388,17 +388,20 @@ class Dumper:
     def _echo_dns_query(self, f: dns.DNSFlow) -> None:
         client = self._fmt_client(f)
         opcode = dns.op_codes.to_str(f.request.op_code)
-        type = dns.types.to_str(f.request.questions[0].type)
-
-        desc = f"DNS {opcode} ({type})"
-        desc_color = {
-            "A": "green",
-            "AAAA": "magenta",
-        }.get(type, "red")
-        desc = self.style(desc, fg=desc_color)
-
-        name = self.style(f.request.questions[0].name, bold=True)
-        self.echo(f"{client}: {desc} {name}")
+        if f.request.questions:
+            question = f.request.questions[0]
+            qtype = dns.types.to_str(question.type)
+            desc = f"DNS {opcode} ({qtype})"
+            desc_color = {
+                "A": "green",
+                "AAAA": "magenta",
+            }.get(qtype, "red")
+            desc = self.style(desc, fg=desc_color)
+            name = self.style(question.name, bold=True)
+            self.echo(f"{client}: {desc} {name}")
+        else:
+            desc = self.style(f"DNS {opcode}", fg="red")
+            self.echo(f"{client}: {desc}")
 
     def dns_response(self, f: dns.DNSFlow):
         assert f.response
