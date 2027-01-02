@@ -43,6 +43,9 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Show UTF-8 text as such in the URL-encoded and Multipart Form contentviews, for example `Malmö`
+  instead of `Malm\xc3\xb6`.
+  ([#8807](https://github.com/mitmproxy/mitmproxy/pull/8807), @DungNguyen2203)
 
 ## 15 December 2026: mitmproxy 12.3.2
 

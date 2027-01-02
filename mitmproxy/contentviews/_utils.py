@@ -1,4 +1,5 @@
 import io
+import re
 import typing
 from collections.abc import Iterable
 from pathlib import Path
@@ -99,8 +100,23 @@ def merge_repeated_keys(items: Iterable[tuple[str, str]]) -> dict[str, str | lis
     return ret
 
 
+def _bytes_to_str(data: bytes) -> str:
+    """
+    Like `strutils.bytes_to_escaped_str`, but non-ASCII characters are kept if the data is valid UTF-8.
+    """
+    try:
+        text = data.decode("utf8")
+    except UnicodeDecodeError:
+        return strutils.bytes_to_escaped_str(data)
+    return re.sub(
+        r"[\x00-\x7f]+",
+        lambda m: strutils.bytes_to_escaped_str(m.group().encode()),
+        text,
+    )
+
+
 def byte_pairs_to_str_pairs(
     items: Iterable[tuple[bytes, bytes]],
 ) -> Iterable[tuple[str, str]]:
     for key, value in items:
-        yield (strutils.bytes_to_escaped_str(key), strutils.bytes_to_escaped_str(value))
+        yield (_bytes_to_str(key), _bytes_to_str(value))

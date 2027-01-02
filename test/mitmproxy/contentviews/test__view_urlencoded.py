@@ -12,6 +12,9 @@ def test_view_urlencoded():
 
     assert urlencoded.prettify(b"\xff\x00", Metadata()) == "\\xff\\x00: ''\n"
 
+    d = url.encode([("city", "Malmö"), ("name", "王芳")]).encode()
+    assert urlencoded.prettify(d, Metadata()) == "city: Malmö\nname: 王芳\n"
+
 
 def test_render_priority():
     assert urlencoded.render_priority(
