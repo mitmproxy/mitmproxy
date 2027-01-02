@@ -110,4 +110,11 @@ def infer_content_encoding(content_type: str, content: bytes = b"") -> str:
     if enc.lower() in ("gb2312", "gbk"):
         enc = "gb18030"
 
+    # Browsers decode EUC-KR as CP949 and Shift_JIS as CP932, and many websites rely on it.
+    # Ref: https://encoding.spec.whatwg.org/#names-and-labels
+    if enc.lower() in ("euc-kr", "ks_c_5601-1987"):
+        enc = "cp949"
+    elif enc.lower() in ("shift_jis", "shift-jis", "sjis", "x-sjis"):
+        enc = "cp932"
+
     return enc

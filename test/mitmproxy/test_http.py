@@ -1141,6 +1141,20 @@ class TestMessageText:
         # "鏄庝集" is decoded form of \xe6\x98\x8e\xe4\xbc\xaf in gb18030
         assert "鏄庝集" in r.text
 
+    @pytest.mark.parametrize(
+        "charset,content,text",
+        [
+            ("euc-kr", b"\xbc\x84", "펲"),
+            ("shift_jis", b"\x87\x8a", "㈱"),
+        ],
+    )
+    def test_legacy_cjk_charset_roundtrip(self, charset, content, text):
+        r = tresp(content=content)
+        r.headers["content-type"] = f"text/html; charset={charset}"
+        assert r.text == text
+        r.text = r.text
+        assert r.content == content
+
     def test_guess_css_charset(self):
         # @charset but not text/css
         r = tresp(

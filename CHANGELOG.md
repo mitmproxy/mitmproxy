@@ -43,6 +43,8 @@
   ([#8759](https://github.com/mitmproxy/mitmproxy/pull/8759), @ebubekirrcihangirr6060)
 - Fix `Connection: Close` and `Connection: Keep-Alive` headers being ignored unless they were lowercase.
   ([#8758](https://github.com/mitmproxy/mitmproxy/pull/8758), @ebubekirrcihangirr6060)
+- Decode `euc-kr` and `shift_jis` content as CP949 and CP932, as browsers do. A single character
+  that the strict charsets lack, such as `㈱`, made the whole body unreadable.
 
 ## 15 December 2026: mitmproxy 12.3.2
 
