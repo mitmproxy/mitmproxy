@@ -23,6 +23,8 @@
   ([#8740](https://github.com/mitmproxy/mitmproxy/pull/8740), @ebubekirrcihangirr6060)
 - Fix the `view.order` command returning an empty string until the order has been changed.
   ([#8755](https://github.com/mitmproxy/mitmproxy/pull/8755), @DagaVedant)
+- Fix `UpdateAltSvc` corrupting IPv6 host literals in `Alt-Svc` response headers.
+  ([#8690](https://github.com/mitmproxy/mitmproxy/pull/8690), @Manoj7ar)
 - Fix `cut`, `cut.save` and `cut.clip` returning empty values for cut specs that have a space after
   a comma, such as `request.method, request.url`.
   ([#8717](https://github.com/mitmproxy/mitmproxy/pull/8717), @amdadulbari)
