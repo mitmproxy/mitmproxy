@@ -207,10 +207,15 @@ class DataViewer(base.GridEditor, layoutwidget.LayoutWidget):
             # Whatever vals is, make it a list of rows containing lists of column values.
             if not isinstance(vals, list):
                 vals = [vals]
-            if not isinstance(vals[0], list):
-                vals = [[i] for i in vals]
+            if not vals:
+                # An empty result has no row to count columns from.
+                # Use a single empty column so the grid still renders.
+                self.columns = [col_viewany.Column("")]
+            else:
+                if not isinstance(vals[0], list):
+                    vals = [[i] for i in vals]
+                self.columns = [col_viewany.Column("")] * len(vals[0])
 
-            self.columns = [col_viewany.Column("")] * len(vals[0])
         super().__init__(master, vals, self.callback)
 
     def callback(self, vals):

@@ -60,7 +60,7 @@ jobs:
           args: --only-group tox
 
       - run: tox -e py${{ matrix.py }}
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage.xml
@@ -72,8 +72,6 @@ jobs:
         include:
           - image: macos-15
             platform: macos-arm64
-          - image: macos-15-intel
-            platform: macos-x86_64
           - image: windows-2025
             platform: windows
           - image: ubuntu-latest
@@ -156,7 +154,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: mhils/workflows/checkout@589b2878317d2d57c315c5825f9a1cfe9c76a7c3
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .github/node-version.txt
       - name: Cache Node.js modules
@@ -172,7 +170,7 @@ jobs:
         run: npm ci
       - working-directory: ./web
         run: npm test
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./web/coverage/coverage-final.json
@@ -353,8 +351,10 @@ jobs:
         with:
           subject-path: 'release/dist/*'
       - run: |
-          REF=${{ github.ref_name }}
-          mv ${{ steps.provenance.outputs.bundle-path }} release/dist/mitmproxy-${REF#v}.sigstore
+          REF="$GITHUB_REF_NAME"
+          mv "$PROVENANCE_BUNDLE_PATH" "release/dist/mitmproxy-${REF#v}.sigstore"
+        env:
+          PROVENANCE_BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
       - run: ls docs/public
       - run: ls release/dist
 

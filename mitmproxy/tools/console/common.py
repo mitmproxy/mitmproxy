@@ -678,7 +678,7 @@ def format_dns_flow(
     else:
         items.append(fcol(">>" if focused else "  ", "focus"))
 
-    scheme_style = "intercepted" if intercepted else SCHEME_STYLES["dns"]
+    scheme_style = "intercept" if intercepted else SCHEME_STYLES["dns"]
     t = f"DNS {op_code}"
     if render_mode is RenderMode.TABLE:
         t = fixlen(t, 10)
@@ -700,7 +700,7 @@ def format_dns_flow(
         )
     )
     status_style = (
-        "intercepted"
+        "intercept"
         if intercepted
         else HTTP_RESPONSE_CODE_STYLE.get(response_code_http_equiv // 100, "code_other")
     )

@@ -219,7 +219,7 @@ class SaveHar:
                 "httpVersion": "",
                 "headers": [],
                 "cookies": [],
-                "content": {},
+                "content": {"size": 0, "mimeType": ""},
                 "redirectURL": "",
                 "headersSize": -1,
                 "bodySize": -1,
@@ -256,7 +256,10 @@ class SaveHar:
             "timings": timings,
         }
 
-        if flow.request.method in ["POST", "PUT", "PATCH"]:
+        if (
+            flow.request.method in ["POST", "PUT", "PATCH"]
+            and flow.request.raw_content is not None
+        ):
             params = self.format_multidict(flow.request.urlencoded_form)
             entry["request"]["postData"] = {
                 "mimeType": flow.request.headers.get("Content-Type", ""),
